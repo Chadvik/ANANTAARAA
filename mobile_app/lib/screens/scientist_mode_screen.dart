@@ -1,410 +1,552 @@
-import 'dart:async';
-
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-
 import '../core/app_theme.dart';
+import '../models/yantra_model.dart';
+import '../widgets/glass_card.dart';
+import '../widgets/section_header.dart';
+import '../widgets/animated_number.dart';
 
 class ScientistModeScreen extends StatefulWidget {
-  const ScientistModeScreen({super.key, required this.onBack});
+  final Function(String) onChangeTab;
+  final Function(YantraModel) onOpenDetail;
 
-  final VoidCallback onBack;
+  const ScientistModeScreen({
+    super.key,
+    required this.onChangeTab,
+    required this.onOpenDetail,
+  });
 
   @override
   State<ScientistModeScreen> createState() => _ScientistModeScreenState();
 }
 
 class _ScientistModeScreenState extends State<ScientistModeScreen> {
-  final TextEditingController _latController = TextEditingController(
-    text: '23.178',
-  );
-  final TextEditingController _lngController = TextEditingController(
-    text: '75.78',
-  );
-  final List<String> _yantras = [
-    'Rama Yantra',
-    'Rama Yantra II',
-    'Digamsa Yantra',
-  ];
-  String _selectedYantra = 'Rama Yantra';
-  bool _coordinatesValid = true;
-  bool _isCalculating = false;
-  double _progress = 0;
-  bool _showDimensions = false;
-  Timer? _timer;
-
-  @override
-  void dispose() {
-    _latController.dispose();
-    _lngController.dispose();
-    _timer?.cancel();
-    super.dispose();
-  }
-
-  void _startCalculation() {
-    final lat = double.tryParse(_latController.text);
-    final lng = double.tryParse(_lngController.text);
-    if (lat == null || lng == null || lat.abs() > 90 || lng.abs() > 180) {
-      setState(() => _coordinatesValid = false);
-      _showSnack('Enter valid coordinates');
-      return;
-    }
-    setState(() {
-      _coordinatesValid = true;
-      _isCalculating = true;
-      _progress = 0;
-    });
-    _timer?.cancel();
-    _timer = Timer.periodic(const Duration(milliseconds: 250), (timer) {
-      setState(() {
-        _progress += 0.08;
-        if (_progress >= 1) {
-          _isCalculating = false;
-          _showDimensions = true;
-          timer.cancel();
-          _showSnack('Dimensions calculated successfully!');
-        }
-      });
-    });
-  }
-
-  void _showSnack(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
-    );
-  }
+  YantraModel _activeYantra = YantraModel.getYantraData()[0];
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        child: Container(
-          color: const Color(0xFFE9EBF0),
-          child: ListView(
-            padding: const EdgeInsets.all(20),
-            children: [
-              Row(
+    final yantras = YantraModel.getYantraData();
+
+    return Container(
+      color: AppColors.deepNavy,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.only(bottom: 128),
+        child: Column(
+          children: [
+            // Lab Interface Header
+            Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: AppColors.midNavy.withOpacity(0.3),
+                borderRadius: const BorderRadius.only(
+                  bottomLeft: Radius.circular(40),
+                  bottomRight: Radius.circular(40),
+                ),
+                border: Border(
+                  bottom: BorderSide(color: Colors.white.withOpacity(0.05)),
+                ),
+              ),
+              child: Column(
                 children: [
-                  IconButton(
-                    onPressed: widget.onBack,
-                    icon: const Icon(Icons.arrow_back, color: kGold),
-                  ),
-                  const SizedBox(width: 8),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        'SCIENTIST MODE',
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          color: kDeepNavy,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 2,
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'LAB_INTERFACE',
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 2,
+                              color: AppColors.gold,
+                              fontFamily: 'monospace',
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'v2.4.0 // ONLINE',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.white.withOpacity(0.5),
+                            ),
+                          ),
+                        ],
+                      ),
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: AppColors.cyan,
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.cyan.withOpacity(0.8),
+                              blurRadius: 10,
+                              spreadRadius: 2,
+                            ),
+                          ],
                         ),
                       ),
-                      Text(
-                        'Generate Yantra Designs',
-                        style: Theme.of(
-                          context,
-                        ).textTheme.bodyMedium?.copyWith(color: Colors.black54),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: AppColors.deepNavy.withOpacity(0.8),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: Colors.white.withOpacity(0.1),
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Solar Azimuth',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  letterSpacing: 1.2,
+                                  color: Colors.white.withOpacity(0.4),
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              AnimatedNumber(
+                                value: 142.5,
+                                suffix: '°',
+                                style: const TextStyle(
+                                  fontSize: 18,
+                                  color: Colors.white,
+                                  fontFamily: 'monospace',
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: AppColors.deepNavy.withOpacity(0.8),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: Colors.white.withOpacity(0.1),
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Altitude',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  letterSpacing: 1.2,
+                                  color: Colors.white.withOpacity(0.4),
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              AnimatedNumber(
+                                value: 45.2,
+                                suffix: '°',
+                                style: const TextStyle(
+                                  fontSize: 18,
+                                  color: Colors.white,
+                                  fontFamily: 'monospace',
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     ],
                   ),
                 ],
               ),
-              const SizedBox(height: 20),
-              Container(
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(24),
-                ),
-                padding: const EdgeInsets.all(20),
+            ),
+            const SizedBox(height: 24),
+            // Yantra Carousel
+            Padding(
+              padding: const EdgeInsets.only(left: 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SectionHeader(title: 'Select Instrument'),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    height: 320,
+                    child: ListView.builder(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: yantras.length,
+                      itemBuilder: (context, index) {
+                        final yantra = yantras[index];
+                        final isActive = _activeYantra.id == yantra.id;
+                        return GestureDetector(
+                          onTap: () {
+                            setState(() => _activeYantra = yantra);
+                            widget.onOpenDetail(yantra);
+                          },
+                          child: Container(
+                            width: MediaQuery.of(context).size.width * 0.85,
+                            margin: const EdgeInsets.only(right: 16),
+                            decoration: BoxDecoration(
+                              color: isActive ? AppColors.midNavy : AppColors.deepNavy,
+                              borderRadius: BorderRadius.circular(24),
+                              border: Border.all(
+                                color: isActive
+                                    ? AppColors.gold
+                                    : Colors.white.withOpacity(0.05),
+                                width: isActive ? 2 : 1,
+                              ),
+                              boxShadow: isActive
+                                  ? [
+                                      BoxShadow(
+                                        color: AppColors.gold.withOpacity(0.3),
+                                        blurRadius: 30,
+                                        offset: const Offset(0, 10),
+                                      ),
+                                    ]
+                                  : null,
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  flex: 2,
+                                  child: Stack(
+                                    fit: StackFit.expand,
+                                    children: [
+                                      ClipRRect(
+                                        borderRadius: const BorderRadius.only(
+                                          topLeft: Radius.circular(24),
+                                          topRight: Radius.circular(24),
+                                        ),
+                                        child: CachedNetworkImage(
+                                          imageUrl: yantra.img,
+                                          fit: BoxFit.cover,
+                                          placeholder: (context, url) => Container(
+                                            color: AppColors.midNavy,
+                                            child: const Center(
+                                              child: CircularProgressIndicator(
+                                                color: AppColors.gold,
+                                              ),
+                                            ),
+                                          ),
+                                          errorWidget: (context, url, error) => Container(
+                                            color: AppColors.midNavy,
+                                            child: const Icon(
+                                              Icons.image_not_supported,
+                                              color: AppColors.gold,
+                                              size: 48,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      Positioned(
+                                        top: 12,
+                                        right: 12,
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 4,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: Colors.black.withOpacity(0.4),
+                                            borderRadius: BorderRadius.circular(8),
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              const Icon(
+                                                Icons.access_time,
+                                                size: 10,
+                                                color: Colors.white,
+                                              ),
+                                              const SizedBox(width: 4),
+                                              Text(
+                                                yantra.time,
+                                                style: const TextStyle(
+                                                  fontSize: 10,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: Colors.white,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Expanded(
+                                  flex: 3,
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(20),
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                          children: [
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                    yantra.name,
+                                                    style: TextStyle(
+                                                      fontSize: 18,
+                                                      fontWeight: FontWeight.bold,
+                                                      color: isActive
+                                                          ? Colors.white
+                                                          : Colors.white70,
+                                                      fontFamily: 'serif',
+                                                    ),
+                                                  ),
+                                                  const SizedBox(height: 4),
+                                                  Text(
+                                                    yantra.subtitle,
+                                                    style: TextStyle(
+                                                      fontSize: 10,
+                                                      fontWeight: FontWeight.bold,
+                                                      letterSpacing: 1.2,
+                                                      color: AppColors.gold,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            Container(
+                                              width: 32,
+                                              height: 32,
+                                              decoration: BoxDecoration(
+                                                color: isActive
+                                                    ? AppColors.gold
+                                                    : AppColors.deepNavy,
+                                                shape: BoxShape.circle,
+                                                border: Border.all(
+                                                  color: isActive
+                                                      ? AppColors.deepNavy
+                                                      : Colors.white.withOpacity(0.2),
+                                                  width: 2,
+                                                ),
+                                              ),
+                                              child: isActive
+                                                  ? const Icon(
+                                                      Icons.check_circle,
+                                                      size: 16,
+                                                      color: AppColors.deepNavy,
+                                                    )
+                                                  : Container(
+                                                      margin: const EdgeInsets.all(8),
+                                                      decoration: BoxDecoration(
+                                                        shape: BoxShape.circle,
+                                                        border: Border.all(
+                                                          color: Colors.white.withOpacity(0.5),
+                                                        ),
+                                                      ),
+                                                    ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 8),
+                                        Text(
+                                          yantra.desc,
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: Colors.white60,
+                                            height: 1.5,
+                                          ),
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                        const SizedBox(height: 12),
+                                        Wrap(
+                                          spacing: 8,
+                                          runSpacing: 8,
+                                          children: yantra.tags.map((tag) {
+                                            return Container(
+                                              padding: const EdgeInsets.symmetric(
+                                                horizontal: 8,
+                                                vertical: 4,
+                                              ),
+                                              decoration: BoxDecoration(
+                                                color: AppColors.cyan.withOpacity(0.1),
+                                                borderRadius: BorderRadius.circular(4),
+                                                border: Border.all(
+                                                  color: AppColors.cyan.withOpacity(0.2),
+                                                ),
+                                              ),
+                                              child: Text(
+                                                '[$tag]',
+                                                style: TextStyle(
+                                                  fontSize: 9,
+                                                  color: AppColors.cyan,
+                                                  fontFamily: 'monospace',
+                                                ),
+                                              ),
+                                            );
+                                          }).toList(),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
+            // Quick Config
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: GlassCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Location Input',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: kDeepNavy,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    _InputField(
-                      controller: _latController,
-                      label: 'Latitude (e.g. 23.178° N)',
-                      isValid: _coordinatesValid,
-                    ),
-                    const SizedBox(height: 12),
-                    _InputField(
-                      controller: _lngController,
-                      label: 'Longitude (e.g. 75.78° E)',
-                      isValid: _coordinatesValid,
-                    ),
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        _PresetChip(
-                          label: 'Delhi',
-                          onTap: () {
-                            _latController.text = '28.6139';
-                            _lngController.text = '77.2090';
-                          },
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.air,
+                              size: 16,
+                              color: AppColors.gold,
+                            ),
+                            const SizedBox(width: 8),
+                            const Text(
+                              'Quick Config',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
                         ),
-                        _PresetChip(
-                          label: 'Jaipur',
-                          onTap: () {
-                            _latController.text = '26.9124';
-                            _lngController.text = '75.7873';
-                          },
-                        ),
-                        _PresetChip(
-                          label: 'Ujjain',
-                          onTap: () {
-                            _latController.text = '23.1765';
-                            _lngController.text = '75.7885';
-                          },
+                        GestureDetector(
+                          onTap: () => widget.onChangeTab('compare'),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              border: Border.all(color: AppColors.gold),
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Text(
+                              'COMPARE',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.gold,
+                              ),
+                            ),
+                          ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 20),
-                    Text(
-                      'Yantra Selection',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: kDeepNavy,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 12,
-                      runSpacing: 12,
-                      children: _yantras.map((y) {
-                        final bool selected = y == _selectedYantra;
-                        return ChoiceChip(
-                          label: Text(y),
-                          selected: selected,
-                          onSelected: (_) =>
-                              setState(() => _selectedYantra = y),
-                          selectedColor: kGold,
-                          labelStyle: TextStyle(
-                            color: selected ? kDeepNavy : kDeepNavy,
-                          ),
-                        );
-                      }).toList(),
-                    ),
-                    const SizedBox(height: 20),
-                    ElevatedButton(
-                      onPressed: _isCalculating ? null : _startCalculation,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: kGold,
-                        foregroundColor: kDeepNavy,
-                        minimumSize: const Size.fromHeight(54),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(40),
+                    const SizedBox(height: 16),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: AppColors.deepNavy.withOpacity(0.5),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: Colors.white.withOpacity(0.05),
                         ),
                       ),
-                      child: Text(
-                        _isCalculating
-                            ? 'CALCULATING...'
-                            : 'CALCULATE DIMENSIONS',
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: AppColors.gold.withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Icon(
+                              _activeYantra.icon,
+                              size: 20,
+                              color: AppColors.gold,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Active Model',
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    color: Colors.white.withOpacity(0.5),
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  _activeYantra.name,
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    if (_isCalculating) ...[
-                      const SizedBox(height: 12),
-                      LinearProgressIndicator(
-                        value: _progress,
-                        color: kGold,
-                        backgroundColor: kGold.withOpacity(0.3),
+                    const SizedBox(height: 16),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      decoration: BoxDecoration(
+                        color: AppColors.cyan,
+                        borderRadius: BorderRadius.circular(12),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppColors.cyan.withOpacity(0.2),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
                       ),
-                    ],
+                      child: const Text(
+                        'RUN SIMULATION',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 1.2,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
-              const SizedBox(height: 20),
-              if (_showDimensions) ...[
-                const _DimensionCard(
-                  title: 'Calculated Dimensions',
-                  data: [
-                    ('Location', 'Ujjain, India'),
-                    ('Latitude', '23.1758° N'),
-                    ('Longitude', '75.7885° E'),
-                    ('Base Radius', '3.5 m'),
-                    ('Gnomon Height', '1.8 m'),
-                    ('Inclination Angle', '23.18°'),
-                    ('Total Steps', '18'),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                const _VisualizationCard(),
-              ],
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
   }
-}
-
-class _InputField extends StatelessWidget {
-  const _InputField({
-    required this.controller,
-    required this.label,
-    required this.isValid,
-  });
-
-  final TextEditingController controller;
-  final String label;
-  final bool isValid;
-
-  @override
-  Widget build(BuildContext context) {
-    return TextField(
-      controller: controller,
-      decoration: InputDecoration(
-        labelText: label,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(18)),
-        errorText: isValid ? null : 'Invalid value',
-      ),
-    );
-  }
-}
-
-class _PresetChip extends StatelessWidget {
-  const _PresetChip({required this.label, required this.onTap});
-
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return ActionChip(
-      label: Text('📍 $label'),
-      onPressed: onTap,
-      backgroundColor: Colors.grey.shade200,
-    );
-  }
-}
-
-class _DimensionCard extends StatelessWidget {
-  const _DimensionCard({required this.title, required this.data});
-
-  final String title;
-  final List<(String, String)> data;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-      ),
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: Theme.of(
-              context,
-            ).textTheme.titleMedium?.copyWith(color: kDeepNavy),
-          ),
-          const SizedBox(height: 12),
-          ...data.map(
-            (entry) => Column(
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      entry.$1,
-                      style: const TextStyle(color: Colors.black54),
-                    ),
-                    Text(
-                      entry.$2,
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                  ],
-                ),
-                const Divider(),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _VisualizationCard extends StatelessWidget {
-  const _VisualizationCard();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: [kDeepNavy, Color(0xFF1A1F2E)]),
-        borderRadius: BorderRadius.circular(24),
-      ),
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            '3D Model Visualization',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: 12),
-          AspectRatio(
-            aspectRatio: 1.4,
-            child: CustomPaint(painter: _YantraPainter()),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () {},
-                  icon: const Icon(Icons.download),
-                  label: const Text('Save'),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: ElevatedButton(
-                  onPressed: () {},
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: kGold,
-                    foregroundColor: kDeepNavy,
-                  ),
-                  child: const Text('Share'),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _YantraPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = kGold
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2;
-    final center = size.center(Offset.zero);
-    canvas.drawCircle(center, size.shortestSide * 0.3, paint);
-    canvas.drawLine(
-      Offset(center.dx, 0),
-      Offset(center.dx, size.height),
-      paint,
-    );
-    canvas.drawLine(Offset(0, center.dy), Offset(size.width, center.dy), paint);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

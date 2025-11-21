@@ -1,3 +1,5 @@
+// OLD SCREEN - COMMENTED OUT - Using new main.dart structure instead
+/*
 import 'package:flutter/material.dart';
 
 import '../core/app_theme.dart';
@@ -470,3 +472,4 @@ class _MoonPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
+*/

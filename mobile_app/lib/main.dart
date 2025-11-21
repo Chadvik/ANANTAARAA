@@ -1,68 +1,370 @@
 import 'package:flutter/material.dart';
-
+import 'package:provider/provider.dart';
 import 'core/app_theme.dart';
-import 'screens/ai_observation_guide_screen.dart';
-import 'screens/community_screen.dart';
-import 'screens/cultural_compass_screen.dart';
-import 'screens/heritage_3d_mode_screen.dart';
-import 'screens/heritage_explorer_screen.dart';
-import 'screens/home_screen.dart';
+import 'view_models/app_view_model.dart';
 import 'screens/onboarding_screen.dart';
+import 'screens/loading_screen.dart';
+import 'screens/heritage_explorer_screen.dart';
 import 'screens/scientist_mode_screen.dart';
-import 'screens/sky_map_screen.dart';
+import 'screens/community_screen.dart';
+import 'screens/yantra_detail_screen.dart';
+import 'screens/placeholder_screens.dart';
+import 'widgets/side_menu.dart';
+import 'widgets/nav_button.dart';
+import 'models/app_mode.dart';
+import 'models/yantra_model.dart';
 
 void main() {
   runApp(const AnantaraApp());
 }
 
-class AnantaraApp extends StatefulWidget {
+class AnantaraApp extends StatelessWidget {
   const AnantaraApp({super.key});
 
   @override
-  State<AnantaraApp> createState() => _AnantaraAppState();
-}
-
-class _AnantaraAppState extends State<AnantaraApp> {
-  AppScreen _current = AppScreen.onboarding;
-
-  void _navigate(AppScreen screen) => setState(() => _current = screen);
-
-  @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Anantaaraa',
-      debugShowCheckedModeBanner: false,
-      theme: buildAppTheme(),
-      home: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 400),
-        child: _buildScreen(),
+    return ChangeNotifierProvider(
+      create: (_) => AppViewModel(),
+      child: MaterialApp(
+        title: 'Anantaaraa',
+        debugShowCheckedModeBanner: false,
+        theme: buildAppTheme(),
+        home: const MainScreen(),
       ),
     );
   }
+}
 
-  Widget _buildScreen() {
-    switch (_current) {
-      case AppScreen.onboarding:
-        return OnboardingScreen(onNavigate: _navigate);
-      case AppScreen.home:
-        return HomeScreen(navigate: _navigate);
-      case AppScreen.scientist:
-        return ScientistModeScreen(onBack: () => _navigate(AppScreen.home));
-      case AppScreen.heritageExplorer:
-        return HeritageExplorerScreen(onBack: () => _navigate(AppScreen.home));
-      case AppScreen.heritage3d:
-        return Heritage3DModeScreen(onBack: () => _navigate(AppScreen.home));
-      case AppScreen.community:
-        return CommunityScreen(onNavigate: _navigate);
-      case AppScreen.skyMap:
-        return SkyMapScreen(onBack: () => _navigate(AppScreen.home));
-      case AppScreen.culturalCompass:
-        return CulturalCompassScreen(onBack: () => _navigate(AppScreen.home));
-      case AppScreen.aiGuide:
-        return AIObservationGuideScreen(
-          onBack: () => _navigate(AppScreen.home),
-          onViewSkyMap: () => _navigate(AppScreen.skyMap),
+class MainScreen extends StatelessWidget {
+  const MainScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Consumer<AppViewModel>(
+      builder: (context, viewModel, _) {
+        // Show loading screen
+        if (viewModel.isLoading) {
+          return LoadingScreen(mode: viewModel.mode);
+        }
+
+        // Show onboarding
+        if (viewModel.currentScreen == AppScreen.onboarding) {
+          return OnboardingScreen(
+            onNavigate: (AppMode mode) {
+              viewModel.startApp(mode);
+            },
+          );
+        }
+
+        // Main app
+        return Scaffold(
+          backgroundColor: AppColors.deepNavy,
+          body: Stack(
+            children: [
+              // Side Menu
+              SideMenu(
+                isOpen: viewModel.menuOpen,
+                onClose: () => viewModel.closeMenu(),
+                mode: viewModel.mode,
+                onNavigate: (tab) {
+                  if (tab == 'profile') {
+                    viewModel.navigateToScreen(AppScreen.profile);
+                  } else if (tab == 'docs') {
+                    viewModel.navigateToScreen(AppScreen.docs);
+                  }
+                },
+              ),
+              // Content
+              Column(
+                children: [
+                  // Header (only if no yantra selected)
+                  if (viewModel.selectedYantra == null)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 16,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.deepNavy.withOpacity(0.95),
+                        border: Border(
+                          bottom: BorderSide(
+                            color: Colors.white.withOpacity(0.05),
+                          ),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          IconButton(
+                            icon: const Icon(
+                              Icons.menu,
+                              color: AppColors.gold,
+                            ),
+                            onPressed: () => viewModel.toggleMenu(),
+                          ),
+                          GestureDetector(
+                            onTap: () {
+                              viewModel.navigateToScreen(AppScreen.onboarding);
+                            },
+                            child: Row(
+                              children: [
+                                Transform.rotate(
+                                  angle: 3.14159,
+                                  child: const Icon(
+                                    Icons.change_history,
+                                    size: 18,
+                                    color: AppColors.gold,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                const Text(
+                                  'ANANTAARAA',
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                    letterSpacing: 2,
+                                    color: Colors.white,
+                                    fontFamily: 'serif',
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          GestureDetector(
+                            onTap: () => viewModel.toggleMode(),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.midNavy,
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: AppColors.gold.withOpacity(0.2),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 8,
+                                    height: 8,
+                                    decoration: BoxDecoration(
+                                      color: viewModel.isHeritage
+                                          ? AppColors.gold
+                                          : AppColors.cyan,
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    viewModel.mode.name,
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.white.withOpacity(0.8),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  // Main Content
+                  Expanded(
+                    child: _buildContent(context, viewModel),
+                  ),
+                ],
+              ),
+              // Floating Mic Button
+              if (viewModel.selectedYantra == null)
+                Positioned(
+                  bottom: 96,
+                  right: 20,
+                  child: Container(
+                    width: 56,
+                    height: 56,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [AppColors.gold, AppColors.copper],
+                      ),
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.3),
+                          blurRadius: 20,
+                          offset: const Offset(0, 10),
+                        ),
+                      ],
+                    ),
+                    child: const Icon(
+                      Icons.mic,
+                      size: 24,
+                      color: AppColors.deepNavy,
+                    ),
+                  ),
+                ),
+              // Bottom Navigation
+              if (viewModel.selectedYantra == null)
+                Positioned(
+                  bottom: 0,
+                  left: 0,
+                  right: 0,
+                  child: SafeArea(
+                    top: false,
+                    child: _buildBottomNav(context, viewModel),
+                  ),
+                ),
+            ],
+          ),
         );
+      },
+    );
+  }
+
+  Widget _buildContent(BuildContext context, AppViewModel viewModel) {
+    if (viewModel.selectedYantra != null) {
+      return YantraDetailScreen(
+        yantra: viewModel.selectedYantra!,
+        onBack: () => viewModel.selectYantra(null),
+      );
     }
+
+    switch (viewModel.currentScreen) {
+      case AppScreen.home:
+        return viewModel.isHeritage
+            ? HeritageExplorerScreen(
+                onChangeTab: (tab) {
+                  if (tab == 'arvr') {
+                    viewModel.navigateToScreen(AppScreen.arvr);
+                  } else if (tab == 'classroom') {
+                    viewModel.navigateToScreen(AppScreen.classroom);
+                  }
+                },
+              )
+            : ScientistModeScreen(
+                onChangeTab: (tab) {
+                  if (tab == 'compare') {
+                    viewModel.navigateToScreen(AppScreen.compare);
+                  }
+                },
+                onOpenDetail: (yantra) => viewModel.selectYantra(yantra),
+              );
+      case AppScreen.community:
+        return const CommunityScreen();
+      case AppScreen.arvr:
+        return const ARVRModeScreen();
+      case AppScreen.classroom:
+        return const ClassroomScreen();
+      case AppScreen.compare:
+        return const CompareScreen();
+      case AppScreen.profile:
+        return const ProfileScreen();
+      case AppScreen.docs:
+        return const DocsScreen();
+      default:
+        return const SizedBox();
+    }
+  }
+
+  Widget _buildBottomNav(BuildContext context, AppViewModel viewModel) {
+    final bottomPadding = MediaQuery.of(context).padding.bottom;
+    return Container(
+      padding: EdgeInsets.only(
+        left: 12,
+        right: 12,
+        top: 8,
+        bottom: bottomPadding > 0 ? bottomPadding : 8,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.deepNavy.withOpacity(0.95),
+        border: Border(
+          top: BorderSide(
+            color: AppColors.glassBorder,
+            width: 1,
+          ),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.2),
+            blurRadius: 10,
+            offset: const Offset(0, -2),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceAround,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          NavButton(
+            icon: Icons.explore,
+            label: 'Home',
+            active: viewModel.currentScreen == AppScreen.home,
+            onTap: () => viewModel.navigateToScreen(AppScreen.home),
+          ),
+          NavButton(
+            icon: Icons.people,
+            label: 'Social',
+            active: viewModel.currentScreen == AppScreen.community,
+            onTap: () => viewModel.navigateToScreen(AppScreen.community),
+          ),
+          // Center Button
+          Transform.translate(
+            offset: const Offset(0, -16),
+            child: Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: viewModel.isHeritage
+                      ? [AppColors.gold, AppColors.copper]
+                      : [AppColors.gold, AppColors.cyan],
+                ),
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: AppColors.deepNavy,
+                  width: 3,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.4),
+                    blurRadius: 20,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
+              ),
+              child: Icon(
+                viewModel.isHeritage ? Icons.qr_code_scanner : Icons.air,
+                size: 24,
+                color: viewModel.isHeritage ? AppColors.deepNavy : Colors.white,
+              ),
+            ),
+          ),
+          NavButton(
+            icon: Icons.inventory_2,
+            label: 'AR/VR',
+            active: viewModel.currentScreen == AppScreen.arvr,
+            onTap: () => viewModel.navigateToScreen(AppScreen.arvr),
+          ),
+          NavButton(
+            icon: viewModel.isHeritage ? Icons.school : Icons.compare_arrows,
+            label: viewModel.isHeritage ? 'Class' : 'Compare',
+            active: viewModel.isHeritage
+                ? viewModel.currentScreen == AppScreen.classroom
+                : viewModel.currentScreen == AppScreen.compare,
+            onTap: () => viewModel.navigateToScreen(
+              viewModel.isHeritage ? AppScreen.classroom : AppScreen.compare,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

@@ -1,47 +1,66 @@
 import 'package:flutter/material.dart';
-
 import '../core/app_theme.dart';
 
-class GoldLogo extends StatelessWidget {
-  const GoldLogo({super.key, required this.size});
-
+class GoldLogo extends StatefulWidget {
   final double size;
+
+  const GoldLogo({super.key, this.size = 60});
+
+  @override
+  State<GoldLogo> createState() => _GoldLogoState();
+}
+
+class _GoldLogoState extends State<GoldLogo> with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      duration: const Duration(seconds: 2),
+      vsync: this,
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: size,
-      height: size,
-      child: CustomPaint(painter: _LogoPainter()),
-    );
-  }
-}
-
-class _LogoPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = kGold
-      ..strokeWidth = 2
-      ..style = PaintingStyle.stroke;
-
-    final triangle = Path()
-      ..moveTo(size.width / 2, size.height * 0.2)
-      ..lineTo(size.width * 0.8, size.height * 0.8)
-      ..lineTo(size.width * 0.2, size.height * 0.8)
-      ..close();
-    canvas.drawPath(triangle, paint..strokeWidth = 2.5);
-
-    canvas.drawRect(
-      Rect.fromCenter(
-        center: Offset(size.width / 2, size.height * 0.75),
-        width: size.width * 0.15,
-        height: size.height * 0.12,
+      width: widget.size,
+      height: widget.size,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Transform.rotate(
+            angle: 3.14159, // 180 degrees
+            child: Icon(
+              Icons.change_history,
+              size: widget.size,
+              color: AppColors.gold,
+            ),
+          ),
+          Container(
+            width: 12,
+            height: 12,
+            decoration: BoxDecoration(
+              color: AppColors.gold,
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.gold.withOpacity(0.8),
+                  blurRadius: 20,
+                  spreadRadius: 5,
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
-      paint..style = PaintingStyle.fill,
     );
   }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
