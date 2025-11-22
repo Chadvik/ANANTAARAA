@@ -860,7 +860,7 @@ name = "exceptiongroup"
 version = "1.3.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "typing-extensions", marker = "python_full_version < '3.13'" },
+    { name = "typing-extensions", marker = "python_full_version < '3.11'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/50/79/66800aadf48771f6b62f7eb014e352e5d06856655206165d775e675a02c9/exceptiongroup-1.3.1.tar.gz", hash = "sha256:8b412432c6055b0b7d14c310000ae93352ed6754f70fa8f7c34141f91c4e3219", size = 30371, upload-time = "2025-11-21T23:01:54.787Z" }
 wheels = [
@@ -2276,6 +2276,9 @@ images = [
 openai = [
     { name = "livekit-plugins-openai" },
 ]
+tavus = [
+    { name = "livekit-plugins-tavus" },
+]
 
 [[package]]
 name = "livekit-api"
@@ -2453,6 +2456,18 @@ wheels = [
 ]
 
 [[package]]
+name = "livekit-plugins-tavus"
+version = "1.3.3"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "livekit-agents" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/7f/a6/cb1376aa45258f6d33538bed7d9985523f1550fa42915e6f0efd5b410365/livekit_plugins_tavus-1.3.3.tar.gz", hash = "sha256:def4f06b6db3fd5d4a57bfd1f7804535a6e23bb76abf005ee681ab6ee0e44b5a", size = 5597, upload-time = "2025-11-19T21:21:45.631Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/66/09/16112436e27b9c9b41da6105ea08c7b3de87e4c25856abf65c0132467728/livekit_plugins_tavus-1.3.3-py3-none-any.whl", hash = "sha256:ae173d9500ee10b950ed3c4a901ad31b6da42680360758f5c3b5d491e01e0043", size = 6134, upload-time = "2025-11-19T21:21:44.855Z" },
+]
+
+[[package]]
 name = "livekit-protocol"
 version = "1.1.0"
 source = { registry = "https://pypi.org/simple" }
@@ -2485,7 +2500,7 @@ dependencies = [
     { name = "langchain-huggingface", version = "1.0.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.10'" },
     { name = "langchain-text-splitters", version = "0.3.11", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.10'" },
     { name = "langchain-text-splitters", version = "1.0.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.10'" },
-    { name = "livekit-agents" },
+    { name = "livekit-agents", extra = ["openai", "tavus"] },
     { name = "livekit-plugins-cartesia" },
     { name = "livekit-plugins-deepgram" },
     { name = "livekit-plugins-google" },
@@ -2527,7 +2542,7 @@ requires-dist = [
     { name = "langchain-google-genai", specifier = ">=2.0.5" },
     { name = "langchain-huggingface" },
     { name = "langchain-text-splitters" },
-    { name = "livekit-agents", specifier = ">=0.12.1" },
+    { name = "livekit-agents", extras = ["openai", "tavus"], specifier = "~=1.2" },
     { name = "livekit-plugins-anthropic", marker = "extra == 'llm'", specifier = ">=0.12.0" },
     { name = "livekit-plugins-assemblyai", marker = "extra == 'stt'", specifier = ">=0.12.0" },
     { name = "livekit-plugins-azure", marker = "extra == 'stt'", specifier = ">=0.12.0" },
