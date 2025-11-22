@@ -19,10 +19,14 @@ const communityController = new CommunityController();
  *         name: page
  *         schema:
  *           type: integer
+ *         description: "[OPTIONAL] Page number for pagination (default: 1)"
+ *         example: 1
  *       - in: query
  *         name: limit
  *         schema:
  *           type: integer
+ *         description: "[OPTIONAL] Number of posts per page (default: 20)"
+ *         example: 20
  *     responses:
  *       200:
  *         description: List of posts
@@ -49,8 +53,12 @@ router.get('/', optionalAuth, communityController.getPosts);
  *             properties:
  *               content:
  *                 type: string
+ *                 description: "[REQUIRED] Post content/text. Must not be empty."
+ *                 example: "This is my post content"
  *               media_url:
  *                 type: string
+ *                 description: "[OPTIONAL] URL or reference to media (image/video). If not provided, post will be text-only."
+ *                 example: "https://example.com/image.jpg"
  *     responses:
  *       201:
  *         description: Post created
@@ -77,6 +85,7 @@ router.post(
  *         required: true
  *         schema:
  *           type: string
+ *         description: "[REQUIRED] Post ID to like/unlike"
  *     responses:
  *       200:
  *         description: Like status updated
@@ -96,6 +105,7 @@ router.post('/:id/like', authenticate, communityController.toggleLike);
  *         required: true
  *         schema:
  *           type: string
+ *         description: "[REQUIRED] Post ID to get comments for"
  *     responses:
  *       200:
  *         description: List of comments
@@ -117,6 +127,7 @@ router.get('/:id/comments', communityController.getComments);
  *         required: true
  *         schema:
  *           type: string
+ *         description: "[REQUIRED] Post ID to add comment to"
  *     requestBody:
  *       required: true
  *       content:
@@ -128,6 +139,8 @@ router.get('/:id/comments', communityController.getComments);
  *             properties:
  *               content:
  *                 type: string
+ *                 description: "[REQUIRED] Comment content/text. Must not be empty."
+ *                 example: "This is my comment"
  *     responses:
  *       201:
  *         description: Comment created

@@ -101,11 +101,26 @@ export class TwilioService {
       if (cleaned.startsWith('0')) {
         cleaned = cleaned.substring(1);
       }
-      // For US/Canada numbers without country code, add +1
-      if (cleaned.length === 10 && /^[2-9]\d{9}$/.test(cleaned)) {
-        cleaned = '+1' + cleaned;
-      } else {
-        // For now, require + prefix for international numbers
+      
+      // Check if it already has a country code prefix (e.g., 919201910701)
+      // Indian numbers: if it starts with 91 and has 12 digits total
+      if (cleaned.startsWith('91') && cleaned.length === 12 && /^91[6-9]\d{9}$/.test(cleaned)) {
+        cleaned = '+' + cleaned; // Add + prefix
+      }
+      // US/Canada: if it starts with 1 and has 11 digits total
+      else if (cleaned.startsWith('1') && cleaned.length === 11 && /^1[2-9]\d{9}$/.test(cleaned)) {
+        cleaned = '+' + cleaned; // Add + prefix
+      }
+      // Detect Indian numbers (10 digits starting with 6-9)
+      else if (cleaned.length === 10 && /^[6-9]\d{9}$/.test(cleaned)) {
+        cleaned = '+91' + cleaned; // India country code
+      }
+      // Detect US/Canada numbers (10 digits starting with 2-9)
+      else if (cleaned.length === 10 && /^[2-9]\d{9}$/.test(cleaned)) {
+        cleaned = '+1' + cleaned; // US/Canada country code
+      }
+      // For other lengths, require + prefix
+      else {
         return null;
       }
     }

@@ -66,8 +66,10 @@ router.get('/me', userController.getCurrentUser);
  *             properties:
  *               name:
  *                 type: string
- *                 example: John Doe Updated
- *                 description: Updated user name
+ *                 example: "John Doe Updated"
+ *                 description: |
+ *                   [OPTIONAL] Updated user name.
+ *                   If not provided, name will remain unchanged.
  *           example:
  *             name: John Doe Updated
  *     responses:
@@ -120,10 +122,16 @@ router.get('/me', userController.getCurrentUser);
  *             properties:
  *               name:
  *                 type: string
- *                 example: John Doe Updated
+ *                 example: "John Doe Updated"
+ *                 description: |
+ *                   [OPTIONAL] Updated user name.
+ *                   If not provided, name will remain unchanged.
  *               username:
  *                 type: string
- *                 example: johndoe_new
+ *                 example: "johndoe_new"
+ *                 description: |
+ *                   [OPTIONAL] Updated username.
+ *                   Must be unique if provided. If not provided, username will remain unchanged.
  *           example:
  *             name: John Doe Updated
  *             username: johndoe_new
@@ -159,8 +167,8 @@ router.put('/me', userController.updateCurrentUser);
  *         required: true
  *         schema:
  *           type: string
- *         description: User ID
- *         example: 507f1f77bcf86cd799439011
+ *         description: "[REQUIRED] User ID to retrieve"
+ *         example: "507f1f77bcf86cd799439011"
  *     responses:
  *       200:
  *         description: User retrieved successfully
