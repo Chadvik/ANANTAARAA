@@ -10,10 +10,21 @@ class YantraDetailViewModel extends ChangeNotifier {
   bool _isPlaying = false;
   double _shadowLen;
   double _azimuth;
+  
+  // Shanku-specific controls
+  double _latitude = 23.25;
+  double _longitude = 77.42;
+  int _dayOfYear = 1;
+  double _timeOfDay = 12.0;
 
   YantraDetailViewModel(this.yantra)
       : _shadowLen = yantra.baseShadow,
-        _azimuth = yantra.baseAzimuth;
+        _azimuth = yantra.baseAzimuth {
+    // Initialize day of year to today
+    final now = DateTime.now();
+    final startOfYear = DateTime(now.year, 1, 1);
+    _dayOfYear = now.difference(startOfYear).inDays + 1;
+  }
 
   String get activeTab => _activeTab;
   double get solarTime => _solarTime;
@@ -87,6 +98,33 @@ class YantraDetailViewModel extends ChangeNotifier {
   String getDeclinationDisplay() {
     final deg = (_declination * 180 / math.pi).toStringAsFixed(1);
     return '$deg°';
+  }
+
+  // Shanku-specific getters
+  double get latitude => _latitude;
+  double get longitude => _longitude;
+  int get dayOfYear => _dayOfYear;
+  double get timeOfDay => _timeOfDay;
+  bool get isShanku => yantra.id == 'shanku';
+
+  void setLatitude(double value) {
+    _latitude = value.clamp(-90.0, 90.0);
+    notifyListeners();
+  }
+
+  void setLongitude(double value) {
+    _longitude = value.clamp(-180.0, 180.0);
+    notifyListeners();
+  }
+
+  void setDayOfYear(int value) {
+    _dayOfYear = value.clamp(1, 365);
+    notifyListeners();
+  }
+
+  void setTimeOfDay(double value) {
+    _timeOfDay = value.clamp(0.0, 24.0);
+    notifyListeners();
   }
 }
 
