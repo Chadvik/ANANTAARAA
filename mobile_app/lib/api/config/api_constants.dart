@@ -25,6 +25,13 @@ class ApiConstants {
   static const String endpointUserUpdateProfile = '/user/profile';
   static const String endpointUserUploadPhoto = '/user/photo';
   
+  // Community Posts Endpoints
+  static const String endpointPosts = '/posts';
+  static String endpointPostById(String id) => '/posts/$id';
+  static String endpointPostReshare(String id) => '/posts/$id/reshare';
+  static String endpointPostLike(String id) => '/posts/$id/like';
+  static String endpointPostComments(String id) => '/posts/$id/comments';
+  
   // Bearer Token Prefix
   static String bearerToken(String token) => 'Bearer $token';
 }

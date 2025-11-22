@@ -56,6 +56,15 @@ dependencies:
   # File Picker
   file_picker: ^8.1.2
   
+  # Video Player
+  video_player: ^2.8.2
+  
+  # PDF Viewer
+  pdfx: ^2.0.0
+  
+  # Open Files
+  open_filex: ^4.3.3
+  
   # Permissions
   permission_handler: ^11.3.0
   

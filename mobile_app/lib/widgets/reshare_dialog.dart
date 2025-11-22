@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import '../core/app_theme.dart';
 import '../models/community_post_model.dart';
 import '../models/user_model.dart';
+import '../view_models/app_view_model.dart';
 import 'glass_card.dart';
+import 'package:provider/provider.dart';
 
 class ReshareDialog extends StatefulWidget {
   final CommunityPost post;
@@ -38,11 +40,31 @@ class _ReshareDialogState extends State<ReshareDialog> {
       _isResharing = true;
     });
 
-    // TODO: Call API to reshare post
-    await Future.delayed(const Duration(milliseconds: 500));
+    try {
+      final viewModel = Provider.of<AppViewModel>(context, listen: false);
+      await viewModel.resharePost(
+        widget.post.id,
+        widget.currentUser!.uid,
+        _thoughtController.text.trim().isNotEmpty
+            ? _thoughtController.text.trim()
+            : null,
+      );
 
-    if (mounted) {
-      Navigator.pop(context, _thoughtController.text.trim());
+      if (mounted) {
+        Navigator.pop(context, true);
+      }
+    } catch (e) {
+      setState(() {
+        _isResharing = false;
+      });
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to reshare post: ${e.toString()}'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
     }
   }
 

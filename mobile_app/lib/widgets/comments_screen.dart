@@ -43,20 +43,36 @@ class _CommentsScreenState extends State<CommentsScreen> {
       _isLoading = true;
     });
 
-    // TODO: Load comments from API
-    // For now, use mock data
-    await Future.delayed(const Duration(milliseconds: 500));
-    
-    setState(() {
-      _comments = widget.post.comments ?? [];
-      _isLoading = false;
-    });
+    try {
+      final viewModel = Provider.of<AppViewModel>(context, listen: false);
+      final comments = await viewModel.getComments(
+        postId: widget.post.id,
+        page: 1,
+        limit: 20,
+      );
+      
+      setState(() {
+        _comments = comments;
+        _isLoading = false;
+      });
+    } catch (e) {
+      setState(() {
+        _isLoading = false;
+      });
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to load comments: ${e.toString()}'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
   }
 
   Future<void> _postComment() async {
-    if (_commentController.text.trim().isEmpty) return;
-    if (widget.currentUser == null || widget.currentUser!.isAnonymous) {
-      _showLoginRequired();
+    final text = _commentController.text.trim();
+    if (text.isEmpty && widget.currentUser == null) {
       return;
     }
 
@@ -64,27 +80,32 @@ class _CommentsScreenState extends State<CommentsScreen> {
       _isPosting = true;
     });
 
-    final comment = PostComment(
-      id: DateTime.now().millisecondsSinceEpoch.toString(),
-      userId: widget.currentUser!.uid,
-      userName: widget.currentUser!.name,
-      userRole: widget.currentUser!.isAnonymous ? 'Guest' : 'Explorer',
-      content: _commentController.text.trim(),
-      createdAt: DateTime.now(),
-    );
+    try {
+      final viewModel = Provider.of<AppViewModel>(context, listen: false);
+      final comment = await viewModel.addComment(
+        postId: widget.post.id,
+        text: text,
+        media: null, // TODO: Support media in comments
+      );
 
-    // TODO: Post comment to API
-    await Future.delayed(const Duration(milliseconds: 500));
-
-    setState(() {
-      _comments = [comment, ..._comments];
-      _commentController.clear();
-      _isPosting = false;
-    });
-
-    // Update post comment count
-    final viewModel = Provider.of<AppViewModel>(context, listen: false);
-    viewModel.incrementCommentCount(widget.post.id);
+      setState(() {
+        _comments = [comment, ..._comments];
+        _commentController.clear();
+        _isPosting = false;
+      });
+    } catch (e) {
+      setState(() {
+        _isPosting = false;
+      });
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to post comment: ${e.toString()}'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
   }
 
   void _showLoginRequired() {

@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import '../core/app_theme.dart';
 import '../models/community_post_model.dart';
 import '../view_models/app_view_model.dart';
@@ -7,6 +8,8 @@ import '../widgets/glass_card.dart';
 import '../widgets/post_creation_widget.dart';
 import '../widgets/comments_screen.dart';
 import '../widgets/reshare_dialog.dart';
+import '../widgets/video_player_widget.dart';
+import '../widgets/pdf_preview_widget.dart';
 import 'package:provider/provider.dart';
 
 class CommunityScreen extends StatelessWidget {
@@ -218,6 +221,11 @@ class CommunityScreen extends StatelessWidget {
                                               overflow: TextOverflow.ellipsis,
                                             ),
                                           ],
+                                          // Show media from original post
+                                          if (post.originalPost!.media != null && post.originalPost!.media!.isNotEmpty) ...[
+                                            const SizedBox(height: 8),
+                                            _buildMediaDisplay(post.originalPost!.media!, isCompact: true),
+                                          ],
                                         ],
                                       ),
                                     ),
@@ -334,56 +342,159 @@ class CommunityScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildMediaDisplay(List<PostMedia> media) {
+  Widget _buildMediaDisplay(List<PostMedia> media, {bool isCompact = false}) {
     if (media.isEmpty) return const SizedBox.shrink();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (media.length == 1)
-          _buildSingleMedia(media[0])
+          _buildSingleMedia(media[0], isCompact: isCompact)
         else
           Wrap(
             spacing: 8,
             runSpacing: 8,
-            children: media.map((m) => _buildMediaThumbnail(m)).toList(),
+            children: media.map((m) => _buildMediaThumbnail(m, isCompact: isCompact)).toList(),
           ),
       ],
     );
   }
 
-  Widget _buildSingleMedia(PostMedia media) {
+  /// Check if path is a URL
+  bool _isUrl(String path) {
+    return path.startsWith('http://') || path.startsWith('https://');
+  }
+
+  Widget _buildSingleMedia(PostMedia media, {bool isCompact = false}) {
+    final height = isCompact ? 120.0 : 200.0;
+    
     if (media.type == 'photo') {
       return ClipRRect(
         borderRadius: BorderRadius.circular(12),
-        child: Image.file(
-          File(media.path),
-          fit: BoxFit.cover,
-          width: double.infinity,
-          height: 200,
-        ),
+        child: _isUrl(media.path)
+            ? CachedNetworkImage(
+                imageUrl: media.path,
+                fit: BoxFit.cover,
+                width: double.infinity,
+                height: height,
+                placeholder: (context, url) => Container(
+                  height: height,
+                  color: AppColors.midNavy,
+                  child: Center(
+                    child: CircularProgressIndicator(
+                      valueColor: AlwaysStoppedAnimation<Color>(AppColors.gold),
+                    ),
+                  ),
+                ),
+                errorWidget: (context, url, error) => Container(
+                  height: height,
+                  decoration: BoxDecoration(
+                    color: AppColors.midNavy,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Center(
+                    child: Icon(Icons.broken_image, color: Colors.white.withOpacity(0.5)),
+                  ),
+                ),
+              )
+            : Image.file(
+                File(media.path),
+                fit: BoxFit.cover,
+                width: double.infinity,
+                height: height,
+                errorBuilder: (context, error, stackTrace) {
+                  return Container(
+                    height: height,
+                    decoration: BoxDecoration(
+                      color: AppColors.midNavy,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Center(
+                      child: Icon(Icons.broken_image, color: Colors.white.withOpacity(0.5)),
+                    ),
+                  );
+                },
+              ),
       );
     } else if (media.type == 'video') {
-      return Container(
-        height: 200,
-        width: double.infinity,
-        decoration: BoxDecoration(
-          color: AppColors.midNavy,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.glassBorder),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.play_circle_outline, color: AppColors.gold, size: 48),
-            const SizedBox(height: 8),
-            Text(
-              'Video',
-              style: TextStyle(color: AppColors.gold, fontSize: 14),
-            ),
-          ],
-        ),
+      return VideoPlayerWidget(
+        videoPath: media.path,
+        isCompact: isCompact,
       );
+    } else if (media.type == 'document' && media.name != null && media.name!.toLowerCase().endsWith('.pdf')) {
+      // PDF Preview - only for local files, URLs will need different handling
+      if (_isUrl(media.path)) {
+        // For URLs, show a link to open in browser
+        return GestureDetector(
+          onTap: () {
+            // TODO: Open PDF URL in browser or external viewer
+          },
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: AppColors.midNavy.withOpacity(0.3),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: AppColors.glassBorder.withOpacity(0.5),
+                width: 1.5,
+              ),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 56,
+                  height: 56,
+                  decoration: BoxDecoration(
+                    color: Colors.red.withOpacity(0.2),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: Colors.red.withOpacity(0.3),
+                      width: 1,
+                    ),
+                  ),
+                  child: Icon(
+                    Icons.picture_as_pdf,
+                    color: Colors.red,
+                    size: 28,
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        media.name ?? 'Document.pdf',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'PDF • Tap to open',
+                        style: TextStyle(
+                          color: Colors.white.withOpacity(0.6),
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      } else {
+        return PdfPreviewWidget(
+          pdfPath: media.path,
+          fileName: media.name,
+          isCompact: isCompact,
+        );
+      }
     } else {
       // LinkedIn/Twitter style document display
       final fileName = media.name ?? 'Document';
@@ -495,10 +606,11 @@ class CommunityScreen extends StatelessWidget {
     }
   }
 
-  Widget _buildMediaThumbnail(PostMedia media) {
+  Widget _buildMediaThumbnail(PostMedia media, {bool isCompact = false}) {
+    final size = isCompact ? 60.0 : 100.0;
     return Container(
-      width: 100,
-      height: 100,
+      width: size,
+      height: size,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppColors.glassBorder),
@@ -506,10 +618,38 @@ class CommunityScreen extends StatelessWidget {
       child: ClipRRect(
         borderRadius: BorderRadius.circular(12),
         child: media.type == 'photo'
-            ? Image.file(
-                File(media.path),
-                fit: BoxFit.cover,
-              )
+            ? _isUrl(media.path)
+                ? CachedNetworkImage(
+                    imageUrl: media.path,
+                    fit: BoxFit.cover,
+                    placeholder: (context, url) => Container(
+                      color: AppColors.midNavy,
+                      child: Center(
+                        child: SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            valueColor: AlwaysStoppedAnimation<Color>(AppColors.gold),
+                          ),
+                        ),
+                      ),
+                    ),
+                    errorWidget: (context, url, error) => Container(
+                      color: AppColors.midNavy,
+                      child: Icon(Icons.broken_image, color: Colors.white.withOpacity(0.5), size: 20),
+                    ),
+                  )
+                : Image.file(
+                    File(media.path),
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) {
+                      return Container(
+                        color: AppColors.midNavy,
+                        child: Icon(Icons.broken_image, color: Colors.white.withOpacity(0.5), size: 20),
+                      );
+                    },
+                  )
             : Container(
                 color: AppColors.midNavy,
                 child: Column(
@@ -518,14 +658,14 @@ class CommunityScreen extends StatelessWidget {
                     Icon(
                       media.type == 'video' ? Icons.play_circle_outline : Icons.insert_drive_file,
                       color: AppColors.gold,
-                      size: 24,
+                      size: isCompact ? 18 : 24,
                     ),
                     const SizedBox(height: 4),
                     Text(
                       media.type == 'video' ? 'Video' : 'Doc',
                       style: TextStyle(
                         color: AppColors.gold,
-                        fontSize: 10,
+                        fontSize: isCompact ? 8 : 10,
                       ),
                     ),
                   ],
