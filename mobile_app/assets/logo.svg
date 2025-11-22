@@ -1,0 +1,24 @@
+<svg width="90" height="90" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- Glow effect for the circle -->
+    <filter id="glow">
+      <feGaussianBlur stdDeviation="10" result="coloredBlur"/>
+      <feMerge>
+        <feMergeNode in="coloredBlur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  
+  <!-- Upside-down triangle (rotated 180 degrees) -->
+  <path d="M 45 10 L 80 70 L 10 70 Z" 
+        fill="#D4A574" 
+        transform="rotate(180 45 45)"/>
+  
+  <!-- Glowing circle in center -->
+  <circle cx="45" cy="45" r="6" 
+          fill="#D4A574" 
+          filter="url(#glow)" 
+          opacity="0.9"/>
+</svg>
+

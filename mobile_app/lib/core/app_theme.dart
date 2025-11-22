@@ -13,6 +13,7 @@ class AppColors {
 }
 
 enum AppScreen {
+  auth,
   onboarding,
   home,
   community,

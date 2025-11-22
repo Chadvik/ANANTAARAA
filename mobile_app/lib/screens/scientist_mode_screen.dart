@@ -30,7 +30,10 @@ class _ScientistModeScreenState extends State<ScientistModeScreen> {
     return Container(
       color: AppColors.deepNavy,
       child: SingleChildScrollView(
-        padding: const EdgeInsets.only(bottom: 128),
+        padding: const EdgeInsets.only(
+          top: 8,
+          bottom: 128,
+        ),
         child: Column(
           children: [
             // Lab Interface Header
