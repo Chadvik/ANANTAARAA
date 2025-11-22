@@ -7,6 +7,7 @@ import mongoSanitize from 'express-mongo-sanitize';
 import xss from 'xss-clean';
 import rateLimit from 'express-rate-limit';
 import swaggerUi from 'swagger-ui-express';
+import path from 'path';
 
 import { config } from './config';
 import { swaggerSpec } from './config/swagger';
@@ -74,6 +75,9 @@ export const createApp = (): Application => {
 
   // Device Detection Middleware - Detects if request is from Mobile or Web
   app.use(deviceDetection);
+
+  // Static file serving for uploads
+  app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));
 
   // Swagger API Documentation
   // Available at: /api-docs
