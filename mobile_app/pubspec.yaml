@@ -53,6 +53,12 @@ dependencies:
   # Image Picker
   image_picker: ^1.0.7
   
+  # File Picker
+  file_picker: ^8.1.2
+  
+  # Permissions
+  permission_handler: ^11.3.0
+  
   # Local Storage
   shared_preferences: ^2.2.2
   

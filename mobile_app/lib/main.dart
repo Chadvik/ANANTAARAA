@@ -124,6 +124,7 @@ class _MainScreenState extends State<MainScreen> {
         // Main app
         return Scaffold(
           backgroundColor: AppColors.deepNavy,
+          resizeToAvoidBottomInset: false,
           body: Stack(
             children: [
               // Content (rendered first, behind menu)

@@ -229,6 +229,30 @@ class SignUpViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Sign in as guest
+  Future<UserModel?> signInAsGuest() async {
+    _error = '';
+    _isLoading = true;
+    notifyListeners();
+
+    try {
+      final user = await _authRepository.signInAsGuest();
+      _isLoading = false;
+      notifyListeners();
+      return user;
+    } on ApiException catch (e) {
+      _error = e.message;
+      _isLoading = false;
+      notifyListeners();
+      return null;
+    } catch (e) {
+      _error = 'Failed to sign in as guest.';
+      _isLoading = false;
+      notifyListeners();
+      return null;
+    }
+  }
+
   void clearError() {
     _error = '';
     notifyListeners();

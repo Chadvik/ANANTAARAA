@@ -14,8 +14,13 @@ class AppViewModel extends ChangeNotifier {
   AppMode _mode = AppMode.heritage;
   bool _isLoading = false;
   YantraModel? _selectedYantra;
-  List<CommunityPost> _posts = CommunityPost.getInitialPosts();
+  List<CommunityPost> _posts = [];
   bool _menuOpen = false;
+
+  AppViewModel() {
+    // Initialize posts - they already have isReshare set via default parameter
+    _posts = CommunityPost.getInitialPosts();
+  }
 
   UserModel? get user => _user;
   bool get isAuthReady => _isAuthReady;
@@ -71,17 +76,108 @@ class AppViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  void toggleLike(int postId) {
+  Future<void> toggleLike(String postId, String userId) async {
+    // TODO: Call API to toggle like
+    // await ApiManager().communityService.toggleLike(postId, userId);
+    
     _posts = _posts.map((post) {
       if (post.id == postId) {
+        final isLiked = post.likedBy.contains(userId);
+        final newLikedBy = isLiked
+            ? post.likedBy.where((id) => id != userId).toList()
+            : [...post.likedBy, userId];
+        
         return post.copyWith(
-          liked: !post.liked,
-          likes: post.liked ? post.likes - 1 : post.likes + 1,
+          isLiked: !isLiked,
+          likes: isLiked ? post.likes - 1 : post.likes + 1,
+          likedBy: newLikedBy,
         );
       }
       return post;
     }).toList();
     notifyListeners();
+  }
+
+  void incrementCommentCount(String postId) {
+    _posts = _posts.map((post) {
+      if (post.id == postId) {
+        return post.copyWith(
+          commentsCount: post.commentsCount + 1,
+        );
+      }
+      return post;
+    }).toList();
+    notifyListeners();
+  }
+
+  Future<void> resharePost(String postId, String userId, String? thought) async {
+    if (_user == null || _user!.isAnonymous) {
+      throw Exception('User must be logged in to reshare posts');
+    }
+
+    // Find original post
+    final originalPost = _posts.firstWhere((p) => p.id == postId);
+    
+    // Create reshare post
+    final resharePost = CommunityPost(
+      id: DateTime.now().millisecondsSinceEpoch.toString(),
+      userId: userId,
+      user: _user!.name,
+      role: _user!.isAnonymous ? 'Guest' : 'Explorer',
+      content: thought ?? '',
+      isReshare: true,
+      originalPost: originalPost,
+      reshareThought: thought,
+      likes: 0,
+      commentsCount: 0,
+    );
+
+    // TODO: Call API to reshare
+    // await ApiManager().communityService.resharePost(postId, userId, thought);
+
+    // Add to beginning of posts list
+    _posts = [resharePost, ..._posts];
+    notifyListeners();
+  }
+
+  Future<void> createPost(String content, List<PostMedia> media) async {
+    if (_user == null || _user!.isAnonymous) {
+      throw Exception('User must be logged in to create posts');
+    }
+
+    // Generate new post ID
+    final newId = DateTime.now().millisecondsSinceEpoch.toString();
+
+    // Create new post
+    final newPost = CommunityPost(
+      id: newId,
+      userId: _user!.uid,
+      user: _user!.name.isNotEmpty ? _user!.name : 'User',
+      role: _user!.isAnonymous ? 'Guest' : 'Explorer',
+      content: content,
+      media: media.isNotEmpty ? media : null,
+      likes: 0,
+      likedBy: [],
+      commentsCount: 0,
+      isLiked: false,
+      isReshare: false,
+    );
+
+    // Add to beginning of posts list
+    _posts = [newPost, ..._posts];
+    notifyListeners();
+
+    // TODO: Integrate with API when ready
+    // try {
+    //   await ApiManager().communityService.createPost(
+    //     userId: _user!.uid,
+    //     content: content,
+    //     media: media,
+    //   );
+    // } catch (e) {
+    //   // Handle error
+    //   print('Error creating post: $e');
+    // }
   }
 
   void toggleMenu() {

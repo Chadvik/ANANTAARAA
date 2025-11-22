@@ -1,8 +1,12 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import '../core/app_theme.dart';
 import '../models/community_post_model.dart';
 import '../view_models/app_view_model.dart';
 import '../widgets/glass_card.dart';
+import '../widgets/post_creation_widget.dart';
+import '../widgets/comments_screen.dart';
+import '../widgets/reshare_dialog.dart';
 import 'package:provider/provider.dart';
 
 class CommunityScreen extends StatelessWidget {
@@ -49,87 +53,14 @@ class CommunityScreen extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 16),
-                      GlassCard(
-                        child: Column(
-                          children: [
-                            Row(
-                              children: [
-                                Container(
-                                  width: 32,
-                                  height: 32,
-                                  decoration: BoxDecoration(
-                                    color: AppColors.gold,
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: const Center(
-                                    child: Text(
-                                      'Y',
-                                      style: TextStyle(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.bold,
-                                        color: AppColors.deepNavy,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: TextField(
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 14,
-                                    ),
-                                    decoration: InputDecoration(
-                                      hintText: 'Share your discovery...',
-                                      hintStyle: TextStyle(
-                                        color: Colors.white30,
-                                        fontSize: 14,
-                                      ),
-                                      border: InputBorder.none,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
-                            Container(
-                              height: 1,
-                              color: Colors.white.withOpacity(0.05),
-                            ),
-                            const SizedBox(height: 8),
-                            Align(
-                              alignment: Alignment.centerRight,
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 6,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.midNavy,
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      Icons.send,
-                                      size: 12,
-                                      color: Colors.white.withOpacity(0.8),
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      'Post',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: Colors.white.withOpacity(0.8),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
+                      PostCreationWidget(
+                        user: viewModel.user,
+                        onSubmit: (content, media) {
+                          viewModel.createPost(content, media);
+                        },
+                        onLoginRequired: () {
+                          viewModel.navigateToScreen(AppScreen.auth);
+                        },
                       ),
                       const SizedBox(height: 16),
                       ...viewModel.posts.map((post) => Padding(
@@ -153,7 +84,7 @@ class CommunityScreen extends StatelessWidget {
                                         ),
                                         child: Center(
                                           child: Text(
-                                            post.user[0],
+                                            post.user.isNotEmpty ? post.user[0].toUpperCase() : '?',
                                             style: const TextStyle(
                                               fontSize: 12,
                                               color: Colors.white,
@@ -166,13 +97,25 @@ class CommunityScreen extends StatelessWidget {
                                         child: Column(
                                           crossAxisAlignment: CrossAxisAlignment.start,
                                           children: [
-                                            Text(
-                                              post.user,
-                                              style: const TextStyle(
-                                                fontSize: 14,
-                                                fontWeight: FontWeight.bold,
-                                                color: Colors.white,
-                                              ),
+                                            Row(
+                                              children: [
+                                                Text(
+                                                  post.user,
+                                                  style: const TextStyle(
+                                                    fontSize: 14,
+                                                    fontWeight: FontWeight.bold,
+                                                    color: Colors.white,
+                                                  ),
+                                                ),
+                                                if (post.isReshare) ...[
+                                                  const SizedBox(width: 6),
+                                                  Icon(
+                                                    Icons.repeat,
+                                                    size: 14,
+                                                    color: AppColors.cyan,
+                                                  ),
+                                                ],
+                                              ],
                                             ),
                                             Text(
                                               post.role,
@@ -188,15 +131,113 @@ class CommunityScreen extends StatelessWidget {
                                       ),
                                     ],
                                   ),
-                                  const SizedBox(height: 12),
-                                  Text(
-                                    post.content,
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      color: Colors.white.withOpacity(0.8),
-                                      height: 1.5,
+                                  // Reshare thought
+                                  if (post.isReshare && post.reshareThought != null && post.reshareThought!.isNotEmpty) ...[
+                                    const SizedBox(height: 12),
+                                    Text(
+                                      post.reshareThought!,
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        color: Colors.white.withOpacity(0.9),
+                                        height: 1.5,
+                                      ),
                                     ),
-                                  ),
+                                  ],
+                                  // Original post preview (if reshare)
+                                  if (post.isReshare && post.originalPost != null) ...[
+                                    const SizedBox(height: 12),
+                                    Container(
+                                      padding: const EdgeInsets.all(12),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.deepNavy.withOpacity(0.5),
+                                        borderRadius: BorderRadius.circular(12),
+                                        border: Border.all(
+                                          color: AppColors.glassBorder.withOpacity(0.3),
+                                        ),
+                                      ),
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Row(
+                                            children: [
+                                              Container(
+                                                width: 24,
+                                                height: 24,
+                                                decoration: BoxDecoration(
+                                                  color: AppColors.gold.withOpacity(0.3),
+                                                  shape: BoxShape.circle,
+                                                ),
+                                                child: Center(
+                                                  child: Text(
+                                                    post.originalPost!.user.isNotEmpty
+                                                        ? post.originalPost!.user[0].toUpperCase()
+                                                        : '?',
+                                                    style: TextStyle(
+                                                      fontSize: 10,
+                                                      fontWeight: FontWeight.bold,
+                                                      color: AppColors.gold,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                              const SizedBox(width: 8),
+                                              Expanded(
+                                                child: Column(
+                                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                                  children: [
+                                                    Text(
+                                                      post.originalPost!.user,
+                                                      style: TextStyle(
+                                                        fontSize: 12,
+                                                        fontWeight: FontWeight.bold,
+                                                        color: Colors.white.withOpacity(0.8),
+                                                      ),
+                                                    ),
+                                                    Text(
+                                                      post.originalPost!.role,
+                                                      style: TextStyle(
+                                                        fontSize: 9,
+                                                        color: AppColors.gold.withOpacity(0.7),
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                          if (post.originalPost!.content.isNotEmpty) ...[
+                                            const SizedBox(height: 8),
+                                            Text(
+                                              post.originalPost!.content,
+                                              style: TextStyle(
+                                                fontSize: 12,
+                                                color: Colors.white.withOpacity(0.7),
+                                                height: 1.4,
+                                              ),
+                                              maxLines: 2,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ],
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                  // Regular post content
+                                  if (!post.isReshare && post.content.isNotEmpty) ...[
+                                    const SizedBox(height: 12),
+                                    Text(
+                                      post.content,
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        color: Colors.white.withOpacity(0.8),
+                                        height: 1.5,
+                                      ),
+                                    ),
+                                  ],
+                                  if (post.media != null && post.media!.isNotEmpty) ...[
+                                    const SizedBox(height: 12),
+                                    _buildMediaDisplay(post.media!),
+                                  ],
                                   const SizedBox(height: 12),
                                   Container(
                                     height: 1,
@@ -205,43 +246,76 @@ class CommunityScreen extends StatelessWidget {
                                   const SizedBox(height: 8),
                                   Row(
                                     children: [
-                                      GestureDetector(
-                                        onTap: () => viewModel.toggleLike(post.id),
-                                        child: Row(
-                                          children: [
-                                            Icon(
-                                              post.liked ? Icons.favorite : Icons.favorite_border,
-                                              size: 14,
-                                              color: post.liked ? AppColors.gold : Colors.white.withOpacity(0.4),
-                                            ),
-                                            const SizedBox(width: 4),
-                                            Text(
-                                              '${post.likes}',
-                                              style: TextStyle(
-                                                fontSize: 12,
-                                                color: post.liked ? AppColors.gold : Colors.white.withOpacity(0.4),
-                                              ),
-                                            ),
-                                          ],
+                                      // Like button
+                                      Expanded(
+                                        child: _buildActionButton(
+                                          icon: post.isLiked ? Icons.favorite : Icons.favorite_border,
+                                          label: '${post.likes}',
+                                          isActive: post.isLiked,
+                                          onTap: () {
+                                            if (viewModel.user != null && !viewModel.user!.isAnonymous) {
+                                              viewModel.toggleLike(post.id, viewModel.user!.uid);
+                                            } else {
+                                              _showLoginRequired(context, viewModel);
+                                            }
+                                          },
                                         ),
                                       ),
-                                      const SizedBox(width: 16),
-                                      Row(
-                                        children: [
-                                          Icon(
-                                            Icons.comment,
-                                            size: 14,
-                                            color: Colors.white.withOpacity(0.4),
-                                          ),
-                                          const SizedBox(width: 4),
-                                          Text(
-                                            '${post.comments}',
-                                            style: TextStyle(
-                                              fontSize: 12,
-                                              color: Colors.white.withOpacity(0.4),
-                                            ),
-                                          ),
-                                        ],
+                                      // Comment button
+                                      Expanded(
+                                        child: _buildActionButton(
+                                          icon: Icons.comment_outlined,
+                                          label: '${post.commentsCount}',
+                                          isActive: false,
+                                          onTap: () {
+                                            Navigator.push(
+                                              context,
+                                              MaterialPageRoute(
+                                                builder: (context) => CommentsScreen(
+                                                  post: post,
+                                                  currentUser: viewModel.user,
+                                                ),
+                                              ),
+                                            );
+                                          },
+                                        ),
+                                      ),
+                                      // Reshare button
+                                      Expanded(
+                                        child: _buildActionButton(
+                                          icon: Icons.share_outlined,
+                                          label: 'Share',
+                                          isActive: false,
+                                          onTap: () async {
+                                            if (viewModel.user == null || viewModel.user!.isAnonymous) {
+                                              _showLoginRequired(context, viewModel);
+                                              return;
+                                            }
+                                            
+                                            final thought = await showDialog<String>(
+                                              context: context,
+                                              builder: (context) => ReshareDialog(
+                                                post: post,
+                                                currentUser: viewModel.user,
+                                              ),
+                                            );
+                                            
+                                            if (thought != null) {
+                                              await viewModel.resharePost(
+                                                post.id,
+                                                viewModel.user!.uid,
+                                                thought.isEmpty ? null : thought,
+                                              );
+                                              
+                                              ScaffoldMessenger.of(context).showSnackBar(
+                                                SnackBar(
+                                                  content: const Text('Post reshared successfully!'),
+                                                  backgroundColor: AppColors.cyan,
+                                                ),
+                                              );
+                                            }
+                                          },
+                                        ),
                                       ),
                                     ],
                                   ),
@@ -258,5 +332,356 @@ class CommunityScreen extends StatelessWidget {
         );
       },
     );
+  }
+
+  Widget _buildMediaDisplay(List<PostMedia> media) {
+    if (media.isEmpty) return const SizedBox.shrink();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (media.length == 1)
+          _buildSingleMedia(media[0])
+        else
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: media.map((m) => _buildMediaThumbnail(m)).toList(),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildSingleMedia(PostMedia media) {
+    if (media.type == 'photo') {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: Image.file(
+          File(media.path),
+          fit: BoxFit.cover,
+          width: double.infinity,
+          height: 200,
+        ),
+      );
+    } else if (media.type == 'video') {
+      return Container(
+        height: 200,
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: AppColors.midNavy,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppColors.glassBorder),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.play_circle_outline, color: AppColors.gold, size: 48),
+            const SizedBox(height: 8),
+            Text(
+              'Video',
+              style: TextStyle(color: AppColors.gold, fontSize: 14),
+            ),
+          ],
+        ),
+      );
+    } else {
+      // LinkedIn/Twitter style document display
+      final fileName = media.name ?? 'Document';
+      final fileExtension = fileName.split('.').last.toUpperCase();
+      final fileIcon = _getFileIcon(media.name);
+      final fileIconColor = _getFileIconColor(media.name);
+      
+      return GestureDetector(
+        onTap: () {
+          // TODO: Open document viewer
+        },
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: AppColors.midNavy.withOpacity(0.3),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: AppColors.glassBorder.withOpacity(0.5),
+              width: 1.5,
+            ),
+          ),
+          child: Row(
+            children: [
+              // File icon container
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  color: fileIconColor.withOpacity(0.2),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: fileIconColor.withOpacity(0.3),
+                    width: 1,
+                  ),
+                ),
+                child: Icon(
+                  fileIcon,
+                  color: fileIconColor,
+                  size: 28,
+                ),
+              ),
+              const SizedBox(width: 16),
+              // File info
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      fileName,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        height: 1.3,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        if (media.size != null) ...[
+                          Text(
+                            _formatFileSize(media.size!),
+                            style: TextStyle(
+                              color: Colors.white.withOpacity(0.6),
+                              fontSize: 13,
+                            ),
+                          ),
+                          Text(
+                            ' • ',
+                            style: TextStyle(
+                              color: Colors.white.withOpacity(0.4),
+                              fontSize: 13,
+                            ),
+                          ),
+                        ],
+                        Text(
+                          fileExtension,
+                          style: TextStyle(
+                            color: Colors.white.withOpacity(0.6),
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              // Download/View button
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: AppColors.cyan.withOpacity(0.2),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(
+                  Icons.download_outlined,
+                  color: AppColors.cyan,
+                  size: 20,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+  }
+
+  Widget _buildMediaThumbnail(PostMedia media) {
+    return Container(
+      width: 100,
+      height: 100,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.glassBorder),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: media.type == 'photo'
+            ? Image.file(
+                File(media.path),
+                fit: BoxFit.cover,
+              )
+            : Container(
+                color: AppColors.midNavy,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      media.type == 'video' ? Icons.play_circle_outline : Icons.insert_drive_file,
+                      color: AppColors.gold,
+                      size: 24,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      media.type == 'video' ? 'Video' : 'Doc',
+                      style: TextStyle(
+                        color: AppColors.gold,
+                        fontSize: 10,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+      ),
+    );
+  }
+
+  String _formatFileSize(int bytes) {
+    if (bytes < 1024) return '$bytes B';
+    if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
+    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+  }
+
+  Widget _buildActionButton({
+    required IconData icon,
+    required String label,
+    required bool isActive,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              icon,
+              size: 18,
+              color: isActive ? AppColors.gold : Colors.white.withOpacity(0.6),
+            ),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 13,
+                  color: isActive ? AppColors.gold : Colors.white.withOpacity(0.6),
+                  fontWeight: isActive ? FontWeight.w600 : FontWeight.normal,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showLoginRequired(BuildContext context, AppViewModel viewModel) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppColors.midNavy,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: AppColors.glassBorder),
+        ),
+        title: Row(
+          children: [
+            Icon(Icons.info_outline, color: AppColors.gold, size: 24),
+            const SizedBox(width: 8),
+            Text(
+              'Login Required',
+              style: TextStyle(
+                color: AppColors.gold,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
+        ),
+        content: const Text(
+          'Please login to interact with posts.',
+          style: TextStyle(color: Colors.white, height: 1.5),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text(
+              'Cancel',
+              style: TextStyle(color: Colors.white70),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(context);
+              viewModel.navigateToScreen(AppScreen.auth);
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.gold,
+              foregroundColor: AppColors.deepNavy,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            child: const Text('Login'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  IconData _getFileIcon(String? fileName) {
+    if (fileName == null) return Icons.insert_drive_file;
+    final extension = fileName.split('.').last.toLowerCase();
+    switch (extension) {
+      case 'pdf':
+        return Icons.picture_as_pdf;
+      case 'doc':
+      case 'docx':
+        return Icons.description;
+      case 'xls':
+      case 'xlsx':
+        return Icons.table_chart;
+      case 'ppt':
+      case 'pptx':
+        return Icons.slideshow;
+      case 'txt':
+        return Icons.text_snippet;
+      case 'zip':
+      case 'rar':
+      case '7z':
+        return Icons.folder_zip;
+      case 'jpg':
+      case 'jpeg':
+      case 'png':
+      case 'gif':
+        return Icons.image;
+      case 'mp4':
+      case 'avi':
+      case 'mov':
+        return Icons.video_file;
+      default:
+        return Icons.insert_drive_file;
+    }
+  }
+
+  Color _getFileIconColor(String? fileName) {
+    if (fileName == null) return AppColors.gold;
+    final extension = fileName.split('.').last.toLowerCase();
+    switch (extension) {
+      case 'pdf':
+        return Colors.red;
+      case 'doc':
+      case 'docx':
+        return Colors.blue;
+      case 'xls':
+      case 'xlsx':
+        return Colors.green;
+      case 'ppt':
+      case 'pptx':
+        return Colors.orange;
+      default:
+        return AppColors.gold;
+    }
   }
 }
