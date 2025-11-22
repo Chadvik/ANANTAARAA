@@ -1,0 +1,332 @@
+import swaggerJsdoc from 'swagger-jsdoc';
+import { config } from './index';
+
+/**
+ * Swagger/OpenAPI Configuration
+ * Generates API documentation from JSDoc comments
+ */
+
+const swaggerOptions: swaggerJsdoc.Options = {
+  definition: {
+    openapi: '3.0.0',
+    info: {
+      title: 'Anantara API',
+      version: config.apiVersion,
+      description: `
+# Anantara API Documentation
+
+Unified REST API for Anantara Web and Mobile applications.
+
+## Authentication
+
+Most endpoints require authentication. Include the JWT token in the Authorization header:
+
+\`\`\`
+Authorization: Bearer <your-token>
+\`\`\`
+
+## API Versioning
+
+This API is versioned. Current version: **${config.apiVersion}**
+
+All endpoints are prefixed with: \`/api/${config.apiVersion}\`
+
+## Platform Support
+
+This API supports both:
+- **Web Applications** (React, Vue, etc.)
+- **Mobile Applications** (iOS, Android, React Native, Flutter)
+
+## Device Detection
+
+The API automatically detects the request source:
+- Mobile apps should include headers: \`X-Platform: mobile\` and \`X-Device-Type: ios|android\`
+- Web browsers are automatically detected via User-Agent
+
+## OTP Authentication
+
+The API uses OTP (One-Time Password) for authentication:
+- **Phone Numbers**: OTP is sent via SMS using Twilio (must be in E.164 format: \`+1234567890\`)
+- **Email**: OTP is logged to console (email service integration available)
+- OTP expires in 10 minutes
+- Each OTP can only be used once
+
+## Rate Limiting
+
+API requests are rate-limited to prevent abuse:
+- **Window**: 15 minutes
+- **Max Requests**: 100 per window per IP
+
+## Error Responses
+
+All errors follow a consistent format:
+
+\`\`\`json
+{
+  "success": false,
+  "message": "Error message",
+  "timestamp": "2024-01-01T00:00:00.000Z",
+  "path": "/api/v1/endpoint",
+  "method": "GET"
+}
+\`\`\`
+      `,
+      contact: {
+        name: 'Anantara API Support',
+        email: 'support@anantara.com'
+      },
+      license: {
+        name: 'ISC',
+        url: 'https://opensource.org/licenses/ISC'
+      }
+    },
+    servers: [
+      {
+        url: `http://localhost:${config.port}${config.apiPrefix}/${config.apiVersion}`,
+        description: 'Development server'
+      },
+      {
+        url: `https://api.anantara.com${config.apiPrefix}/${config.apiVersion}`,
+        description: 'Production server'
+      }
+    ],
+    components: {
+      securitySchemes: {
+        bearerAuth: {
+          type: 'http',
+          scheme: 'bearer',
+          bearerFormat: 'JWT',
+          description: 'Enter JWT token obtained from /auth/login or /auth/register'
+        }
+      },
+      schemas: {
+        // Error Response Schema
+        Error: {
+          type: 'object',
+          properties: {
+            success: {
+              type: 'boolean',
+              example: false
+            },
+            message: {
+              type: 'string',
+              example: 'Error message'
+            },
+            timestamp: {
+              type: 'string',
+              format: 'date-time',
+              example: '2024-01-01T00:00:00.000Z'
+            },
+            path: {
+              type: 'string',
+              example: '/api/v1/endpoint'
+            },
+            method: {
+              type: 'string',
+              example: 'GET'
+            }
+          }
+        },
+        // Success Response Schema
+        SuccessResponse: {
+          type: 'object',
+          properties: {
+            success: {
+              type: 'boolean',
+              example: true
+            },
+            message: {
+              type: 'string',
+              example: 'Operation successful'
+            },
+            data: {
+              type: 'object'
+            },
+            timestamp: {
+              type: 'string',
+              format: 'date-time',
+              example: '2024-01-01T00:00:00.000Z'
+            }
+          }
+        },
+        // User Schema
+        User: {
+          type: 'object',
+          properties: {
+            id: {
+              type: 'string',
+              example: '507f1f77bcf86cd799439011'
+            },
+            email: {
+              type: 'string',
+              format: 'email',
+              example: 'user@example.com'
+            },
+            name: {
+              type: 'string',
+              example: 'John Doe'
+            },
+            createdAt: {
+              type: 'string',
+              format: 'date-time',
+              example: '2024-01-01T00:00:00.000Z'
+            },
+            updatedAt: {
+              type: 'string',
+              format: 'date-time',
+              example: '2024-01-01T00:00:00.000Z'
+            }
+          }
+        },
+        // Register Request Schema
+        RegisterRequest: {
+          type: 'object',
+          required: ['email', 'password', 'name'],
+          properties: {
+            email: {
+              type: 'string',
+              format: 'email',
+              example: 'user@example.com',
+              description: 'Valid email address'
+            },
+            password: {
+              type: 'string',
+              format: 'password',
+              minLength: 6,
+              example: 'password123',
+              description: 'Password must be at least 6 characters'
+            },
+            name: {
+              type: 'string',
+              example: 'John Doe',
+              description: 'User full name'
+            }
+          }
+        },
+        // Login Request Schema
+        LoginRequest: {
+          type: 'object',
+          required: ['email', 'password'],
+          properties: {
+            email: {
+              type: 'string',
+              format: 'email',
+              example: 'user@example.com'
+            },
+            password: {
+              type: 'string',
+              format: 'password',
+              example: 'password123'
+            }
+          }
+        },
+        // Auth Response Schema
+        AuthResponse: {
+          type: 'object',
+          properties: {
+            success: {
+              type: 'boolean',
+              example: true
+            },
+            message: {
+              type: 'string',
+              example: 'Login successful'
+            },
+            data: {
+              type: 'object',
+              properties: {
+                user: {
+                  $ref: '#/components/schemas/User'
+                },
+                token: {
+                  type: 'string',
+                  example: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...',
+                  description: 'JWT access token (expires in 7 days)'
+                },
+                refreshToken: {
+                  type: 'string',
+                  example: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...',
+                  description: 'JWT refresh token (expires in 30 days)'
+                }
+              }
+            }
+          }
+        },
+        // Refresh Token Request Schema
+        RefreshTokenRequest: {
+          type: 'object',
+          required: ['refreshToken'],
+          properties: {
+            refreshToken: {
+              type: 'string',
+              example: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...',
+              description: 'Refresh token obtained from login/register'
+            }
+          }
+        }
+      }
+    },
+    tags: [
+      {
+        name: 'Authentication',
+        description: 'OTP-based authentication endpoints (3-step flow). Phone numbers receive OTP via Twilio SMS, emails are logged for development.'
+      },
+      {
+        name: 'Profile',
+        description: 'Profile management endpoints'
+      },
+      {
+        name: 'Users',
+        description: 'User management endpoints (requires authentication)'
+      },
+      {
+        name: 'Yantras',
+        description: 'Yantra/Instrument data endpoints'
+      },
+      {
+        name: 'Panchangam',
+        description: 'Daily astronomical data and insights'
+      },
+      {
+        name: 'Simulation',
+        description: 'Astronomical calculations and simulations'
+      },
+      {
+        name: 'Downloads',
+        description: 'File download endpoints'
+      },
+      {
+        name: 'Community',
+        description: 'Community posts, likes, and comments'
+      },
+      {
+        name: 'Kundali',
+        description: 'Vedic astrology chart generation'
+      },
+      {
+        name: 'AI',
+        description: 'AI Voice Agent chat endpoints'
+      },
+      {
+        name: 'Stellarium',
+        description: 'Sky map and celestial data'
+      },
+      {
+        name: 'Classroom',
+        description: 'Interactive classroom lessons'
+      },
+      {
+        name: 'Health',
+        description: 'Server health and status endpoints'
+      }
+    ]
+  },
+  apis: [
+    './src/routes/*.ts',
+    './src/controllers/*.ts',
+    './src/app.ts'
+  ] // Paths to files containing OpenAPI definitions
+};
+
+export const swaggerSpec = swaggerJsdoc(swaggerOptions);
+
