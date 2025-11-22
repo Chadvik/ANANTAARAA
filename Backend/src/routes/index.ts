@@ -1,0 +1,196 @@
+import { Router } from 'express';
+import { authRoutes } from './auth.routes';
+import { userRoutes } from './user.routes';
+import { profileRoutes } from './profile.routes';
+import { yantraRoutes } from './yantra.routes';
+import { panchangamRoutes } from './panchangam.routes';
+import { simulationRoutes } from './simulation.routes';
+import { downloadsRoutes } from './downloads.routes';
+import { communityRoutes } from './community.routes';
+import { kundaliRoutes } from './kundali.routes';
+import { aiRoutes } from './ai.routes';
+import { stellariumRoutes } from './stellarium.routes';
+import { classroomRoutes } from './classroom.routes';
+
+/**
+ * Main Router
+ * Aggregates all route modules
+ * All routes are prefixed with /api/v1 (configured in app.ts)
+ */
+
+const router = Router();
+
+/**
+ * @swagger
+ * /:
+ *   get:
+ *     summary: API root endpoint
+ *     description: Returns API information and available endpoints
+ *     tags: [Health]
+ *     responses:
+ *       200:
+ *         description: API information
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                   example: Anantara API v1
+ *                 version:
+ *                   type: string
+ *                   example: v1
+ *                 endpoints:
+ *                   type: object
+ *                   properties:
+ *                     health:
+ *                       type: string
+ *                       example: /api/v1/health
+ *                     auth:
+ *                       type: object
+ *                       properties:
+ *                         register:
+ *                           type: string
+ *                           example: POST /api/v1/auth/register
+ *                         login:
+ *                           type: string
+ *                           example: POST /api/v1/auth/login
+ *                         refresh:
+ *                           type: string
+ *                           example: POST /api/v1/auth/refresh
+ *                         logout:
+ *                           type: string
+ *                           example: POST /api/v1/auth/logout
+ *                     users:
+ *                       type: object
+ *                       properties:
+ *                         getCurrentUser:
+ *                           type: string
+ *                           example: GET /api/v1/users/me
+ *                         updateUser:
+ *                           type: string
+ *                           example: PATCH /api/v1/users/me
+ *                         getUserById:
+ *                           type: string
+ *                           example: GET /api/v1/users/:id
+ *                 documentation:
+ *                   type: string
+ *                   example: /api-docs
+ */
+router.get('/', (req, res) => {
+  res.json({
+    success: true,
+    message: 'Anantara API v1',
+    version: 'v1',
+    endpoints: {
+      health: '/api/v1/health',
+      auth: {
+        requestOtp: 'POST /api/v1/auth/request-otp',
+        verifyOtp: 'POST /api/v1/auth/verify-otp',
+        completeProfile: 'POST /api/v1/auth/complete-profile'
+      },
+      profile: {
+        uploadPhoto: 'POST /api/v1/profile/upload-photo'
+      },
+      users: {
+        getCurrentUser: 'GET /api/v1/users/me',
+        updateUser: 'PUT /api/v1/users/me',
+        getUserById: 'GET /api/v1/users/:id'
+      },
+      yantras: {
+        list: 'GET /api/v1/yantras',
+        getById: 'GET /api/v1/yantras/:id'
+      },
+      panchangam: {
+        daily: 'GET /api/v1/panchangam/daily',
+        insights: 'GET /api/v1/panchangam/insights'
+      },
+      simulation: {
+        calculate: 'POST /api/v1/simulation/:yantra_id/calculate',
+        compare: 'POST /api/v1/simulation/compare'
+      },
+      downloads: {
+        yantra: 'GET /api/v1/downloads/yantra/:id'
+      },
+      community: {
+        posts: 'GET /api/v1/posts',
+        createPost: 'POST /api/v1/posts',
+        likePost: 'POST /api/v1/posts/:id/like',
+        getComments: 'GET /api/v1/posts/:id/comments',
+        addComment: 'POST /api/v1/posts/:id/comments'
+      },
+      kundali: {
+        generate: 'POST /api/v1/kundali/generate'
+      },
+      ai: {
+        chat: 'POST /api/v1/ai/chat'
+      },
+      stellarium: {
+        skyData: 'GET /api/v1/stellarium/sky-data'
+      },
+      classroom: {
+        lessons: 'GET /api/v1/classroom/lessons'
+      }
+    },
+    documentation: '/api-docs',
+    timestamp: new Date().toISOString()
+  });
+});
+
+/**
+ * @swagger
+ * /health:
+ *   get:
+ *     summary: API health check
+ *     description: Returns API health status and version information
+ *     tags: [Health]
+ *     responses:
+ *       200:
+ *         description: API is healthy
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                   example: API is healthy
+ *                 version:
+ *                   type: string
+ *                   example: v1
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ */
+router.get('/health', (req, res) => {
+  res.json({
+    success: true,
+    message: 'API is healthy',
+    version: 'v1',
+    timestamp: new Date().toISOString()
+  });
+});
+
+// Route modules
+router.use('/auth', authRoutes);
+router.use('/users', userRoutes);
+router.use('/profile', profileRoutes);
+router.use('/yantras', yantraRoutes);
+router.use('/panchangam', panchangamRoutes);
+router.use('/simulation', simulationRoutes);
+router.use('/downloads', downloadsRoutes);
+router.use('/posts', communityRoutes);
+router.use('/kundali', kundaliRoutes);
+router.use('/ai', aiRoutes);
+router.use('/stellarium', stellariumRoutes);
+router.use('/classroom', classroomRoutes);
+
+export { router as apiRoutes };
+
