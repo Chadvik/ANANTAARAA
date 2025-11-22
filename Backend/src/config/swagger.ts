@@ -557,7 +557,7 @@ All errors follow a consistent format:
       },
       {
         name: 'Panchangam',
-        description: 'Daily astronomical data and insights'
+        description: 'Hindu Panchangam (Hindu Calendar) API with comprehensive Vedic features. Provides Tithi, Nakshatra, Yoga, Karana, Vara calculations, sunrise/sunset times, auspicious/inauspicious times (Muhurta), planetary positions, Ekadashi dates, and daily insights. Uses Swiss Ephemeris for accurate astronomical calculations.'
       },
       {
         name: 'Simulation',

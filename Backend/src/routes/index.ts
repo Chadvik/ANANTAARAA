@@ -110,6 +110,8 @@ router.get('/', (req, res) => {
       },
       panchangam: {
         daily: 'GET /api/v1/panchangam/daily',
+        monthly: 'GET /api/v1/panchangam/monthly',
+        ekadashi: 'GET /api/v1/panchangam/ekadashi',
         insights: 'GET /api/v1/panchangam/insights'
       },
       simulation: {
