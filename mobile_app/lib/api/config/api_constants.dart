@@ -1,0 +1,31 @@
+class ApiConstants {
+  // Headers
+  static const String headerAuthorization = 'Authorization';
+  static const String headerPlatform = 'X-Platform';
+  static const String headerDeviceType = 'X-Device-Type';
+  static const String headerContentType = 'Content-Type';
+  static const String headerAccept = 'Accept';
+  
+  // Header Values
+  static const String platformMobile = 'mobile';
+  static const String deviceTypeAndroid = 'android';
+  static const String deviceTypeIOS = 'ios';
+  static const String contentTypeJson = 'application/json';
+  
+  // Auth Endpoints
+  static const String endpointAuthRequestOtp = '/auth/request-otp';
+  static const String endpointAuthVerifyOtp = '/auth/verify-otp';
+  static const String endpointAuthCompleteProfile = '/auth/complete-profile';
+  static const String endpointAuthGuest = '/auth/guest';
+  static const String endpointAuthRefresh = '/auth/refresh';
+  static const String endpointAuthLogout = '/auth/logout';
+  
+  // User Endpoints
+  static const String endpointUserProfile = '/user/profile';
+  static const String endpointUserUpdateProfile = '/user/profile';
+  static const String endpointUserUploadPhoto = '/user/photo';
+  
+  // Bearer Token Prefix
+  static String bearerToken(String token) => 'Bearer $token';
+}
+

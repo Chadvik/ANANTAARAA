@@ -46,6 +46,19 @@ dependencies:
   
   # Animations
   animations: ^2.0.11
+  
+  # 3D Math
+  vector_math: ^2.1.4
+
+  # Image Picker
+  image_picker: ^1.0.7
+  
+  # Local Storage
+  shared_preferences: ^2.2.2
+  
+  # HTTP Client
+  http: ^1.1.0
+  dio: ^5.4.0
 
 dev_dependencies:
   flutter_test:

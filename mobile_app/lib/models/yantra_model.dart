@@ -51,7 +51,7 @@ class YantraModel {
         subtitle: "Supreme Sun Dial",
         desc: "The world's largest sundial, capable of measuring time with an accuracy of 2 seconds.",
         tags: ["Solar Time", "Declination"],
-        img: "https://images.unsplash.com/photo-1590625856613-37d928081a2a?auto=format&fit=crop&w=600&q=80",
+        img: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='400'%3E%3Crect width='600' height='400' fill='%232D3E5F'/%3E%3Ctext x='50%25' y='50%25' font-family='Arial' font-size='24' fill='%23D4A574' text-anchor='middle' dominant-baseline='middle'%3ESamrat Yantra%3C/text%3E%3C/svg%3E",
         icon: Icons.wb_sunny,
         time: "20 min sim",
         baseShadow: 1.45,

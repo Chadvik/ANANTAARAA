@@ -4,7 +4,8 @@ import '../core/app_theme.dart';
 import '../models/yantra_model.dart';
 import '../view_models/yantra_detail_view_model.dart';
 import '../widgets/glass_card.dart';
-import '../widgets/animated_number.dart';
+import '../widgets/samrat_simulator.dart';
+import 'samrat_simulator_fullscreen.dart';
 import 'package:provider/provider.dart';
 
 class YantraDetailScreen extends StatelessWidget {
@@ -27,136 +28,166 @@ class YantraDetailScreen extends StatelessWidget {
             backgroundColor: AppColors.deepNavy,
             body: CustomScrollView(
               slivers: [
-                // Header Image
-                SliverAppBar(
-                  expandedHeight: 288,
-                  pinned: true,
-                  floating: false,
-                  snap: false,
-                  collapsedHeight: kToolbarHeight,
-                  backgroundColor: Colors.transparent,
-                  elevation: 0,
-                  leading: Container(
-                    margin: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.2),
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: Colors.white.withOpacity(0.1),
-                      ),
-                    ),
-                    child: IconButton(
-                      icon: const Icon(Icons.chevron_left, color: Colors.white),
-                      onPressed: onBack,
-                    ),
-                  ),
-                  actions: [
-                    Container(
-                      margin: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withOpacity(0.2),
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: Colors.white.withOpacity(0.1),
+                // Header Image with rounded bottom
+                SliverToBoxAdapter(
+                  child: Stack(
+                    children: [
+                      Container(
+                        height: 288,
+                        decoration: const BoxDecoration(
+                          borderRadius: BorderRadius.only(
+                            bottomLeft: Radius.circular(40),
+                            bottomRight: Radius.circular(40),
+                          ),
                         ),
-                      ),
-                      child: IconButton(
-                        icon: const Icon(Icons.share, color: Colors.white, size: 20),
-                        onPressed: () {},
-                      ),
-                    ),
-                  ],
-                  flexibleSpace: FlexibleSpaceBar(
-                    background: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        CachedNetworkImage(
-                          imageUrl: yantra.img,
-                          fit: BoxFit.cover,
-                          placeholder: (context, url) => Container(
-                            color: AppColors.midNavy,
-                            child: const Center(
-                              child: CircularProgressIndicator(
-                                color: AppColors.gold,
+                        child: ClipRRect(
+                          borderRadius: const BorderRadius.only(
+                            bottomLeft: Radius.circular(40),
+                            bottomRight: Radius.circular(40),
+                          ),
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              CachedNetworkImage(
+                                imageUrl: yantra.img,
+                                fit: BoxFit.cover,
+                                placeholder: (context, url) => Container(
+                                  color: AppColors.midNavy,
+                                  child: const Center(
+                                    child: CircularProgressIndicator(
+                                      color: AppColors.gold,
+                                    ),
+                                  ),
+                                ),
+                                errorWidget: (context, url, error) => Container(
+                                  color: AppColors.midNavy,
+                                  child: const Icon(
+                                    Icons.image_not_supported,
+                                    color: AppColors.gold,
+                                    size: 48,
+                                  ),
+                                ),
                               ),
-                            ),
-                          ),
-                          errorWidget: (context, url, error) => Container(
-                            color: AppColors.midNavy,
-                            child: const Icon(
-                              Icons.image_not_supported,
-                              color: AppColors.gold,
-                              size: 48,
-                            ),
-                          ),
-                        ),
-                        Container(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [
-                                Colors.transparent,
-                                AppColors.deepNavy.withOpacity(0.4),
-                                AppColors.deepNavy,
-                              ],
-                            ),
+                              Container(
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: [
+                                      Colors.transparent,
+                                      AppColors.deepNavy.withOpacity(0.4),
+                                      AppColors.deepNavy,
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        Positioned(
-                          bottom: 0,
-                          left: 0,
-                          right: 0,
+                      ),
+                      // Header buttons
+                      Positioned(
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        child: SafeArea(
+                          bottom: false,
                           child: Padding(
                             padding: const EdgeInsets.all(24),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Row(
-                                  children: [
-                                    Container(
-                                      padding: const EdgeInsets.all(6),
-                                      decoration: BoxDecoration(
-                                        color: AppColors.gold,
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                      child: Icon(
-                                        yantra.icon,
-                                        size: 16,
-                                        color: AppColors.deepNavy,
-                                      ),
+                                Container(
+                                  width: 40,
+                                  height: 40,
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withOpacity(0.2),
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: Colors.white.withOpacity(0.1),
                                     ),
-                                    const SizedBox(width: 8),
-                                    Text(
-                                      yantra.subtitle,
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.bold,
-                                        letterSpacing: 1.2,
-                                        color: AppColors.gold,
-                                      ),
-                                    ),
-                                  ],
+                                  ),
+                                  child: IconButton(
+                                    icon: const Icon(Icons.chevron_left, color: Colors.white),
+                                    onPressed: onBack,
+                                    padding: EdgeInsets.zero,
+                                  ),
                                 ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  yantra.name,
-                                  style: const TextStyle(
-                                    fontSize: 28,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.white,
-                                    fontFamily: 'serif',
+                                Container(
+                                  width: 40,
+                                  height: 40,
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withOpacity(0.2),
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: Colors.white.withOpacity(0.1),
+                                    ),
+                                  ),
+                                  child: IconButton(
+                                    icon: const Icon(Icons.share, color: Colors.white, size: 20),
+                                    onPressed: () {},
+                                    padding: EdgeInsets.zero,
                                   ),
                                 ),
                               ],
                             ),
                           ),
                         ),
-                      ],
-                    ),
+                      ),
+                      // Title section
+                      Positioned(
+                        bottom: 0,
+                        left: 0,
+                        right: 0,
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(6),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.gold,
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Icon(
+                                      yantra.icon,
+                                      size: 16,
+                                      color: AppColors.deepNavy,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    yantra.subtitle,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold,
+                                      letterSpacing: 1.2,
+                                      color: AppColors.gold,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                yantra.name,
+                                style: const TextStyle(
+                                  fontSize: 28,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                  fontFamily: 'serif',
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                // Tab Navigation
+                // Tab Navigation - Sticky
                 SliverPersistentHeader(
                   pinned: true,
                   delegate: _TabBarDelegate(
@@ -194,9 +225,13 @@ class YantraDetailScreen extends StatelessWidget {
 
   Widget _buildSimulationTab(
       BuildContext context, YantraDetailViewModel viewModel) {
+    // Only show 3D simulator for Samrat Yantra
+    final isSamrat = yantra.id == 'samrat';
+    
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // Interactive Model Section
         GlassCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -220,42 +255,189 @@ class YantraDetailScreen extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 16),
-              Container(
-                height: 192,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF1e293b),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: Colors.white.withOpacity(0.05),
-                  ),
-                ),
-                child: Stack(
-                  alignment: Alignment.center,
+              if (isSamrat) ...[
+                // 3D Simulator Preview for Samrat Yantra
+                Stack(
                   children: [
-                    Transform.rotate(
-                      angle: viewModel.timeVal * 3.6 * 3.14159 / 180,
-                      child: Transform.scale(
-                        scale: 1 + viewModel.monthVal / 200,
-                        child: Icon(
-                          Icons.science,
-                          size: 48,
-                          color: AppColors.gold.withOpacity(0.8),
+                    Container(
+                      height: 300,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: Colors.white.withOpacity(0.1),
+                        ),
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: Stack(
+                          children: [
+                            SamratSimulator(
+                              solarTime: viewModel.solarTime,
+                              declination: viewModel.declination,
+                              isPlaying: viewModel.isPlaying,
+                              onTimeChanged: (time) {
+                                if (viewModel.isPlaying) {
+                                  viewModel.setSolarTime(time);
+                                }
+                              },
+                            ),
+                            // Controls overlay
+                            Positioned(
+                              top: 12,
+                              left: 12,
+                              right: 12,
+                              child: Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withOpacity(0.6),
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                    color: Colors.white.withOpacity(0.1),
+                                  ),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Text(
+                                      'Samrat Yantra — Solar Time Simulator',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      'Drag to orbit, pinch to zoom',
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        color: Colors.white.withOpacity(0.7),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
+                    // Open button overlay
                     Positioned(
-                      bottom: 16,
-                      child: Text(
-                        'Visualization Active',
-                        style: TextStyle(
-                          fontSize: 10,
-                          letterSpacing: 1.2,
-                          color: Colors.white.withOpacity(0.5),
+                      bottom: 12,
+                      right: 12,
+                      child: ElevatedButton.icon(
+                        onPressed: () {
+                          // Get the view model from Provider
+                          final currentViewModel = Provider.of<YantraDetailViewModel>(
+                            context,
+                            listen: false,
+                          );
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (context) => SamratSimulatorFullscreen(
+                                viewModel: currentViewModel,
+                              ),
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.open_in_full, size: 18),
+                        label: const Text('Open'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.gold,
+                          foregroundColor: AppColors.deepNavy,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 10,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          elevation: 4,
                         ),
                       ),
                     ),
                   ],
                 ),
+              ] else ...[
+                // Fallback visualization for other yantras
+                Container(
+                  height: 192,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF1e293b),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: Colors.white.withOpacity(0.05),
+                    ),
+                  ),
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Container(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              Colors.white.withOpacity(0.02),
+                              Colors.transparent,
+                            ],
+                          ),
+                        ),
+                      ),
+                      Transform.rotate(
+                        angle: viewModel.timeVal * 3.6 * 3.14159 / 180,
+                        child: Transform.scale(
+                          scale: 1 + viewModel.monthVal / 200,
+                          child: Icon(
+                            Icons.science,
+                            size: 48,
+                            color: AppColors.gold.withOpacity(0.8),
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        bottom: 16,
+                        child: Text(
+                          'Visualization Active',
+                          style: TextStyle(
+                            fontSize: 10,
+                            letterSpacing: 1.2,
+                            color: Colors.white.withOpacity(0.5),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        // Controls
+        GlassCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    Icons.settings,
+                    size: 18,
+                    color: AppColors.gold,
+                  ),
+                  const SizedBox(width: 8),
+                  const Text(
+                    'Simulation Controls',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 24),
               // Time Slider
@@ -266,7 +448,7 @@ class YantraDetailScreen extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        'Time of Day',
+                        'Solar Time',
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
@@ -286,12 +468,18 @@ class YantraDetailScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Slider(
-                    value: viewModel.timeVal,
-                    min: 0,
-                    max: 100,
+                    value: viewModel.solarTime,
+                    min: 4,
+                    max: 20,
+                    divisions: 160,
                     activeColor: AppColors.gold,
                     inactiveColor: AppColors.midNavy,
-                    onChanged: (value) => viewModel.setTimeVal(value),
+                    onChanged: (value) {
+                      viewModel.setSolarTime(value);
+                      if (viewModel.isPlaying) {
+                        viewModel.togglePlaying();
+                      }
+                    },
                   ),
                 ],
               ),
@@ -317,19 +505,57 @@ class YantraDetailScreen extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 12,
                           fontFamily: 'monospace',
-                          color: AppColors.gold,
+                          color: AppColors.cyan,
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 8),
                   Slider(
-                    value: viewModel.monthVal,
-                    min: 0,
-                    max: 100,
+                    value: viewModel.declination,
+                    min: -1.5708, // -90 degrees
+                    max: 1.5708,  // +90 degrees
+                    divisions: 180,
                     activeColor: AppColors.cyan,
                     inactiveColor: AppColors.midNavy,
-                    onChanged: (value) => viewModel.setMonthVal(value),
+                    onChanged: (value) => viewModel.setDeclination(value),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              // Control buttons
+              Row(
+                children: [
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: () => viewModel.togglePlaying(),
+                      icon: Icon(
+                        viewModel.isPlaying ? Icons.pause : Icons.play_arrow,
+                        size: 18,
+                      ),
+                      label: Text(viewModel.isPlaying ? 'Pause Orbit' : 'Resume Orbit'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.midNavy,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () {
+                        viewModel.setSolarTime(9.0);
+                        viewModel.setDeclination(0.0);
+                      },
+                      icon: const Icon(Icons.refresh, size: 18),
+                      label: const Text('Reset View'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        side: BorderSide(color: Colors.white.withOpacity(0.2)),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -590,6 +816,7 @@ class YantraDetailScreen extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         _buildDownloadButton(
+          context: context,
           icon: Icons.inventory_2,
           title: '3D Model (.STL)',
           subtitle: 'For 3D Printing',
@@ -597,6 +824,7 @@ class YantraDetailScreen extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         _buildDownloadButton(
+          context: context,
           icon: Icons.code,
           title: 'Dataset (.JSON)',
           subtitle: 'Raw observational data',
@@ -633,52 +861,65 @@ class YantraDetailScreen extends StatelessWidget {
   }
 
   Widget _buildDownloadButton({
+    required BuildContext context,
     required IconData icon,
     required String title,
     required String subtitle,
     required Color color,
   }) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.midNavy.withOpacity(0.2),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: Colors.white.withOpacity(0.05),
+    return GestureDetector(
+      onTap: () {
+        // Handle download action
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Downloading $title...'),
+            duration: const Duration(seconds: 2),
+            backgroundColor: AppColors.gold,
+          ),
+        );
+      },
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: AppColors.midNavy.withOpacity(0.2),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: Colors.white.withOpacity(0.05),
+          ),
         ),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, size: 20, color: color),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
+        child: Row(
+          children: [
+            Icon(icon, size: 20, color: color),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
                   ),
-                ),
-                Text(
-                  subtitle,
-                  style: TextStyle(
-                    fontSize: 10,
-                    color: Colors.white.withOpacity(0.4),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      fontSize: 10,
+                      color: Colors.white.withOpacity(0.4),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          Icon(
-            Icons.download,
-            size: 16,
-            color: Colors.white.withOpacity(0.5),
-          ),
-        ],
+            Icon(
+              Icons.download,
+              size: 16,
+              color: Colors.white.withOpacity(0.5),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -693,39 +934,55 @@ class _TabBarDelegate extends SliverPersistentHeaderDelegate {
   @override
   Widget build(
       BuildContext context, double shrinkOffset, bool overlapsContent) {
-    return Container(
-      color: AppColors.deepNavy.withOpacity(0.95),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
-        children: [
-          _buildTab('sim', 'Simulation', activeTab == 'sim'),
-          _buildTab('theory', 'Theory & Math', activeTab == 'theory'),
-          _buildTab('struct', 'Structure', activeTab == 'struct'),
-        ],
+    return ConstrainedBox(
+      constraints: BoxConstraints.tightFor(height: maxExtent),
+      child: Container(
+        decoration: BoxDecoration(
+          color: AppColors.deepNavy.withOpacity(0.95),
+          border: Border(
+            bottom: BorderSide(
+              color: Colors.white.withOpacity(0.05),
+              width: 1,
+            ),
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceAround,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _buildTab('sim', 'Simulation', activeTab == 'sim'),
+            _buildTab('theory', 'Theory & Math', activeTab == 'theory'),
+            _buildTab('struct', 'Structure', activeTab == 'struct'),
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildTab(String id, String label, bool isActive) {
-    return GestureDetector(
-      onTap: () => onTabChanged(id),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        decoration: BoxDecoration(
-          border: Border(
-            bottom: BorderSide(
-              color: isActive ? AppColors.gold : Colors.transparent,
-              width: 2,
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => onTabChanged(id),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                color: isActive ? AppColors.gold : Colors.transparent,
+                width: 2,
+              ),
             ),
           ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.bold,
-            letterSpacing: 1.2,
-            color: isActive ? AppColors.gold : Colors.white.withOpacity(0.4),
+          child: AnimatedDefaultTextStyle(
+            duration: const Duration(milliseconds: 200),
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.bold,
+              letterSpacing: 1.2,
+              color: isActive ? AppColors.gold : Colors.white.withOpacity(0.4),
+            ),
+            child: Text(label),
           ),
         ),
       ),
@@ -733,10 +990,10 @@ class _TabBarDelegate extends SliverPersistentHeaderDelegate {
   }
 
   @override
-  double get maxExtent => 56;
+  double get maxExtent => 56.0;
 
   @override
-  double get minExtent => 56;
+  double get minExtent => 56.0;
 
   @override
   bool shouldRebuild(_TabBarDelegate oldDelegate) =>

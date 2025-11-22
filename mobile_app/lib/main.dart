@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'core/app_theme.dart';
 import 'view_models/app_view_model.dart';
+import 'screens/auth_screen.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/loading_screen.dart';
 import 'screens/heritage_explorer_screen.dart';
@@ -12,7 +13,7 @@ import 'screens/placeholder_screens.dart';
 import 'widgets/side_menu.dart';
 import 'widgets/nav_button.dart';
 import 'models/app_mode.dart';
-import 'models/yantra_model.dart';
+import 'models/user_model.dart';
 
 void main() {
   runApp(const AnantaraApp());
@@ -35,16 +36,75 @@ class AnantaraApp extends StatelessWidget {
   }
 }
 
-class MainScreen extends StatelessWidget {
+class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
+
+  @override
+  State<MainScreen> createState() => _MainScreenState();
+}
+
+class _MainScreenState extends State<MainScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // Initialize auth check
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final viewModel = Provider.of<AppViewModel>(context, listen: false);
+      viewModel.initializeAuth();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     return Consumer<AppViewModel>(
       builder: (context, viewModel, _) {
-        // Show loading screen
-        if (viewModel.isLoading) {
-          return LoadingScreen(mode: viewModel.mode);
+        // Initial loading (Auth Service Setup)
+        if (!viewModel.isAuthReady) {
+          return Scaffold(
+            backgroundColor: AppColors.deepNavy,
+            body: Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const CircularProgressIndicator(
+                    valueColor: AlwaysStoppedAnimation<Color>(AppColors.gold),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    viewModel.isLoading ? 'Restoring Session...' : 'Initializing UI...',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 2,
+                      color: AppColors.gold,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+
+        // Auth Screen
+        if (viewModel.user == null && viewModel.currentScreen == AppScreen.auth) {
+          return AuthScreen(
+            onLogin: (UserModel user, {String? authToken}) {
+              viewModel.handleAuthLogin(user, authToken: authToken);
+            },
+            onGuest: (UserModel user, {String? authToken}) {
+              viewModel.handleGuestLogin(user, authToken: authToken);
+            },
+            onSignOut: () {
+              viewModel.handleLogOut();
+            },
+          );
+        }
+
+        // Auto-navigate to onboarding if user exists but screen is auth
+        if (viewModel.user != null && viewModel.currentScreen == AppScreen.auth) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            viewModel.navigateToOnboarding();
+          });
         }
 
         // Show onboarding
@@ -56,43 +116,37 @@ class MainScreen extends StatelessWidget {
           );
         }
 
+        // Show loading screen
+        if (viewModel.isLoading) {
+          return LoadingScreen(mode: viewModel.mode);
+        }
+
         // Main app
         return Scaffold(
           backgroundColor: AppColors.deepNavy,
           body: Stack(
             children: [
-              // Side Menu
-              SideMenu(
-                isOpen: viewModel.menuOpen,
-                onClose: () => viewModel.closeMenu(),
-                mode: viewModel.mode,
-                onNavigate: (tab) {
-                  if (tab == 'profile') {
-                    viewModel.navigateToScreen(AppScreen.profile);
-                  } else if (tab == 'docs') {
-                    viewModel.navigateToScreen(AppScreen.docs);
-                  }
-                },
-              ),
-              // Content
+              // Content (rendered first, behind menu)
               Column(
                 children: [
                   // Header (only if no yantra selected)
                   if (viewModel.selectedYantra == null)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 24,
-                        vertical: 16,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.deepNavy.withOpacity(0.95),
-                        border: Border(
-                          bottom: BorderSide(
-                            color: Colors.white.withOpacity(0.05),
+                    SafeArea(
+                      bottom: false,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 24,
+                          vertical: 16,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.deepNavy.withOpacity(0.95),
+                          border: Border(
+                            bottom: BorderSide(
+                              color: Colors.white.withOpacity(0.05),
+                            ),
                           ),
                         ),
-                      ),
-                      child: Row(
+                        child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           IconButton(
@@ -173,6 +227,7 @@ class MainScreen extends StatelessWidget {
                         ],
                       ),
                     ),
+                  ),
                   // Main Content
                   Expanded(
                     child: _buildContent(context, viewModel),
@@ -220,6 +275,23 @@ class MainScreen extends StatelessWidget {
                     child: _buildBottomNav(context, viewModel),
                   ),
                 ),
+              // Side Menu (rendered last, on top of everything)
+              SideMenu(
+                isOpen: viewModel.menuOpen,
+                onClose: () => viewModel.closeMenu(),
+                mode: viewModel.mode,
+                user: viewModel.user,
+                onLogOut: () => viewModel.handleLogOut(),
+                onNavigate: (tab) {
+                  if (tab == 'auth') {
+                    viewModel.handleLogOut();
+                  } else if (tab == 'profile') {
+                    viewModel.navigateToScreen(AppScreen.profile);
+                  } else if (tab == 'docs') {
+                    viewModel.navigateToScreen(AppScreen.docs);
+                  }
+                },
+              ),
             ],
           ),
         );
