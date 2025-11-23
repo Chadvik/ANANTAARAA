@@ -9,6 +9,7 @@ import {
   Moon,
   Triangle,
   Settings,
+  Calendar,
 } from "lucide-react";
 import { MagneticButton, Levitating } from "../ui/Shared";
 import { COLORS } from "../../data/constants";
@@ -85,6 +86,12 @@ export const Sidebar = ({ activeMode, setMode, isDay, toggleTime }) => (
           icon: Atom,
           label: "Scientist Lab",
           color: COLORS.cyan,
+        },
+        {
+          id: "calendar",
+          icon: Calendar,
+          label: "Hindu Calendar",
+          color: "#F472B6",
         },
         {
           id: "kundali",
