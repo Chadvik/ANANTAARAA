@@ -4,6 +4,7 @@ import { Sidebar } from "./components/layout/Sidebar";
 import { LandingPage } from "./features/LandingPage";
 import { ScientistDashboard } from "./features/ScientistDashboard";
 import { HeritageDashboard } from "./features/HeritageDashboard";
+import { HinduCalendar } from "./features/HinduCalendar";
 import { DayBackground, StarField } from "./components/ui/Backgrounds";
 import { useMousePosition } from "./hooks/useMousePosition";
 
@@ -57,6 +58,7 @@ export default function App() {
         {mode === "landing" && <LandingPage setMode={setMode} isDay={isDay} />}
         {mode === "heritage" && <HeritageDashboard />}
         {mode === "scientist" && <ScientistDashboard />}
+        {mode === "calendar" && <HinduCalendar />}
 
         {mode === "community" && (
           <div className="pl-64 h-screen flex items-center justify-center text-white">
