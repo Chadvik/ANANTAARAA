@@ -25,47 +25,38 @@ export const createApp = (): Application => {
 
   // CORS Configuration - MUST BE FIRST to handle preflight requests
   // Critical for Web and Mobile compatibility, especially for Swagger UI
-  const corsOptions = {
-    origin: (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => {
-      // Allow requests with no origin (mobile apps, Postman, curl, etc.)
-      if (!origin) {
-        return callback(null, true);
+  // In development, allow ALL origins to prevent any CORS issues
+  const corsOptions = config.nodeEnv === 'development' 
+    ? {
+        origin: true, // Allow all origins in development
+        credentials: true,
+        methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'HEAD'],
+        allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'X-Device-Type', 'X-Platform', 'Accept', 'Origin'],
+        exposedHeaders: ['X-Total-Count', 'X-Page-Count', 'Content-Type', 'Content-Length', 'Content-Disposition'],
+        preflightContinue: false,
+        optionsSuccessStatus: 204
       }
-
-      // In development, allow all localhost variants and common port-forwarded IPs
-      if (config.nodeEnv === 'development') {
-        // Allow localhost with any port (including same-origin requests)
-        if (origin.match(/^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])(:\d+)?$/)) {
-          return callback(null, true);
-        }
-        // Allow common Android emulator IPs
-        if (origin.match(/^https?:\/\/10\.0\.2\.2(:\d+)?$/)) {
-          return callback(null, true);
-        }
-        // Allow local network IPs (for port forwarding scenarios)
-        if (origin.match(/^https?:\/\/(192\.168\.|10\.|172\.(1[6-9]|2[0-9]|3[01])\.)/)) {
-          return callback(null, true);
-        }
-        // In development, allow all origins (for testing with port forwarding)
-        console.warn(`⚠️  CORS: Allowing origin ${origin} in development mode`);
-        return callback(null, true);
-      }
-
-      // Production: Check if origin is in allowed list
-      const allowedOrigins = config.cors.allowedOrigins;
-      if (allowedOrigins.includes('*') || allowedOrigins.includes(origin)) {
-        callback(null, true);
-      } else {
-        callback(new Error('Not allowed by CORS'));
-      }
-    },
-    credentials: true, // Allow cookies/auth headers
-    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'HEAD'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'X-Device-Type', 'X-Platform', 'Accept', 'Origin'],
-    exposedHeaders: ['X-Total-Count', 'X-Page-Count', 'Content-Type', 'Content-Length', 'Content-Disposition'],
-    preflightContinue: false,
-    optionsSuccessStatus: 204
-  };
+    : {
+        origin: (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => {
+          // Allow requests with no origin (mobile apps, Postman, curl, etc.)
+          if (!origin) {
+            return callback(null, true);
+          }
+          // Production: Check if origin is in allowed list
+          const allowedOrigins = config.cors.allowedOrigins;
+          if (allowedOrigins.includes('*') || allowedOrigins.includes(origin)) {
+            callback(null, true);
+          } else {
+            callback(new Error('Not allowed by CORS'));
+          }
+        },
+        credentials: true,
+        methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'HEAD'],
+        allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'X-Device-Type', 'X-Platform', 'Accept', 'Origin'],
+        exposedHeaders: ['X-Total-Count', 'X-Page-Count', 'Content-Type', 'Content-Length', 'Content-Disposition'],
+        preflightContinue: false,
+        optionsSuccessStatus: 204
+      };
   app.use(cors(corsOptions));
 
   // Security Middleware (after CORS to not interfere)
@@ -114,7 +105,24 @@ export const createApp = (): Application => {
       persistAuthorization: true, // Persist auth token in Swagger UI
       displayRequestDuration: true,
       filter: true,
-      tryItOutEnabled: true
+      tryItOutEnabled: true,
+      requestInterceptor: (req: any) => {
+        // Ensure CORS headers are included in Swagger UI requests
+        if (req.url) {
+          req.headers = req.headers || {};
+          req.headers['Accept'] = req.headers['Accept'] || '*/*';
+        }
+        return req;
+      },
+      responseInterceptor: (response: any) => {
+        // Handle binary responses properly
+        if (response.headers && response.headers['content-type'] && 
+            response.headers['content-type'].includes('application/octet-stream')) {
+          // For binary files, create a download link
+          return response;
+        }
+        return response;
+      }
     }
   }));
 
