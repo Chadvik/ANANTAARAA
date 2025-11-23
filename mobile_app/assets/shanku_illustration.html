@@ -22,25 +22,67 @@
       height: 100vh;
       position: relative;
     }
-    #hud {
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      pointer-events: none;
-      z-index: 100;
-    }
-    .hud-panel {
-      position: absolute;
-      background: rgba(0, 0, 0, 0.7);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 8px;
-      padding: 12px;
-      color: white;
-      font-size: 12px;
-      pointer-events: auto;
-    }
+     #hud {
+       position: fixed;
+       top: 0;
+       left: 0;
+       right: 0;
+       bottom: 0;
+       pointer-events: none;
+       z-index: 100;
+     }
+     .hud-panel {
+       position: absolute;
+       background: rgba(0, 0, 0, 0.7);
+       border: 1px solid rgba(255, 255, 255, 0.1);
+       border-radius: 8px;
+       padding: 12px;
+       color: white;
+       font-size: 12px;
+       pointer-events: auto;
+       transition: transform 0.3s ease, opacity 0.3s ease, max-height 0.3s ease;
+       overflow: hidden;
+     }
+     .hud-panel.collapsed {
+       transform: translateY(calc(-100% - 12px));
+       opacity: 0;
+       max-height: 0;
+       padding-top: 0;
+       padding-bottom: 0;
+       pointer-events: none;
+     }
+     .hud-toggle {
+       position: fixed;
+       top: 12px;
+       left: 12px;
+       z-index: 101;
+       background: rgba(0, 0, 0, 0.8);
+       border: 1px solid rgba(255, 255, 255, 0.2);
+       border-radius: 8px;
+       padding: 8px 12px;
+       color: white;
+       cursor: pointer;
+       font-size: 12px;
+       font-weight: bold;
+       display: flex;
+       align-items: center;
+       gap: 8px;
+       transition: background 0.2s ease;
+       user-select: none;
+     }
+     .hud-toggle:hover {
+       background: rgba(0, 0, 0, 0.9);
+     }
+     .hud-toggle:active {
+       transform: scale(0.95);
+     }
+     .hud-toggle-icon {
+       transition: transform 0.3s ease;
+       font-size: 10px;
+     }
+     .hud-toggle-icon.rotated {
+       transform: rotate(180deg);
+     }
     .hud-panel h4 {
       margin: 0 0 8px 0;
       font-size: 14px;
@@ -121,10 +163,14 @@
   </style>
 </head>
 <body>
-  <div id="canvas-container"></div>
-  <div id="hud">
-    <div class="hud-panel" style="top: 12px; left: 12px; width: 280px;">
-      <h4>Illustrated shanku simulation</h4>
+   <div id="canvas-container"></div>
+   <button id="hud-toggle" class="hud-toggle">
+     <span class="hud-toggle-icon">▼</span>
+     <span id="hud-toggle-text">Show Controls</span>
+   </button>
+   <div id="hud">
+     <div id="controls-panel" class="hud-panel" style="top: 12px; left: 12px; width: 280px;">
+       <h4>Illustrated shanku simulation</h4>
       <p class="note">Tracks use the exact Shanku formulas and SunCalc logic from the legacy tool.</p>
       <div class="input-stack">
         <label>
@@ -843,11 +889,39 @@
       }
     });
 
-    // Initialize
-    window.addEventListener('load', () => {
-      initScene();
-      setupControls();
-    });
+     // Toggle HUD panel
+     function setupHudToggle() {
+       const toggle = document.getElementById('hud-toggle');
+       const panel = document.getElementById('controls-panel');
+       const toggleIcon = toggle.querySelector('.hud-toggle-icon');
+       const toggleText = document.getElementById('hud-toggle-text');
+       let isCollapsed = true; // Start collapsed by default
+       
+       // Set initial state
+       panel.classList.add('collapsed');
+       toggleIcon.classList.add('rotated');
+       toggleText.textContent = 'Show Controls';
+       
+       toggle.addEventListener('click', () => {
+         isCollapsed = !isCollapsed;
+         if (isCollapsed) {
+           panel.classList.add('collapsed');
+           toggleIcon.classList.add('rotated');
+           toggleText.textContent = 'Show Controls';
+         } else {
+           panel.classList.remove('collapsed');
+           toggleIcon.classList.remove('rotated');
+           toggleText.textContent = 'Hide Controls';
+         }
+       });
+     }
+
+     // Initialize
+     window.addEventListener('load', () => {
+       initScene();
+       setupControls();
+       setupHudToggle();
+     });
   </script>
 </body>
 </html>
