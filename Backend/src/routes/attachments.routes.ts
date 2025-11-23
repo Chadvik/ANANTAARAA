@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, Request, Response } from 'express';
 import { CommunityController } from '../controllers/community.controller';
 
 const router = Router();
@@ -75,6 +75,11 @@ const communityController = new CommunityController();
  *                   type: string
  *                   example: "File not found"
  */
+// Handle OPTIONS preflight requests explicitly
+router.options('/:path', (req, res) => {
+  res.status(204).end();
+});
+
 router.get('/:path', communityController.getAttachment);
 
 export { router as attachmentsRoutes };

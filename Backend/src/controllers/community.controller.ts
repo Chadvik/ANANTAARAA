@@ -447,7 +447,7 @@ export class CommunityController {
     // Determine content type
     const contentType = mime.lookup(fullPath) || 'application/octet-stream';
 
-    // Set headers
+    // Set headers (CORS headers are automatically set by CORS middleware)
     res.setHeader('Content-Type', contentType);
     res.setHeader('Content-Length', stats.size.toString());
     res.setHeader('Content-Disposition', `inline; filename="${path.basename(fullPath)}"`);
