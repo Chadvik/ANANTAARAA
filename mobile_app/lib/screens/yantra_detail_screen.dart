@@ -5,6 +5,7 @@ import '../models/yantra_model.dart';
 import '../view_models/yantra_detail_view_model.dart';
 import '../widgets/glass_card.dart';
 import '../widgets/samrat_simulator.dart';
+import '../widgets/shanku_simulator.dart';
 import 'samrat_simulator_fullscreen.dart';
 import 'package:provider/provider.dart';
 
@@ -225,8 +226,9 @@ class YantraDetailScreen extends StatelessWidget {
 
   Widget _buildSimulationTab(
       BuildContext context, YantraDetailViewModel viewModel) {
-    // Only show 3D simulator for Samrat Yantra
+    // Check which yantra type
     final isSamrat = yantra.id == 'samrat';
+    final isShanku = yantra.id == 'shanku';
     
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -255,7 +257,22 @@ class YantraDetailScreen extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 16),
-              if (isSamrat) ...[
+              if (isShanku) ...[
+                // Shanku Yantra Simulator
+                ShankuSimulator(
+                  latitude: viewModel.latitude,
+                  longitude: viewModel.longitude,
+                  dayOfYear: viewModel.dayOfYear,
+                  timeOfDay: viewModel.timeOfDay,
+                  isPlaying: viewModel.isPlaying,
+                  illustrationUrl: yantra.img,
+                  onLatitudeChanged: (value) => viewModel.setLatitude(value),
+                  onLongitudeChanged: (value) => viewModel.setLongitude(value),
+                  onDayOfYearChanged: (value) => viewModel.setDayOfYear(value),
+                  onTimeOfDayChanged: (value) => viewModel.setTimeOfDay(value),
+                  onPlayingChanged: (playing) => viewModel.togglePlaying(),
+                ),
+              ] else if (isSamrat) ...[
                 // 3D Simulator Preview for Samrat Yantra
                 Stack(
                   children: [
@@ -416,8 +433,254 @@ class YantraDetailScreen extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
-        // Controls
-        GlassCard(
+        // Controls - Different for Shanku vs Samrat
+        if (isShanku) ...[
+          // Shanku-specific controls
+          GlassCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      Icons.settings,
+                      size: 18,
+                      color: AppColors.gold,
+                    ),
+                    const SizedBox(width: 8),
+                    const Text(
+                      'Simulation Controls',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+                // Latitude Slider
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Latitude',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 1.2,
+                            color: Colors.white.withOpacity(0.5),
+                          ),
+                        ),
+                        Text(
+                          '${viewModel.latitude.toStringAsFixed(2)}°',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontFamily: 'monospace',
+                            color: AppColors.gold,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Slider(
+                      value: viewModel.latitude,
+                      min: -90,
+                      max: 90,
+                      divisions: 180,
+                      activeColor: AppColors.gold,
+                      inactiveColor: AppColors.midNavy,
+                      onChanged: (value) => viewModel.setLatitude(value),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+                // Longitude Input
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Longitude',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 1.2,
+                            color: Colors.white.withOpacity(0.5),
+                          ),
+                        ),
+                        SizedBox(
+                          width: 100,
+                          child: TextField(
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontFamily: 'monospace',
+                              color: AppColors.cyan,
+                            ),
+                            decoration: InputDecoration(
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(8),
+                                borderSide: BorderSide(
+                                  color: Colors.white.withOpacity(0.2),
+                                ),
+                              ),
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 8,
+                              ),
+                              filled: true,
+                              fillColor: AppColors.midNavy.withOpacity(0.3),
+                            ),
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
+                            onChanged: (value) {
+                              final lon = double.tryParse(value);
+                              if (lon != null) {
+                                viewModel.setLongitude(lon);
+                              }
+                            },
+                            controller: TextEditingController(
+                              text: viewModel.longitude.toStringAsFixed(2),
+                            )..selection = TextSelection.fromPosition(
+                              TextPosition(offset: viewModel.longitude.toStringAsFixed(2).length),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+                // Day of Year Slider
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Day of Year',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 1.2,
+                            color: Colors.white.withOpacity(0.5),
+                          ),
+                        ),
+                        Text(
+                          '${viewModel.dayOfYear}',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontFamily: 'monospace',
+                            color: AppColors.cyan,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Slider(
+                      value: viewModel.dayOfYear.toDouble(),
+                      min: 1,
+                      max: 365,
+                      divisions: 364,
+                      activeColor: AppColors.cyan,
+                      inactiveColor: AppColors.midNavy,
+                      onChanged: (value) => viewModel.setDayOfYear(value.toInt()),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+                // Time of Day Slider
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Time of Day',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 1.2,
+                            color: Colors.white.withOpacity(0.5),
+                          ),
+                        ),
+                        Text(
+                          _formatTimeForShanku(viewModel.timeOfDay),
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontFamily: 'monospace',
+                            color: AppColors.gold,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Slider(
+                      value: viewModel.timeOfDay,
+                      min: 0,
+                      max: 24,
+                      divisions: 480,
+                      activeColor: AppColors.gold,
+                      inactiveColor: AppColors.midNavy,
+                      onChanged: (value) => viewModel.setTimeOfDay(value),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                // Control buttons
+                Row(
+                  children: [
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        onPressed: () => viewModel.togglePlaying(),
+                        icon: Icon(
+                          viewModel.isPlaying ? Icons.pause : Icons.play_arrow,
+                          size: 18,
+                        ),
+                        label: Text(viewModel.isPlaying ? 'Pause' : 'Play'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.midNavy,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          viewModel.setLatitude(23.25);
+                          viewModel.setLongitude(77.42);
+                          final now = DateTime.now();
+                          final startOfYear = DateTime(now.year, 1, 1);
+                          viewModel.setDayOfYear(now.difference(startOfYear).inDays + 1);
+                          viewModel.setTimeOfDay(12.0);
+                        },
+                        icon: const Icon(Icons.refresh, size: 18),
+                        label: const Text('Reset'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          side: BorderSide(color: Colors.white.withOpacity(0.2)),
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ] else ...[
+          // Samrat controls (existing)
+          GlassCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -562,87 +825,93 @@ class YantraDetailScreen extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 16),
-        Row(
-          children: [
-            Expanded(
-              child: Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: AppColors.midNavy.withOpacity(0.3),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: Colors.white.withOpacity(0.05),
+        ],
+        // Results display - only for Samrat (Shanku shows results in its own widget)
+        if (!isShanku) ...[
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: AppColors.midNavy.withOpacity(0.3),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: Colors.white.withOpacity(0.05),
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Shadow Length',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 1.2,
+                          color: Colors.white.withOpacity(0.4),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${viewModel.shadowLen.toStringAsFixed(2)}m',
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontFamily: 'monospace',
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Shadow Length',
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 1.2,
-                        color: Colors.white.withOpacity(0.4),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${viewModel.shadowLen.toStringAsFixed(2)}m',
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontFamily: 'monospace',
-                        color: Colors.white,
-                      ),
-                    ),
-                  ],
-                ),
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: AppColors.midNavy.withOpacity(0.3),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: Colors.white.withOpacity(0.05),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: AppColors.midNavy.withOpacity(0.3),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: Colors.white.withOpacity(0.05),
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Azimuth',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 1.2,
+                          color: Colors.white.withOpacity(0.4),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${viewModel.azimuth.toStringAsFixed(1)}°',
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontFamily: 'monospace',
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Azimuth',
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 1.2,
-                        color: Colors.white.withOpacity(0.4),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${viewModel.azimuth.toStringAsFixed(1)}°',
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontFamily: 'monospace',
-                        color: Colors.white,
-                      ),
-                    ),
-                  ],
-                ),
               ),
-            ),
-          ],
-        ),
+            ],
+          ),
+        ],
       ],
     );
   }
 
   Widget _buildTheoryTab(BuildContext context) {
+    final isShanku = yantra.id == 'shanku';
+    
     return Column(
       children: [
         GlassCard(
@@ -676,7 +945,17 @@ class YantraDetailScreen extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               Text(
-                yantra.details.theory,
+                isShanku
+                    ? '''The Shanku Yantra is an ancient astronomical instrument used for precise solar observations and timekeeping. It consists of a vertical gnomon (a rod or pillar) mounted on a horizontal circular platform. The instrument works by casting a shadow of the gnomon onto the platform, which is marked with concentric circles and radial lines representing different declination paths and hour curves.
+
+The fundamental principle behind the Shanku Yantra is the projection of the celestial sphere onto a horizontal plane. As the sun moves across the sky, the shadow of the gnomon traces a path on the platform that follows the sun's apparent motion. The shadow's position and length provide information about:
+• Solar altitude (elevation angle of the sun)
+• Solar azimuth (compass direction of the sun)
+• Time of day
+• Solar declination (seasonal variation)
+
+The instrument's design accounts for the observer's latitude, as the sun's path varies with geographic location. The declination curves on the platform represent the sun's path on different days of the year, from the summer solstice (+23.5°) through the equinoxes (0°) to the winter solstice (-23.5°).'''
+                    : yantra.details.theory,
                 style: TextStyle(
                   fontSize: 14,
                   color: Colors.white.withOpacity(0.8),
@@ -728,7 +1007,36 @@ class YantraDetailScreen extends StatelessWidget {
                   ),
                 ),
                 child: Text(
-                  yantra.details.formula,
+                  isShanku
+                      ? '''Shadow Position Calculation:
+x = H × cos(θ) / tan(α)
+y = H × sin(θ) / tan(α)
+
+Where:
+• H = Gnomon height
+• θ = Azimuth angle (from north)
+• α = Solar altitude angle
+
+Solar Altitude:
+sin(α) = sin(φ) × sin(δ) + cos(φ) × cos(δ) × cos(h)
+
+Where:
+• φ = Observer's latitude
+• δ = Solar declination
+• h = Hour angle
+
+Solar Azimuth:
+tan(A) = sin(h) / (cos(h) × sin(φ) - tan(δ) × cos(φ))
+
+Shadow Length:
+L = H / tan(α)
+
+Declination Path (for a given δ):
+x(θ) = -H × cos(θ) × cos(δ) / D(θ, δ)
+y(θ) = H × (sin(φ) × sin(θ) × cos(δ) - sin(δ) × cos(φ)) / D(θ, δ)
+
+Where D(θ, δ) = sin(δ) × sin(φ) + cos(φ) × sin(θ) × cos(δ)'''
+                      : yantra.details.formula,
                   style: TextStyle(
                     fontSize: 12,
                     fontFamily: 'monospace',
@@ -832,6 +1140,15 @@ class YantraDetailScreen extends StatelessWidget {
         ),
       ],
     );
+  }
+
+  String _formatTimeForShanku(double time) {
+    final hours = time.floor() % 24;
+    final minutes = ((time - time.floor()) * 60).round();
+    final hh12 = hours % 12 == 0 ? 12 : hours % 12;
+    final ap = hours >= 12 ? 'PM' : 'AM';
+    final mm = minutes.toString().padLeft(2, '0');
+    return '$hh12:$mm $ap';
   }
 
   Widget _buildSpecRow(String label, String value) {

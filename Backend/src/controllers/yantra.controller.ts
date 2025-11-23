@@ -46,5 +46,39 @@ export class YantraController {
       data: { yantra }
     });
   });
+
+  /**
+   * Create a new yantra
+   * POST /api/v1/yantras
+   */
+  createYantra = asyncHandler(async (req: Request, res: Response, next: NextFunction) => {
+    const {
+      name,
+      subtitle,
+      img_url,
+      tags,
+      full_description,
+      image_gallery,
+      details,
+      mode
+    } = req.body;
+
+    const yantra = await this.yantraService.createYantra({
+      name,
+      subtitle,
+      img_url,
+      tags,
+      full_description,
+      image_gallery,
+      details,
+      mode
+    });
+
+    res.status(201).json({
+      success: true,
+      message: 'Yantra created successfully',
+      data: { yantra }
+    });
+  });
 }
 
