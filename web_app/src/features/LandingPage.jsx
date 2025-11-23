@@ -1,10 +1,13 @@
 import React from "react";
+import { useNavigate } from "react-router-dom"; // Import useNavigate
 import { Sparkles, ChevronRight, Atom } from "lucide-react";
 import { Levitating, MagneticButton } from "../components/ui/Shared";
 
-export const LandingPage = ({ setMode, isDay }) => {
+// No longer needs 'setMode' prop
+export const LandingPage = () => {
+  const navigate = useNavigate();
+
   return (
-    // REMOVED 'pl-64' from the class string below
     <div className="h-screen w-full flex items-center justify-center relative overflow-hidden">
       <div className="text-center max-w-4xl z-10 px-6">
         <Levitating>
@@ -28,11 +31,13 @@ export const LandingPage = ({ setMode, isDay }) => {
           Explore Jantar Mantar in 3D, simulate astronomical calculations with
           scientific precision, and access a global community of researchers.
         </p>
+        
+        {/* Navigation Buttons */}
         <div
           className="flex items-center justify-center gap-6 animate-slide-up"
           style={{ animationDelay: "0.4s" }}
         >
-          <MagneticButton onClick={() => setMode("heritage")}>
+          <MagneticButton onClick={() => navigate("/heritage")}>
             <div className="group relative px-8 py-4 bg-[#D4A574] text-[#2D3E5F] rounded-full font-bold tracking-wide overflow-hidden hover:shadow-[0_0_40px_rgba(212,165,116,0.5)] transition-all">
               <span className="relative z-10 flex items-center gap-2">
                 Start Heritage Tour{" "}
@@ -44,7 +49,8 @@ export const LandingPage = ({ setMode, isDay }) => {
               <div className="absolute inset-0 bg-white/30 translate-y-full group-hover:translate-y-0 transition-transform duration-300"></div>
             </div>
           </MagneticButton>
-          <MagneticButton onClick={() => setMode("scientist")}>
+          
+          <MagneticButton onClick={() => navigate("/scientist")}>
             <div className="px-8 py-4 bg-transparent border border-white/20 text-white rounded-full font-bold tracking-wide hover:bg-white/5 transition-all hover:border-[#06B6D4] hover:text-[#06B6D4] flex items-center gap-2 group">
               <Atom size={18} className="group-hover:spin-slow" /> Scientist Lab
             </div>
