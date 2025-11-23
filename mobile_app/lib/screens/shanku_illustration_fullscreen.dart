@@ -191,4 +191,3 @@ class _ShankuIllustrationFullscreenState extends State<ShankuIllustrationFullscr
     );
   }
 }
-
