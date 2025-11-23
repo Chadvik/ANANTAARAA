@@ -167,23 +167,24 @@ class AuthRepository {
   }
 
   /// Sign in as guest
+  /// Creates a guest user locally without API call to bypass authentication
   Future<UserModel> signInAsGuest() async {
     try {
-      final response = await _authService.signInAsGuest();
-
-      // Create guest user model
+      // Generate a unique guest user ID using timestamp
+      final timestamp = DateTime.now().millisecondsSinceEpoch;
+      final guestId = 'guest_$timestamp';
+      
+      // Create guest user model locally (no API call needed)
       final user = UserModel(
-        uid: response.userId,
+        uid: guestId,
         name: 'Guest User',
-        username: 'guest_${response.userId}',
+        username: 'guest_${timestamp.toString().substring(0, 8)}',
         email: null,
         isAnonymous: true,
-        profilePic: response.profileUrl,
+        profilePic: null,
       );
 
       return user;
-    } on ApiException {
-      rethrow;
     } catch (e) {
       throw ApiException(
         message: 'Failed to sign in as guest: ${e.toString()}',

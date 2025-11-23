@@ -400,9 +400,8 @@ class _SignInScreenState extends State<SignInScreen> {
       BuildContext context, SignInViewModel viewModel) async {
     final user = await viewModel.signInAsGuest();
     if (user != null) {
-      // Get auth token from API client
-      final authToken = ApiManager().apiClient.authToken;
-      widget.onGuest(user, authToken: authToken);
+      // Guest users don't require API authentication - pass null token
+      widget.onGuest(user, authToken: null);
     }
   }
 }
