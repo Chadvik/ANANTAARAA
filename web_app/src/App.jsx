@@ -5,6 +5,8 @@ import { LandingPage } from "./features/LandingPage";
 import { ScientistDashboard } from "./features/ScientistDashboard";
 import { HeritageDashboard } from "./features/HeritageDashboard";
 import { HinduCalendar } from "./features/HinduCalendar";
+// 1. Import the new component
+import { KundaliGenerator } from "./features/KundaliGenerator";
 import { DayBackground, StarField } from "./components/ui/Backgrounds";
 import { useMousePosition } from "./hooks/useMousePosition";
 
@@ -60,6 +62,9 @@ export default function App() {
         {mode === "scientist" && <ScientistDashboard />}
         {mode === "calendar" && <HinduCalendar />}
 
+        {/* 2. Replaced the "Coming Soon" block with the actual component */}
+        {mode === "kundali" && <KundaliGenerator />}
+
         {mode === "community" && (
           <div className="pl-64 h-screen flex items-center justify-center text-white">
             <div className="text-center">
@@ -72,18 +77,7 @@ export default function App() {
             </div>
           </div>
         )}
-        {mode === "kundali" && (
-          <div className="pl-64 h-screen flex items-center justify-center text-white">
-            <div className="text-center">
-              <Star
-                size={64}
-                className="mx-auto text-[#D4A574] mb-4 opacity-50 animate-float"
-              />
-              <h2 className="text-2xl font-bold">Kundali Generator</h2>
-              <p className="text-white/50">Coming Soon in Prototype</p>
-            </div>
-          </div>
-        )}
+
         {mode === "stellarium" && (
           <div className="pl-64 h-screen flex items-center justify-center text-white">
             <div className="text-center">
