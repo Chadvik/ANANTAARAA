@@ -11,6 +11,8 @@ import {
   Triangle,
   Settings,
   Calendar,
+  LogOut,
+  User
 } from "lucide-react";
 import { MagneticButton, Levitating } from "../ui/Shared";
 import { COLORS } from "../../data/constants";
@@ -38,11 +40,10 @@ const SidebarItem = ({ icon: Icon, label, active, onClick, color = COLORS.gold }
   </MagneticButton>
 );
 
-export const Sidebar = ({ isDay, toggleTime }) => {
+export const Sidebar = ({ isDay, toggleTime, user, onLogout }) => {
   const navigate = useNavigate();
   const location = useLocation();
   
-  // Function to check if link is active
   const isActive = (path) => location.pathname === path;
 
   return (
@@ -108,16 +109,24 @@ export const Sidebar = ({ isDay, toggleTime }) => {
             </div>
           </button>
         </div>
-        <div className="flex items-center gap-3 p-2 rounded-xl hover:bg-white/5 cursor-pointer transition-colors group">
-          <div className="w-10 h-10 rounded-full bg-[#D4A574] flex items-center justify-center text-[#2D3E5F] font-bold shadow-lg group-hover:scale-110 transition-transform">
-            AS
+        <div className="flex items-center gap-3 p-2 rounded-xl hover:bg-white/5 cursor-pointer transition-colors group mb-2">
+          <div className="w-10 h-10 rounded-full bg-[#D4A574] flex items-center justify-center text-[#2D3E5F] font-bold shadow-lg overflow-hidden">
+             {user?.profilePic ? (
+                 <img src={user.profilePic} alt="Profile" className="w-full h-full object-cover" />
+             ) : (
+                 <User size={18} />
+             )}
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-bold text-white truncate">Aditya Sharma</p>
-            <p className="text-xs text-white/50 truncate">Pro Member</p>
+            <p className="text-sm font-bold text-white truncate">{user?.name || "Guest"}</p>
+            <p className="text-xs text-white/50 truncate">{user?.role || "Visitor"}</p>
           </div>
           <Settings size={16} className="text-white/40 group-hover:text-white group-hover:rotate-90 transition-all duration-500" />
         </div>
+
+        <button onClick={onLogout} className="w-full flex items-center justify-center gap-2 p-2 rounded-lg bg-red-500/10 text-red-400 text-xs font-bold hover:bg-red-500/20 transition-colors">
+           <LogOut size={12} /> Log Out
+        </button>
       </div>
     </div>
   );
