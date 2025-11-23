@@ -20,7 +20,7 @@ class CreatePostRequest {
 
   /// Validates that at least one field is provided
   bool isValid() {
-    return text != null && text!.isNotEmpty ||
+    return (text != null && text!.trim().isNotEmpty) ||
         (photoPaths != null && photoPaths!.isNotEmpty) ||
         (videoPaths != null && videoPaths!.isNotEmpty) ||
         (audioPaths != null && audioPaths!.isNotEmpty) ||
@@ -100,8 +100,8 @@ class ResharePostRequest {
 
   /// Validates that at least one field is provided
   bool isValid() {
-    return (text != null && text!.isNotEmpty) ||
-        (reshareText != null && reshareText!.isNotEmpty) ||
+    return (text != null && text!.trim().isNotEmpty) ||
+        (reshareText != null && reshareText!.trim().isNotEmpty) ||
         (photoPaths != null && photoPaths!.isNotEmpty) ||
         (videoPaths != null && videoPaths!.isNotEmpty) ||
         (audioPaths != null && audioPaths!.isNotEmpty) ||
@@ -132,12 +132,59 @@ class AddCommentRequest {
 
   /// Validates that at least one field is provided
   bool isValid() {
-    return (text != null && text!.isNotEmpty) ||
+    return (text != null && text!.trim().isNotEmpty) ||
         (photoPaths != null && photoPaths!.isNotEmpty) ||
         (videoPaths != null && videoPaths!.isNotEmpty) ||
         (audioPaths != null && audioPaths!.isNotEmpty) ||
         (documentPaths != null && documentPaths!.isNotEmpty) ||
         (pdfPaths != null && pdfPaths!.isNotEmpty);
+  }
+}
+
+/// Request model for updating a comment
+class UpdateCommentRequest {
+  final String userId;
+  final String? text;
+  final List<String>? photoPaths;
+  final List<String>? videoPaths;
+  final List<String>? audioPaths;
+  final List<String>? documentPaths;
+  final List<String>? pdfPaths;
+
+  UpdateCommentRequest({
+    required this.userId,
+    this.text,
+    this.photoPaths,
+    this.videoPaths,
+    this.audioPaths,
+    this.documentPaths,
+    this.pdfPaths,
+  });
+}
+
+/// Request model for deleting a comment
+class DeleteCommentRequest {
+  final String userId;
+
+  DeleteCommentRequest({required this.userId});
+
+  Map<String, dynamic> toJson() {
+    return {
+      'user_id': userId,
+    };
+  }
+}
+
+/// Request model for liking/unliking a comment
+class LikeCommentRequest {
+  final String userId;
+
+  LikeCommentRequest({required this.userId});
+
+  Map<String, dynamic> toJson() {
+    return {
+      'user_id': userId,
+    };
   }
 }
 

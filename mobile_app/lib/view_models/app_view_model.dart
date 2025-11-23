@@ -217,6 +217,87 @@ class AppViewModel extends ChangeNotifier {
     }
   }
 
+  /// Update a comment
+  Future<PostComment> updateComment({
+    required String commentId,
+    required String text,
+    List<PostMedia>? media,
+  }) async {
+    if (_user == null || _user!.isAnonymous) {
+      throw Exception('User must be logged in to update comments');
+    }
+
+    try {
+      return await ApiManager().communityRepository.updateComment(
+        commentId: commentId,
+        userId: _user!.uid,
+        text: text,
+        additionalMedia: media,
+      );
+    } catch (e) {
+      throw Exception('Failed to update comment: ${e.toString()}');
+    }
+  }
+
+  /// Delete a comment
+  Future<void> deleteComment({
+    required String commentId,
+    required String postId,
+  }) async {
+    if (_user == null || _user!.isAnonymous) {
+      throw Exception('User must be logged in to delete comments');
+    }
+
+    try {
+      await ApiManager().communityRepository.deleteComment(
+        commentId: commentId,
+        userId: _user!.uid,
+      );
+
+      // Decrement comment count
+      _posts = _posts.map((post) {
+        if (post.id == postId) {
+          return post.copyWith(
+            commentsCount: post.commentsCount > 0 ? post.commentsCount - 1 : 0,
+          );
+        }
+        return post;
+      }).toList();
+      notifyListeners();
+    } catch (e) {
+      throw Exception('Failed to delete comment: ${e.toString()}');
+    }
+  }
+
+  /// Like or unlike a comment
+  Future<void> toggleCommentLike({
+    required String commentId,
+    required String userId,
+  }) async {
+    try {
+      final result = await ApiManager().communityRepository.likeComment(
+        commentId: commentId,
+        userId: userId,
+      );
+
+      // Note: Comment likes are managed in the comments list, not in posts
+      // This method is available for use in comment widgets
+      // The result contains newLikeCount and isLiked
+      return;
+    } catch (e) {
+      throw Exception('Failed to like/unlike comment: ${e.toString()}');
+    }
+  }
+
+  /// Get attachment/file by path
+  Future<List<int>> getAttachment(String path) async {
+    try {
+      return await ApiManager().communityRepository.getAttachment(path);
+    } catch (e) {
+      throw Exception('Failed to get attachment: ${e.toString()}');
+    }
+  }
+
   Future<void> resharePost(String postId, String userId, String? thought) async {
     if (_user == null || _user!.isAnonymous) {
       throw Exception('User must be logged in to reshare posts');
@@ -266,6 +347,69 @@ class AppViewModel extends ChangeNotifier {
     } catch (e) {
       // Re-throw error to be handled by UI
       throw Exception('Failed to create post: ${e.toString()}');
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  /// Update a post
+  Future<void> updatePost({
+    required String postId,
+    String? text,
+    List<PostMedia>? additionalMedia,
+  }) async {
+    if (_user == null || _user!.isAnonymous) {
+      throw Exception('User must be logged in to update posts');
+    }
+
+    try {
+      _isLoading = true;
+      notifyListeners();
+
+      // Update post via API
+      final updatedPost = await ApiManager().communityRepository.updatePost(
+        postId: postId,
+        userId: _user!.uid,
+        text: text,
+        additionalMedia: additionalMedia,
+      );
+
+      // Update the post in the list
+      _posts = _posts.map((post) {
+        if (post.id == postId) {
+          return updatedPost;
+        }
+        return post;
+      }).toList();
+    } catch (e) {
+      throw Exception('Failed to update post: ${e.toString()}');
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  /// Delete a post
+  Future<void> deletePost(String postId) async {
+    if (_user == null || _user!.isAnonymous) {
+      throw Exception('User must be logged in to delete posts');
+    }
+
+    try {
+      _isLoading = true;
+      notifyListeners();
+
+      // Delete post via API
+      await ApiManager().communityRepository.deletePost(
+        postId: postId,
+        userId: _user!.uid,
+      );
+
+      // Remove from posts list
+      _posts = _posts.where((post) => post.id != postId).toList();
+    } catch (e) {
+      throw Exception('Failed to delete post: ${e.toString()}');
     } finally {
       _isLoading = false;
       notifyListeners();

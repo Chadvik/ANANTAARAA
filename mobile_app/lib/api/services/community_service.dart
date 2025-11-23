@@ -52,7 +52,7 @@ class CommunityService {
         ApiConstants.endpointPostById(postId),
       );
 
-      return GetPostResponse.fromJson(response.data);
+      return GetPostResponse.fromJson(response.data, postId: postId);
     } on ApiException {
       rethrow;
     } catch (e) {
@@ -80,9 +80,9 @@ class CommunityService {
       // Add user_id
       formData.fields.add(MapEntry('user_id', request.userId));
 
-      // Add text if provided
-      if (request.text != null && request.text!.isNotEmpty) {
-        formData.fields.add(MapEntry('text', request.text!));
+      // Add text if provided and not empty (trim to avoid whitespace-only strings)
+      if (request.text != null && request.text!.trim().isNotEmpty) {
+        formData.fields.add(MapEntry('text', request.text!.trim()));
       }
 
       // Add photos
@@ -195,9 +195,9 @@ class CommunityService {
       // Add user_id
       formData.fields.add(MapEntry('user_id', request.userId));
 
-      // Add text if provided
-      if (request.text != null && request.text!.isNotEmpty) {
-        formData.fields.add(MapEntry('text', request.text!));
+      // Add text if provided and not empty (trim to avoid whitespace-only strings)
+      if (request.text != null && request.text!.trim().isNotEmpty) {
+        formData.fields.add(MapEntry('text', request.text!.trim()));
       }
 
       // Add photos
@@ -364,14 +364,14 @@ class CommunityService {
       // Add user_id
       formData.fields.add(MapEntry('user_id', request.userId));
 
-      // Add reshareText if provided
-      if (request.reshareText != null && request.reshareText!.isNotEmpty) {
-        formData.fields.add(MapEntry('reshareText', request.reshareText!));
+      // Add reshareText if provided and not empty
+      if (request.reshareText != null && request.reshareText!.trim().isNotEmpty) {
+        formData.fields.add(MapEntry('reshareText', request.reshareText!.trim()));
       }
 
-      // Add text if provided
-      if (request.text != null && request.text!.isNotEmpty) {
-        formData.fields.add(MapEntry('text', request.text!));
+      // Add text if provided and not empty (trim to avoid whitespace-only strings)
+      if (request.text != null && request.text!.trim().isNotEmpty) {
+        formData.fields.add(MapEntry('text', request.text!.trim()));
       }
 
       // Add photos
@@ -525,9 +525,9 @@ class CommunityService {
       // Add user_id
       formData.fields.add(MapEntry('user_id', request.userId));
 
-      // Add text if provided
-      if (request.text != null && request.text!.isNotEmpty) {
-        formData.fields.add(MapEntry('text', request.text!));
+      // Add text if provided and not empty (trim to avoid whitespace-only strings)
+      if (request.text != null && request.text!.trim().isNotEmpty) {
+        formData.fields.add(MapEntry('text', request.text!.trim()));
       }
 
       // Add photos
@@ -627,5 +627,231 @@ class CommunityService {
       );
     }
   }
+
+  /// Get attachment/file by path
+  /// Path can be a full URL or just the filename
+  /// Example: "/uploads/community/photo-123.jpg" or "photo-123.jpg"
+  Future<Response> getAttachment(String path) async {
+    try {
+      // Extract filename from path/URL
+      // API expects only the filename, not the full path
+      // Examples:
+      // - "/uploads/community/file.pdf" -> "file.pdf"
+      // - "https://example.com/uploads/community/file.pdf" -> "file.pdf"
+      // - "file.pdf" -> "file.pdf"
+      
+      String filename = path;
+      
+      // If it's a full URL, extract the path part first
+      if (path.startsWith('http://') || path.startsWith('https://')) {
+        try {
+          final uri = Uri.parse(path);
+          filename = uri.path;
+        } catch (e) {
+          // If parsing fails, try to extract path manually
+          final urlMatch = RegExp(r'https?://[^/]+(.+)').firstMatch(path);
+          if (urlMatch != null) {
+            filename = urlMatch.group(1)!;
+          }
+        }
+      }
+      
+      // Remove leading slash if present
+      if (filename.startsWith('/')) {
+        filename = filename.substring(1);
+      }
+      
+      // Extract just the filename from the path (last part after /)
+      if (filename.contains('/')) {
+        final parts = filename.split('/');
+        filename = parts.last;
+      }
+      
+      final response = await _apiClient.downloadFile(
+        ApiConstants.endpointAttachment(filename),
+        options: Options(
+          responseType: ResponseType.bytes,
+          headers: {
+            ApiConstants.headerAccept: '*/*',
+          },
+        ),
+      );
+
+      return response;
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ApiException(
+        message: 'Failed to get attachment: ${e.toString()}',
+        path: ApiConstants.endpointAttachment(path),
+        method: 'GET',
+        originalError: e,
+      );
+    }
+  }
+
+  /// Update a comment
+  Future<UpdateCommentResponse> updateComment(
+    String commentId,
+    UpdateCommentRequest request,
+  ) async {
+    try {
+      // Build FormData for multipart/form-data
+      final formData = FormData();
+
+      // Add user_id
+      formData.fields.add(MapEntry('user_id', request.userId));
+
+      // Add text if provided and not empty (trim to avoid whitespace-only strings)
+      if (request.text != null && request.text!.trim().isNotEmpty) {
+        formData.fields.add(MapEntry('text', request.text!.trim()));
+      }
+
+      // Add photos
+      if (request.photoPaths != null && request.photoPaths!.isNotEmpty) {
+        for (final path in request.photoPaths!) {
+          final file = File(path);
+          if (await file.exists()) {
+            formData.files.add(MapEntry(
+              'photo',
+              await MultipartFile.fromFile(
+                path,
+                filename: path.split('/').last,
+              ),
+            ));
+          }
+        }
+      }
+
+      // Add videos
+      if (request.videoPaths != null && request.videoPaths!.isNotEmpty) {
+        for (final path in request.videoPaths!) {
+          final file = File(path);
+          if (await file.exists()) {
+            formData.files.add(MapEntry(
+              'video',
+              await MultipartFile.fromFile(
+                path,
+                filename: path.split('/').last,
+              ),
+            ));
+          }
+        }
+      }
+
+      // Add audio files
+      if (request.audioPaths != null && request.audioPaths!.isNotEmpty) {
+        for (final path in request.audioPaths!) {
+          final file = File(path);
+          if (await file.exists()) {
+            formData.files.add(MapEntry(
+              'audio',
+              await MultipartFile.fromFile(
+                path,
+                filename: path.split('/').last,
+              ),
+            ));
+          }
+        }
+      }
+
+      // Add documents
+      if (request.documentPaths != null && request.documentPaths!.isNotEmpty) {
+        for (final path in request.documentPaths!) {
+          final file = File(path);
+          if (await file.exists()) {
+            formData.files.add(MapEntry(
+              'document',
+              await MultipartFile.fromFile(
+                path,
+                filename: path.split('/').last,
+              ),
+            ));
+          }
+        }
+      }
+
+      // Add PDFs
+      if (request.pdfPaths != null && request.pdfPaths!.isNotEmpty) {
+        for (final path in request.pdfPaths!) {
+          final file = File(path);
+          if (await file.exists()) {
+            formData.files.add(MapEntry(
+              'pdf',
+              await MultipartFile.fromFile(
+                path,
+                filename: path.split('/').last,
+              ),
+            ));
+          }
+        }
+      }
+
+      final response = await _apiClient.putMultipart(
+        ApiConstants.endpointCommentById(commentId),
+        formData: formData,
+      );
+
+      return UpdateCommentResponse.fromJson(response.data);
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ApiException(
+        message: 'Failed to update comment: ${e.toString()}',
+        path: ApiConstants.endpointCommentById(commentId),
+        method: 'PUT',
+        originalError: e,
+      );
+    }
+  }
+
+  /// Delete a comment
+  Future<DeleteCommentResponse> deleteComment(
+    String commentId,
+    DeleteCommentRequest request,
+  ) async {
+    try {
+      final response = await _apiClient.delete(
+        ApiConstants.endpointCommentById(commentId),
+        data: request.toJson(),
+      );
+
+      return DeleteCommentResponse.fromJson(response.data);
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ApiException(
+        message: 'Failed to delete comment: ${e.toString()}',
+        path: ApiConstants.endpointCommentById(commentId),
+        method: 'DELETE',
+        originalError: e,
+      );
+    }
+  }
+
+  /// Like or unlike a comment
+  Future<LikeCommentResponse> likeComment(
+    String commentId,
+    LikeCommentRequest request,
+  ) async {
+    try {
+      final response = await _apiClient.post(
+        ApiConstants.endpointCommentLike(commentId),
+        data: request.toJson(),
+      );
+
+      return LikeCommentResponse.fromJson(response.data);
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ApiException(
+        message: 'Failed to like/unlike comment: ${e.toString()}',
+        path: ApiConstants.endpointCommentLike(commentId),
+        method: 'POST',
+        originalError: e,
+      );
+    }
+  }
 }
+
 

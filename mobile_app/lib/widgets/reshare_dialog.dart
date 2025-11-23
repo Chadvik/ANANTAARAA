@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import '../core/app_theme.dart';
 import '../models/community_post_model.dart';
 import '../models/user_model.dart';
@@ -51,7 +52,15 @@ class _ReshareDialogState extends State<ReshareDialog> {
       );
 
       if (mounted) {
-        Navigator.pop(context, true);
+        // Use SchedulerBinding to ensure Navigator is not locked
+        final thoughtText = _thoughtController.text.trim().isNotEmpty
+            ? _thoughtController.text.trim()
+            : '';
+        SchedulerBinding.instance.addPostFrameCallback((_) {
+          if (mounted && Navigator.canPop(context)) {
+            Navigator.pop(context, thoughtText);
+          }
+        });
       }
     } catch (e) {
       setState(() {
@@ -80,7 +89,11 @@ class _ReshareDialogState extends State<ReshareDialog> {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () {
+              if (Navigator.canPop(context)) {
+                Navigator.pop(context);
+              }
+            },
             child: const Text('Cancel', style: TextStyle(color: Colors.white70)),
           ),
         ],
@@ -133,7 +146,11 @@ class _ReshareDialogState extends State<ReshareDialog> {
                   ),
                   IconButton(
                     icon: const Icon(Icons.close, color: Colors.white70),
-                    onPressed: () => Navigator.pop(context),
+                    onPressed: () {
+                      if (Navigator.canPop(context)) {
+                        Navigator.pop(context);
+                      }
+                    },
                   ),
                 ],
               ),
@@ -283,7 +300,13 @@ class _ReshareDialogState extends State<ReshareDialog> {
                 children: [
                   Expanded(
                     child: TextButton(
-                      onPressed: _isResharing ? null : () => Navigator.pop(context),
+                      onPressed: _isResharing
+                          ? null
+                          : () {
+                              if (Navigator.canPop(context)) {
+                                Navigator.pop(context);
+                              }
+                            },
                       style: TextButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         shape: RoundedRectangleBorder(

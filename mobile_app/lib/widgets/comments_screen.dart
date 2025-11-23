@@ -284,6 +284,78 @@ class _CommentsScreenState extends State<CommentsScreen> {
                                           ],
                                         ),
                                       ),
+                                      // Delete button (only for comment owner)
+                                      if (widget.currentUser != null && 
+                                          !widget.currentUser!.isAnonymous && 
+                                          comment.userId == widget.currentUser!.uid)
+                                        IconButton(
+                                          icon: Icon(
+                                            Icons.delete_outline,
+                                            color: Colors.red.withOpacity(0.7),
+                                            size: 18,
+                                          ),
+                                          onPressed: () async {
+                                            // Show confirmation dialog
+                                            final confirm = await showDialog<bool>(
+                                              context: context,
+                                              builder: (context) => AlertDialog(
+                                                backgroundColor: AppColors.midNavy,
+                                                title: const Text(
+                                                  'Delete Comment',
+                                                  style: TextStyle(color: AppColors.gold),
+                                                ),
+                                                content: const Text(
+                                                  'Are you sure you want to delete this comment? This action cannot be undone.',
+                                                  style: TextStyle(color: Colors.white),
+                                                ),
+                                                actions: [
+                                                  TextButton(
+                                                    onPressed: () => Navigator.pop(context, false),
+                                                    child: const Text(
+                                                      'Cancel',
+                                                      style: TextStyle(color: Colors.white70),
+                                                    ),
+                                                  ),
+                                                  TextButton(
+                                                    onPressed: () => Navigator.pop(context, true),
+                                                    child: const Text(
+                                                      'Delete',
+                                                      style: TextStyle(color: Colors.red),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            );
+                                            if (confirm == true) {
+                                              try {
+                                                final viewModel = Provider.of<AppViewModel>(context, listen: false);
+                                                await viewModel.deleteComment(
+                                                  commentId: comment.id,
+                                                  postId: widget.post.id,
+                                                );
+                                                // Reload comments
+                                                _loadComments();
+                                                if (mounted) {
+                                                  ScaffoldMessenger.of(context).showSnackBar(
+                                                    const SnackBar(
+                                                      content: Text('Comment deleted successfully'),
+                                                      backgroundColor: AppColors.cyan,
+                                                    ),
+                                                  );
+                                                }
+                                              } catch (e) {
+                                                if (mounted) {
+                                                  ScaffoldMessenger.of(context).showSnackBar(
+                                                    SnackBar(
+                                                      content: Text('Failed to delete comment: ${e.toString()}'),
+                                                      backgroundColor: Colors.red,
+                                                    ),
+                                                  );
+                                                }
+                                              }
+                                            }
+                                          },
+                                        ),
                                     ],
                                   ),
                                   const SizedBox(height: 12),

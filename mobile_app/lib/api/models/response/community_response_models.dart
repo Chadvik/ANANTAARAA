@@ -1,4 +1,5 @@
 import '../../../../models/community_post_model.dart';
+import '../../config/api_config.dart';
 
 /// Base API Response wrapper (re-exported for convenience)
 class ApiResponse<T> {
@@ -42,10 +43,10 @@ class PostAuthor {
 
   factory PostAuthor.fromJson(Map<String, dynamic> json) {
     return PostAuthor(
-      id: json['id'] ?? '',
+      id: json['id'] ?? json['_id'] ?? '',
       name: json['name'] ?? '',
       username: json['username'] ?? '',
-      profileImage: json['profileImage'],
+      profileImage: json['profileImage'] ?? json['profileImage'],
     );
   }
 }
@@ -75,12 +76,38 @@ class PostMediaApi {
 
   /// Convert to app's PostMedia model
   PostMedia toPostMedia() {
+    // If URL is a relative path, convert it to full URL
+    String fullUrl = url;
+    if (url.isNotEmpty && !url.startsWith('http://') && !url.startsWith('https://')) {
+      // It's a relative path, construct full URL
+      final baseUrl = ApiConfig.baseUrl;
+      if (url.startsWith('/')) {
+        fullUrl = '$baseUrl$url';
+      } else {
+        fullUrl = '$baseUrl/$url';
+      }
+    }
+    
     return PostMedia(
       type: type,
-      path: url,
+      path: fullUrl,
       name: name,
       size: size,
     );
+  }
+
+  /// Extract filename from URL path for attachment endpoint
+  /// Example: "/uploads/community/photo-1234567890-123456789.jpg" -> "photo-1234567890-123456789.jpg"
+  static String extractFilename(String url) {
+    if (url.isEmpty) return '';
+    
+    // Remove query parameters if any
+    final uri = Uri.tryParse(url);
+    final path = uri != null ? uri.path : url;
+    
+    // Extract filename from path
+    final parts = path.split('/');
+    return parts.isNotEmpty ? parts.last : url;
   }
 }
 
@@ -117,16 +144,47 @@ class PostData {
   });
 
   factory PostData.fromJson(Map<String, dynamic> json) {
+    // Handle files array (API returns 'files' instead of 'media')
+    List<PostMediaApi>? mediaList;
+    if (json['media'] != null) {
+      mediaList = (json['media'] as List)
+          .map((m) => PostMediaApi.fromJson(m as Map<String, dynamic>))
+          .toList();
+    } else if (json['files'] != null && (json['files'] as List).isNotEmpty) {
+      // Convert files array to media list
+      mediaList = (json['files'] as List)
+          .map((f) {
+            // Files can be strings (URLs) or objects
+            if (f is String) {
+              // Determine type from file extension or URL
+              String type = 'photo';
+              if (f.toLowerCase().contains('.mp4') || 
+                  f.toLowerCase().contains('.mov') || 
+                  f.toLowerCase().contains('.avi')) {
+                type = 'video';
+              } else if (f.toLowerCase().endsWith('.pdf')) {
+                type = 'document';
+              }
+              return PostMediaApi(
+                type: type,
+                url: f,
+                name: f.split('/').last,
+              );
+            } else if (f is Map<String, dynamic>) {
+              return PostMediaApi.fromJson(f);
+            }
+            return null;
+          })
+          .whereType<PostMediaApi>()
+          .toList();
+    }
+
     return PostData(
-      id: json['id'] ?? json['post_id'] ?? '',
-      postId: json['post_id'] ?? json['id'] ?? '',
+      id: json['id'] ?? json['_id'] ?? json['post_id'] ?? '',
+      postId: json['post_id'] ?? json['id'] ?? json['_id'] ?? '',
       author: PostAuthor.fromJson(json['author'] ?? {}),
       text: json['text'],
-      media: json['media'] != null
-          ? (json['media'] as List)
-              .map((m) => PostMediaApi.fromJson(m as Map<String, dynamic>))
-              .toList()
-          : null,
+      media: mediaList?.isNotEmpty == true ? mediaList : null,
       likes: json['likes'] != null
           ? List<String>.from(json['likes'])
           : [],
@@ -138,7 +196,10 @@ class PostData {
       originalPost: json['originalPost'] != null
           ? PostData.fromJson(json['originalPost'] as Map<String, dynamic>)
           : null,
-      reshareThought: json['reshareThought'] ?? json['reshare_thought'],
+      reshareThought: json['reshareThought'] ?? 
+                      json['reshare_thought'] ?? 
+                      json['reshareText'] ?? 
+                      json['reshare_text'],
     );
   }
 
@@ -207,11 +268,22 @@ class GetPostResponse {
     required this.post,
   });
 
-  factory GetPostResponse.fromJson(Map<String, dynamic> json) {
+  factory GetPostResponse.fromJson(Map<String, dynamic> json, {String? postId}) {
     final data = json['data'] as Map<String, dynamic>? ?? {};
+    final postJson = data['post'] as Map<String, dynamic>? ?? {};
+    
+    // If post doesn't have an id and we have postId parameter, use it
+    if (postId != null && 
+        postJson['id'] == null && 
+        postJson['_id'] == null && 
+        postJson['post_id'] == null) {
+      postJson['id'] = postId;
+      postJson['post_id'] = postId;
+    }
+    
     return GetPostResponse(
       success: json['success'] ?? false,
-      post: PostData.fromJson(data['post'] ?? {}),
+      post: PostData.fromJson(postJson),
     );
   }
 }
@@ -377,7 +449,7 @@ class CommentData {
 
   factory CommentData.fromJson(Map<String, dynamic> json) {
     return CommentData(
-      id: json['id'] ?? '',
+      id: json['id'] ?? json['_id'] ?? '',
       post: json['post'] ?? '',
       author: PostAuthor.fromJson(json['author'] ?? {}),
       text: json['text'],
@@ -460,6 +532,72 @@ class AddCommentResponse {
       message: json['message'] ?? '',
       commentId: data['comment_id'] ?? '',
       likesCount: data['likes_count'] ?? 0,
+    );
+  }
+}
+
+/// Response from PUT /comments/{id}
+class UpdateCommentResponse {
+  final bool success;
+  final String message;
+  final CommentData? comment;
+
+  UpdateCommentResponse({
+    required this.success,
+    required this.message,
+    this.comment,
+  });
+
+  factory UpdateCommentResponse.fromJson(Map<String, dynamic> json) {
+    return UpdateCommentResponse(
+      success: json['success'] ?? false,
+      message: json['message'] ?? '',
+      comment: json['data'] != null && json['data']['comment'] != null
+          ? CommentData.fromJson(json['data']['comment'] as Map<String, dynamic>)
+          : null,
+    );
+  }
+}
+
+/// Response from DELETE /comments/{id}
+class DeleteCommentResponse {
+  final bool success;
+  final String message;
+
+  DeleteCommentResponse({
+    required this.success,
+    required this.message,
+  });
+
+  factory DeleteCommentResponse.fromJson(Map<String, dynamic> json) {
+    return DeleteCommentResponse(
+      success: json['success'] ?? false,
+      message: json['message'] ?? '',
+    );
+  }
+}
+
+/// Response from POST /comments/{id}/like
+class LikeCommentResponse {
+  final bool success;
+  final String userId;
+  final int newLikeCount;
+  final bool isLiked;
+
+  LikeCommentResponse({
+    required this.success,
+    required this.userId,
+    required this.newLikeCount,
+    required this.isLiked,
+  });
+
+  factory LikeCommentResponse.fromJson(Map<String, dynamic> json) {
+    final data = json['data'] as Map<String, dynamic>? ?? {};
+    return LikeCommentResponse(
+      success: json['success'] ?? false,
+      userId: data['user_id'] ?? '',
+      newLikeCount: data['new_like_count'] ?? 0,
+      isLiked: data['is_liked'] ?? false,
     );
   }
 }

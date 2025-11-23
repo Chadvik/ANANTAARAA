@@ -166,6 +166,31 @@ class ApiClient {
     }
   }
 
+  /// Download file (for attachments)
+  Future<Response> downloadFile(
+    String path, {
+    String? savePath,
+    ProgressCallback? onReceiveProgress,
+    Options? options,
+  }) async {
+    try {
+      return await _dio.get(
+        path,
+        options: options ??
+            Options(
+              responseType: ResponseType.bytes,
+              followRedirects: false,
+              validateStatus: (status) {
+                return status! < 500;
+              },
+            ),
+        onReceiveProgress: onReceiveProgress,
+      );
+    } catch (e) {
+      throw _handleError(e);
+    }
+  }
+
   ApiException _handleError(dynamic error) {
     if (error is DioException) {
       switch (error.type) {

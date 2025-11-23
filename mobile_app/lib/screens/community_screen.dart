@@ -1,13 +1,18 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:open_filex/open_filex.dart';
+import 'package:path_provider/path_provider.dart';
 import '../core/app_theme.dart';
 import '../models/community_post_model.dart';
 import '../view_models/app_view_model.dart';
+import '../api/config/api_config.dart';
 import '../widgets/glass_card.dart';
 import '../widgets/post_creation_widget.dart';
 import '../widgets/comments_screen.dart';
 import '../widgets/reshare_dialog.dart';
+import '../widgets/edit_post_dialog.dart';
 import '../widgets/video_player_widget.dart';
 import '../widgets/pdf_preview_widget.dart';
 import 'package:provider/provider.dart';
@@ -132,6 +137,114 @@ class CommunityScreen extends StatelessWidget {
                                           ],
                                         ),
                                       ),
+                                      // Edit and Delete buttons (only for post owner)
+                                      if (viewModel.user != null && 
+                                          !viewModel.user!.isAnonymous && 
+                                          post.userId == viewModel.user!.uid) ...[
+                                        PopupMenuButton<String>(
+                                          icon: Icon(
+                                            Icons.more_vert,
+                                            color: Colors.white.withOpacity(0.7),
+                                            size: 20,
+                                          ),
+                                          color: AppColors.midNavy,
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(12),
+                                            side: BorderSide(color: AppColors.glassBorder),
+                                          ),
+                                          onSelected: (value) async {
+                                            if (value == 'edit') {
+                                              final result = await showDialog(
+                                                context: context,
+                                                builder: (context) => EditPostDialog(
+                                                  post: post,
+                                                  currentUser: viewModel.user,
+                                                ),
+                                              );
+                                              if (result == true) {
+                                                // Post was updated, refresh posts
+                                                await viewModel.refreshPosts();
+                                              }
+                                            } else if (value == 'delete') {
+                                              // Show confirmation dialog
+                                              final confirm = await showDialog<bool>(
+                                                context: context,
+                                                builder: (context) => AlertDialog(
+                                                  backgroundColor: AppColors.midNavy,
+                                                  title: const Text(
+                                                    'Delete Post',
+                                                    style: TextStyle(color: AppColors.gold),
+                                                  ),
+                                                  content: const Text(
+                                                    'Are you sure you want to delete this post? This action cannot be undone.',
+                                                    style: TextStyle(color: Colors.white),
+                                                  ),
+                                                  actions: [
+                                                    TextButton(
+                                                      onPressed: () => Navigator.pop(context, false),
+                                                      child: const Text(
+                                                        'Cancel',
+                                                        style: TextStyle(color: Colors.white70),
+                                                      ),
+                                                    ),
+                                                    TextButton(
+                                                      onPressed: () => Navigator.pop(context, true),
+                                                      child: const Text(
+                                                        'Delete',
+                                                        style: TextStyle(color: Colors.red),
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              );
+                                              if (confirm == true) {
+                                                try {
+                                                  await viewModel.deletePost(post.id);
+                                                  if (context.mounted) {
+                                                    ScaffoldMessenger.of(context).showSnackBar(
+                                                      const SnackBar(
+                                                        content: Text('Post deleted successfully'),
+                                                        backgroundColor: AppColors.cyan,
+                                                      ),
+                                                    );
+                                                  }
+                                                } catch (e) {
+                                                  if (context.mounted) {
+                                                    ScaffoldMessenger.of(context).showSnackBar(
+                                                      SnackBar(
+                                                        content: Text('Failed to delete post: ${e.toString()}'),
+                                                        backgroundColor: Colors.red,
+                                                      ),
+                                                    );
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          },
+                                          itemBuilder: (context) => [
+                                            PopupMenuItem(
+                                              value: 'edit',
+                                              child: Row(
+                                                children: [
+                                                  Icon(Icons.edit, color: AppColors.cyan, size: 18),
+                                                  const SizedBox(width: 8),
+                                                  const Text('Edit', style: TextStyle(color: Colors.white)),
+                                                ],
+                                              ),
+                                            ),
+                                            PopupMenuItem(
+                                              value: 'delete',
+                                              child: Row(
+                                                children: [
+                                                  Icon(Icons.delete, color: Colors.red, size: 18),
+                                                  const SizedBox(width: 8),
+                                                  const Text('Delete', style: TextStyle(color: Colors.red)),
+                                                ],
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ],
                                     ],
                                   ),
                                   // Reshare thought
@@ -308,13 +421,9 @@ class CommunityScreen extends StatelessWidget {
                                               ),
                                             );
                                             
+                                            // Dialog already handles the reshare internally
+                                            // Just show success message if thought was returned
                                             if (thought != null) {
-                                              await viewModel.resharePost(
-                                                post.id,
-                                                viewModel.user!.uid,
-                                                thought.isEmpty ? null : thought,
-                                              );
-                                              
                                               ScaffoldMessenger.of(context).showSnackBar(
                                                 SnackBar(
                                                   content: const Text('Post reshared successfully!'),
@@ -422,79 +531,12 @@ class CommunityScreen extends StatelessWidget {
         isCompact: isCompact,
       );
     } else if (media.type == 'document' && media.name != null && media.name!.toLowerCase().endsWith('.pdf')) {
-      // PDF Preview - only for local files, URLs will need different handling
-      if (_isUrl(media.path)) {
-        // For URLs, show a link to open in browser
-        return GestureDetector(
-          onTap: () {
-            // TODO: Open PDF URL in browser or external viewer
-          },
-          child: Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: AppColors.midNavy.withOpacity(0.3),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: AppColors.glassBorder.withOpacity(0.5),
-                width: 1.5,
-              ),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 56,
-                  height: 56,
-                  decoration: BoxDecoration(
-                    color: Colors.red.withOpacity(0.2),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: Colors.red.withOpacity(0.3),
-                      width: 1,
-                    ),
-                  ),
-                  child: Icon(
-                    Icons.picture_as_pdf,
-                    color: Colors.red,
-                    size: 28,
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        media.name ?? 'Document.pdf',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'PDF • Tap to open',
-                        style: TextStyle(
-                          color: Colors.white.withOpacity(0.6),
-                          fontSize: 13,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      } else {
-        return PdfPreviewWidget(
-          pdfPath: media.path,
-          fileName: media.name,
-          isCompact: isCompact,
-        );
-      }
+      // PDF Preview - support both local files and URLs
+      return PdfPreviewWidget(
+        pdfPath: media.path,
+        fileName: media.name,
+        isCompact: isCompact,
+      );
     } else {
       // LinkedIn/Twitter style document display
       final fileName = media.name ?? 'Document';
@@ -502,10 +544,104 @@ class CommunityScreen extends StatelessWidget {
       final fileIcon = _getFileIcon(media.name);
       final fileIconColor = _getFileIconColor(media.name);
       
-      return GestureDetector(
-        onTap: () {
-          // TODO: Open document viewer
-        },
+      return Builder(
+        builder: (context) {
+          Future<void> _openDocument() async {
+            try {
+              final viewModel = Provider.of<AppViewModel>(context, listen: false);
+              final isApiUrl = _isUrl(media.path) && media.path.contains(ApiConfig.baseUrl);
+              final isRelativePath = !_isUrl(media.path) && (media.path.startsWith('/') || media.path.contains('/uploads/'));
+              
+              if (isApiUrl || isRelativePath) {
+                // Use attachment API to download document, then open it
+                String attachmentPath = media.path;
+                if (isApiUrl) {
+                  try {
+                    final uri = Uri.parse(media.path);
+                    attachmentPath = uri.path;
+                  } catch (e) {
+                    final urlMatch = RegExp(r'https?://[^/]+(.+)').firstMatch(media.path);
+                    if (urlMatch != null) {
+                      attachmentPath = urlMatch.group(1)!;
+                    }
+                  }
+                }
+                
+                // Show loading indicator
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Downloading document...'),
+                      duration: Duration(seconds: 1),
+                    ),
+                  );
+                }
+                
+                // Get document bytes from attachment API
+                final bytes = await viewModel.getAttachment(attachmentPath);
+                
+                // Save to temporary file
+                final tempDir = await getTemporaryDirectory();
+                final fileName = media.name ?? 'document';
+                final file = File('${tempDir.path}/$fileName');
+                await file.writeAsBytes(bytes);
+                
+                // Open the file
+                final result = await OpenFilex.open(file.path);
+                if (result.type != ResultType.done) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('Could not open file: ${result.message}'),
+                        backgroundColor: Colors.red,
+                      ),
+                    );
+                  }
+                }
+              } else if (_isUrl(media.path)) {
+                // For external URLs, open in browser
+                final uri = Uri.parse(media.path);
+                if (await canLaunchUrl(uri)) {
+                  await launchUrl(uri, mode: LaunchMode.externalApplication);
+                } else {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Could not open document URL'),
+                        backgroundColor: Colors.red,
+                      ),
+                    );
+                  }
+                }
+              } else {
+                // Open local file
+                final result = await OpenFilex.open(media.path);
+                if (result.type != ResultType.done) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('Could not open file: ${result.message}'),
+                        backgroundColor: Colors.red,
+                      ),
+                    );
+                  }
+                }
+              }
+            } catch (e) {
+              debugPrint('Error opening document: $e');
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('Error opening file: $e'),
+                    backgroundColor: Colors.red,
+                  ),
+                );
+              }
+            }
+          }
+          
+          return GestureDetector(
+            onTap: _openDocument,
         child: Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
@@ -586,22 +722,45 @@ class CommunityScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              // Download/View button
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: AppColors.cyan.withOpacity(0.2),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Icon(
-                  Icons.download_outlined,
-                  color: AppColors.cyan,
-                  size: 20,
+              // Open button
+              GestureDetector(
+                onTap: _openDocument,
+                child: Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppColors.cyan.withOpacity(0.2),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: AppColors.cyan,
+                      width: 1.5,
+                    ),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.open_in_new,
+                        color: AppColors.cyan,
+                        size: 20,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Open',
+                        style: TextStyle(
+                          color: AppColors.cyan,
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
           ),
         ),
+      );
+        },
       );
     }
   }

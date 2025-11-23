@@ -32,6 +32,13 @@ class ApiConstants {
   static String endpointPostLike(String id) => '/posts/$id/like';
   static String endpointPostComments(String id) => '/posts/$id/comments';
   
+  // Community Comments Endpoints
+  static String endpointCommentById(String id) => '/comments/$id';
+  static String endpointCommentLike(String id) => '/comments/$id/like';
+  
+  // Attachments Endpoints
+  static String endpointAttachment(String path) => '/attachments/$path';
+  
   // Bearer Token Prefix
   static String bearerToken(String token) => 'Bearer $token';
 }

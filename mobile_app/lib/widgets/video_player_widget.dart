@@ -32,7 +32,15 @@ class _VideoPlayerWidgetState extends State<VideoPlayerWidget> {
 
   Future<void> _initializePlayer() async {
     try {
-      _controller = VideoPlayerController.file(File(widget.videoPath));
+      // Check if path is a URL or local file
+      if (widget.videoPath.startsWith('http://') || widget.videoPath.startsWith('https://')) {
+        // It's a network URL
+        _controller = VideoPlayerController.networkUrl(Uri.parse(widget.videoPath));
+      } else {
+        // It's a local file path
+        _controller = VideoPlayerController.file(File(widget.videoPath));
+      }
+      
       await _controller!.initialize();
       
       if (mounted) {
@@ -44,11 +52,14 @@ class _VideoPlayerWidgetState extends State<VideoPlayerWidget> {
         _hideControlsAfterDelay();
       }
     } catch (e) {
+      debugPrint('Video player error: $e');
       if (mounted) {
         setState(() {
           _hasError = true;
         });
       }
+      _controller?.dispose();
+      _controller = null;
     }
   }
 
