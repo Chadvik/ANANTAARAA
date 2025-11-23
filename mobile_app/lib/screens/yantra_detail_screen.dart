@@ -4,9 +4,10 @@ import '../core/app_theme.dart';
 import '../models/yantra_model.dart';
 import '../view_models/yantra_detail_view_model.dart';
 import '../widgets/glass_card.dart';
-import '../widgets/samrat_simulator.dart';
 import '../widgets/shanku_simulator.dart';
-import 'samrat_simulator_fullscreen.dart';
+import 'samrat_illustration_fullscreen.dart';
+import 'rama_illustration_fullscreen.dart';
+import 'package:webview_flutter/webview_flutter.dart';
 import 'package:provider/provider.dart';
 
 class YantraDetailScreen extends StatelessWidget {
@@ -229,6 +230,7 @@ class YantraDetailScreen extends StatelessWidget {
     // Check which yantra type
     final isSamrat = yantra.id == 'samrat';
     final isShanku = yantra.id == 'shanku';
+    final isRama = yantra.id == 'rama';
     
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -273,109 +275,40 @@ class YantraDetailScreen extends StatelessWidget {
                   onPlayingChanged: (playing) => viewModel.togglePlaying(),
                 ),
               ] else if (isSamrat) ...[
-                // 3D Simulator Preview for Samrat Yantra
-                Stack(
-                  children: [
-                    Container(
-                      height: 300,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: Colors.white.withOpacity(0.1),
+                // WebView Preview for Samrat Yantra
+                _SamratWebViewPreview(
+                  viewModel: viewModel,
+                  onOpenFullscreen: () {
+                    final currentViewModel = Provider.of<YantraDetailViewModel>(
+                      context,
+                      listen: false,
+                    );
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (context) => SamratIllustrationFullscreen(
+                          viewModel: currentViewModel,
                         ),
                       ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: Stack(
-                          children: [
-                            SamratSimulator(
-                              solarTime: viewModel.solarTime,
-                              declination: viewModel.declination,
-                              isPlaying: viewModel.isPlaying,
-                              onTimeChanged: (time) {
-                                if (viewModel.isPlaying) {
-                                  viewModel.setSolarTime(time);
-                                }
-                              },
-                            ),
-                            // Controls overlay
-                            Positioned(
-                              top: 12,
-                              left: 12,
-                              right: 12,
-                              child: Container(
-                                padding: const EdgeInsets.all(12),
-                                decoration: BoxDecoration(
-                                  color: Colors.black.withOpacity(0.6),
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(
-                                    color: Colors.white.withOpacity(0.1),
-                                  ),
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const Text(
-                                      'Samrat Yantra — Solar Time Simulator',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.bold,
-                                        color: Colors.white,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      'Drag to orbit, pinch to zoom',
-                                      style: TextStyle(
-                                        fontSize: 10,
-                                        color: Colors.white.withOpacity(0.7),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ],
+                    );
+                  },
+                ),
+              ] else if (isRama) ...[
+                // WebView Preview for Rama Yantra
+                _RamaWebViewPreview(
+                  viewModel: viewModel,
+                  onOpenFullscreen: () {
+                    final currentViewModel = Provider.of<YantraDetailViewModel>(
+                      context,
+                      listen: false,
+                    );
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (context) => RamaIllustrationFullscreen(
+                          viewModel: currentViewModel,
                         ),
                       ),
-                    ),
-                    // Open button overlay
-                    Positioned(
-                      bottom: 12,
-                      right: 12,
-                      child: ElevatedButton.icon(
-                        onPressed: () {
-                          // Get the view model from Provider
-                          final currentViewModel = Provider.of<YantraDetailViewModel>(
-                            context,
-                            listen: false,
-                          );
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (context) => SamratSimulatorFullscreen(
-                                viewModel: currentViewModel,
-                              ),
-                            ),
-                          );
-                        },
-                        icon: const Icon(Icons.open_in_full, size: 18),
-                        label: const Text('Open'),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.gold,
-                          foregroundColor: AppColors.deepNavy,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 10,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          elevation: 4,
-                        ),
-                      ),
-                    ),
-                  ],
+                    );
+                  },
                 ),
               ] else ...[
                 // Fallback visualization for other yantras
@@ -670,6 +603,209 @@ class YantraDetailScreen extends StatelessWidget {
                           foregroundColor: Colors.white,
                           side: BorderSide(color: Colors.white.withOpacity(0.2)),
                           padding: const EdgeInsets.symmetric(vertical: 12),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ] else if (isRama) ...[
+          // Rama Yantra controls
+          GlassCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      Icons.settings,
+                      size: 18,
+                      color: AppColors.gold,
+                    ),
+                    const SizedBox(width: 8),
+                    const Text(
+                      'Simulation Controls',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+                // Sun Path Slider
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Sun Path',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 1.2,
+                            color: Colors.white.withOpacity(0.5),
+                          ),
+                        ),
+                        Text(
+                          viewModel.getSunPathDisplay(),
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontFamily: 'monospace',
+                            color: AppColors.gold,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Slider(
+                      value: viewModel.sunPath,
+                      min: 0,
+                      max: 180,
+                      divisions: 180,
+                      activeColor: AppColors.gold,
+                      inactiveColor: AppColors.midNavy,
+                      onChanged: (value) => viewModel.setSunPath(value),
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'East (0°)',
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: Colors.white.withOpacity(0.4),
+                          ),
+                        ),
+                        Text(
+                          'South (90°)',
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: Colors.white.withOpacity(0.4),
+                          ),
+                        ),
+                        Text(
+                          'West (180°)',
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: Colors.white.withOpacity(0.4),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+                // Calculated Values Display
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: AppColors.deepNavy.withOpacity(0.5),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: Colors.white.withOpacity(0.05),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+                    children: [
+                      Column(
+                        children: [
+                          Text(
+                            'Azimuth',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 1.2,
+                              color: Colors.white.withOpacity(0.5),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '${viewModel.calculatedAzimuth.toStringAsFixed(0)}°',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontFamily: 'monospace',
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.cyan,
+                            ),
+                          ),
+                        ],
+                      ),
+                      Container(
+                        width: 1,
+                        height: 40,
+                        color: Colors.white.withOpacity(0.1),
+                      ),
+                      Column(
+                        children: [
+                          Text(
+                            'Altitude',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 1.2,
+                              color: Colors.white.withOpacity(0.5),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '${viewModel.calculatedAltitude.toStringAsFixed(0)}°',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontFamily: 'monospace',
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.gold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                // Control buttons
+                Row(
+                  children: [
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        onPressed: () => viewModel.togglePlaying(),
+                        icon: Icon(
+                          viewModel.isPlaying ? Icons.pause : Icons.play_arrow,
+                          size: 18,
+                        ),
+                        label: Text(viewModel.isPlaying ? 'Pause' : 'Play'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.gold,
+                          foregroundColor: AppColors.deepNavy,
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          viewModel.setSunPath(90.0); // Reset to noon
+                        },
+                        icon: const Icon(Icons.refresh, size: 18),
+                        label: const Text('Reset'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppColors.gold,
+                          side: BorderSide(color: AppColors.gold),
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
                         ),
                       ),
                     ),
@@ -1238,6 +1374,358 @@ Where D(θ, δ) = sin(δ) × sin(φ) + cos(φ) × sin(θ) × cos(δ)'''
           ],
         ),
       ),
+    );
+  }
+}
+
+/// WebView Preview Widget for Samrat Yantra
+class _SamratWebViewPreview extends StatefulWidget {
+  final YantraDetailViewModel viewModel;
+  final VoidCallback onOpenFullscreen;
+
+  const _SamratWebViewPreview({
+    required this.viewModel,
+    required this.onOpenFullscreen,
+  });
+
+  @override
+  State<_SamratWebViewPreview> createState() => _SamratWebViewPreviewState();
+}
+
+class _SamratWebViewPreviewState extends State<_SamratWebViewPreview> {
+  late final WebViewController _controller;
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _initializeWebView();
+  }
+
+  void _initializeWebView() {
+    _controller = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setBackgroundColor(AppColors.deepNavy)
+      ..setNavigationDelegate(
+        NavigationDelegate(
+          onPageFinished: (String url) {
+            setState(() {
+              _isLoading = false;
+            });
+            _injectParameters();
+          },
+        ),
+      )
+      ..loadFlutterAsset('assets/samrat_yantra_standalone.html');
+  }
+
+  void _injectParameters() {
+    final script = '''
+      (function() {
+        window.postMessage({
+          type: 'updateParams',
+          solarTime: ${widget.viewModel.solarTime},
+          declination: ${widget.viewModel.declination},
+          isPlaying: ${widget.viewModel.isPlaying}
+        }, '*');
+      })();
+    ''';
+    Future.delayed(const Duration(milliseconds: 500), () {
+      _controller.runJavaScript(script);
+    });
+  }
+
+  void _updateWebViewParams() {
+    final script = '''
+      window.postMessage({
+        type: 'updateParams',
+        solarTime: ${widget.viewModel.solarTime},
+        declination: ${widget.viewModel.declination},
+        isPlaying: ${widget.viewModel.isPlaying}
+      }, '*');
+    ''';
+    _controller.runJavaScript(script);
+  }
+
+  @override
+  void didUpdateWidget(_SamratWebViewPreview oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.viewModel.solarTime != oldWidget.viewModel.solarTime ||
+        widget.viewModel.declination != oldWidget.viewModel.declination ||
+        widget.viewModel.isPlaying != oldWidget.viewModel.isPlaying) {
+      _updateWebViewParams();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        Container(
+          height: 300,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: Colors.white.withOpacity(0.1),
+            ),
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: Stack(
+              children: [
+                WebViewWidget(controller: _controller),
+                if (_isLoading)
+                  Container(
+                    color: AppColors.deepNavy,
+                    child: const Center(
+                      child: CircularProgressIndicator(
+                        color: AppColors.gold,
+                        strokeWidth: 2,
+                      ),
+                    ),
+                  ),
+                // Controls overlay
+                Positioned(
+                  top: 12,
+                  left: 12,
+                  right: 12,
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withOpacity(0.6),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: Colors.white.withOpacity(0.1),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text(
+                          'Samrat Yantra — Solar Time Simulator',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Drag to orbit, pinch to zoom',
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: Colors.white.withOpacity(0.7),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        // Open button overlay
+        Positioned(
+          bottom: 12,
+          right: 12,
+          child: ElevatedButton.icon(
+            onPressed: widget.onOpenFullscreen,
+            icon: const Icon(Icons.open_in_full, size: 18),
+            label: const Text('Open'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.gold,
+              foregroundColor: AppColors.deepNavy,
+              padding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 10,
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+              ),
+              elevation: 4,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// WebView Preview Widget for Rama Yantra
+class _RamaWebViewPreview extends StatefulWidget {
+  final YantraDetailViewModel viewModel;
+  final VoidCallback onOpenFullscreen;
+
+  const _RamaWebViewPreview({
+    required this.viewModel,
+    required this.onOpenFullscreen,
+  });
+
+  @override
+  State<_RamaWebViewPreview> createState() => _RamaWebViewPreviewState();
+}
+
+class _RamaWebViewPreviewState extends State<_RamaWebViewPreview> {
+  late final WebViewController _controller;
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _initializeWebView();
+  }
+
+  void _initializeWebView() {
+    _controller = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setBackgroundColor(AppColors.deepNavy)
+      ..setNavigationDelegate(
+        NavigationDelegate(
+          onPageFinished: (String url) {
+            setState(() {
+              _isLoading = false;
+            });
+            _injectParameters();
+          },
+        ),
+      )
+      ..loadFlutterAsset('assets/rama_samrat_yantra.html');
+  }
+
+  void _injectParameters() {
+    final sunPath = widget.viewModel.sunPath;
+    final script = '''
+      (function() {
+        if (typeof CONFIG !== 'undefined') {
+          CONFIG.sunPath = $sunPath;
+          if (typeof updateSun === 'function') {
+            updateSun();
+          }
+        }
+      })();
+    ''';
+    Future.delayed(const Duration(milliseconds: 500), () {
+      _controller.runJavaScript(script);
+    });
+  }
+
+  void _updateWebViewParams() {
+    final sunPath = widget.viewModel.sunPath;
+    final script = '''
+      (function() {
+        if (typeof CONFIG !== 'undefined') {
+          CONFIG.sunPath = $sunPath;
+          if (typeof updateSun === 'function') {
+            updateSun();
+          }
+        }
+      })();
+    ''';
+    _controller.runJavaScript(script);
+  }
+
+  @override
+  void didUpdateWidget(_RamaWebViewPreview oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.viewModel.sunPath != oldWidget.viewModel.sunPath) {
+      _updateWebViewParams();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        Container(
+          height: 300,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: Colors.white.withOpacity(0.1),
+            ),
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: Stack(
+              children: [
+                WebViewWidget(controller: _controller),
+                if (_isLoading)
+                  Container(
+                    color: AppColors.deepNavy,
+                    child: const Center(
+                      child: CircularProgressIndicator(
+                        color: AppColors.gold,
+                        strokeWidth: 2,
+                      ),
+                    ),
+                  ),
+                // Controls overlay
+                Positioned(
+                  top: 12,
+                  left: 12,
+                  right: 12,
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withOpacity(0.6),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: Colors.white.withOpacity(0.1),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text(
+                          'Rama Yantra — Dual Pillar Observatory',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Drag to orbit, pinch to zoom',
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: Colors.white.withOpacity(0.7),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        // Open button overlay
+        Positioned(
+          bottom: 12,
+          right: 12,
+          child: ElevatedButton.icon(
+            onPressed: widget.onOpenFullscreen,
+            icon: const Icon(Icons.open_in_full, size: 18),
+            label: const Text('Open'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.gold,
+              foregroundColor: AppColors.deepNavy,
+              padding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 10,
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+              ),
+              elevation: 4,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

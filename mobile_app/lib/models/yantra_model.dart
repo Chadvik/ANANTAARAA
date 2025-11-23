@@ -102,6 +102,25 @@ class YantraModel {
           accuracy: "Day of Equinox",
         ),
       ),
+      YantraModel(
+        id: 'rama',
+        name: "Rama Yantra",
+        subtitle: "Dual Pillar Observatory",
+        desc: "A split-design observatory with two complementary yantras to capture the full 360° movement of the sun.",
+        tags: ["Azimuth", "Altitude"],
+        img: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='400'%3E%3Crect width='600' height='400' fill='%232D3E5F'/%3E%3Ctext x='50%25' y='50%25' font-family='Arial' font-size='24' fill='%23D4A574' text-anchor='middle' dominant-baseline='middle'%3ERama Yantra%3C/text%3E%3C/svg%3E",
+        icon: Icons.account_tree,
+        time: "15 min sim",
+        baseShadow: 1.2,
+        baseAzimuth: 180,
+        details: YantraDetails(
+          theory: "The observatory uses a split-design to allow observers to walk inside the instrument. Yantra A has broad 18° pillars (shadow lingers 72 minutes), while Yantra B has narrow 12° pillars (shadow lingers 48 minutes).",
+          formula: "Shadow Position = f(Azimuth, Altitude)\nYantra A: 18° walls, 72 min shadow\nYantra B: 12° walls, 48 min shadow",
+          dimensions: "Radius: 12m | Wall Height: 12m | Pillar Radius: 1.6m",
+          materials: "Stone, Plaster",
+          accuracy: "1 Minute of Arc",
+        ),
+      ),
     ];
   }
 }
