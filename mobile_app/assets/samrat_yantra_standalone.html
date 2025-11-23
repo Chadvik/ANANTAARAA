@@ -89,6 +89,42 @@
         color: #ffe7b4;
       }
 
+      #local-time-readout {
+        font-family: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+        font-size: 1.1rem;
+        color: #4ade80;
+        margin-top: 0.5rem;
+      }
+
+      .dimensions-display {
+        margin-top: 1rem;
+        padding-top: 1rem;
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        font-size: 0.85rem;
+        color: #bdc5d6;
+      }
+
+      .dimensions-display h3 {
+        font-size: 0.95rem;
+        margin: 0 0 0.5rem;
+        color: #f4f5f7;
+      }
+
+      .dimensions-display .dim-row {
+        display: flex;
+        justify-content: space-between;
+        margin: 0.25rem 0;
+      }
+
+      .dimensions-display .dim-label {
+        color: #bdc5d6;
+      }
+
+      .dimensions-display .dim-value {
+        color: #ffe7b4;
+        font-family: "JetBrains Mono", monospace;
+      }
+
       .btn-row {
         display: flex;
         gap: 0.75rem;
@@ -166,7 +202,9 @@
               value="9"
             />
             <span id="time-readout">09:00</span>
+            <span id="local-time-readout">Local Time: 09:00</span>
           </label>
+          <div class="dimensions-display" id="dimensions-display"></div>
           <div class="btn-row">
             <button id="play-toggle" data-playing="true">Pause Orbit</button>
             <button id="reset-btn">Reset View</button>
@@ -273,16 +311,91 @@
       scene.add(plaza);
 
       // --- CONSTANTS ---
-      const LATITUDE = THREE.MathUtils.degToRad(26.9239); // Jaipur
+      let LATITUDE_DEG = 26.9239; // Jaipur (user configurable)
+      let LONGITUDE_DEG = 75.8247; // Jaipur (user configurable)
+      const LATITUDE = THREE.MathUtils.degToRad(LATITUDE_DEG);
       let DECLINATION = 0; // Equinox (mutable for Flutter updates)
 
       const FEET = 0.3048;
+      let GNOMON_HEIGHT = 74 * FEET; // user configurable
+      let DIAL_RADIUS = null; // will be calculated or set by user
+
+      // --- SAMRAT YANTRA DIMENSION CALCULATOR (from Python) ---
+      function calculateSamratYantraDimensions(latitudeDeg, gnomonHeight, dialRadius) {
+        const φ = THREE.MathUtils.degToRad(latitudeDeg);
+        
+        // 1. GNOMON DIMENSIONS
+        const H = gnomonHeight;
+        const base = H / Math.tan(φ);
+        const hyp = H / Math.sin(φ);
+        
+        const gnomon = {
+          tiltAngleDeg: latitudeDeg,
+          height: Math.round(H * 1000) / 1000,
+          baseLength: Math.round(base * 1000) / 1000,
+          hypotenuseLength: Math.round(hyp * 1000) / 1000
+        };
+        
+        // 2. QUADRANT / DIAL DIMENSIONS
+        const dialTilt = 90 - latitudeDeg;
+        const R = dialRadius || (H / (2 * Math.sin(φ))); // Use provided or calculate
+        
+        const quadrant = {
+          dialTiltDeg: Math.round(dialTilt * 1000) / 1000,
+          dialRadius: Math.round(R * 1000) / 1000,
+          hourLineAngleSpacingDeg: 15
+        };
+        
+        // 3. HOUR LINE COORDINATES
+        const hourLines = {};
+        for (let h = -6; h <= 6; h++) {
+          const hourAngleDeg = 15 * h;
+          const H_rad = THREE.MathUtils.degToRad(hourAngleDeg);
+          const x = R * Math.sin(H_rad);
+          const y = R * Math.cos(H_rad);
+          hourLines[`${h >= 0 ? '+' : ''}${h}h_from_noon`] = {
+            hourAngleDeg: hourAngleDeg,
+            xCoord: Math.round(x * 1000) / 1000,
+            yCoord: Math.round(y * 1000) / 1000
+          };
+        }
+        
+        // 4. DIAL CURVATURE
+        const curvature = {
+          curveRadius: Math.round(R * 1000) / 1000,
+          curveEquation: "x^2 + y^2 = R^2"
+        };
+        
+        return {
+          INPUTS: {
+            latitudeDeg: latitudeDeg,
+            gnomonHeight: gnomonHeight,
+            dialRadius: R
+          },
+          GNOMON_DIMENSIONS: gnomon,
+          QUADRANT_DIMENSIONS: quadrant,
+          HOUR_LINE_COORDINATES: hourLines,
+          CURVATURE: curvature
+        };
+      }
+
+      // Calculate initial dimensions
+      const yantraDimensions = calculateSamratYantraDimensions(
+        LATITUDE_DEG,
+        GNOMON_HEIGHT,
+        DIAL_RADIUS
+      );
+      
+      DIAL_RADIUS = yantraDimensions.INPUTS.dialRadius;
+
       const DIMENSIONS = {
         latitude: LATITUDE,
-        gnomonHeight: 74 * FEET,
+        latitudeDeg: LATITUDE_DEG,
+        gnomonHeight: GNOMON_HEIGHT,
         gnomonWidth: 10 * FEET,
         quadrantWidth: 10 * FEET,
         plinthRise: 2 * FEET,
+        quadrantRadius: DIAL_RADIUS,
       };
 
       // 1. Calculate Hypotenuse Length (The Axis)
@@ -294,22 +407,16 @@
         DIMENSIONS.styleLength ** 2 - DIMENSIONS.gnomonHeight ** 2
       );
 
-      // 3. CRITICAL UPDATE: Calculate Radius so the arc touches the Plinth
-      // For the bottom of the tilted arc to touch the ground, 
-      // R must equal (Height of Center) / sin(Latitude)
-      // Height of Center is (GnomonHeight / 2) + PlinthRise relative to ground? 
-      // Actually, relative to the "Noon" line.
-      // The math: Radius = GnomonHeight / (2 * sin(Lat)) fits the triangle exactly.
-      DIMENSIONS.quadrantRadius = DIMENSIONS.gnomonHeight / (2 * Math.sin(DIMENSIONS.latitude));
-
       // --- SCENE OBJECTS ---
       const yantra = createSamratYantra();
       scene.add(yantra);
 
       // --- SIMULATION STATE ---
-      const state = { time: 9 }; // hour in IST
+      const state = { time: 9 }; // hour in solar time
       const slider = document.querySelector("#time-slider");
       const readout = document.querySelector("#time-readout");
+      const localTimeReadout = document.querySelector("#local-time-readout");
+      const dimensionsDisplay = document.querySelector("#dimensions-display");
       const playBtn = document.querySelector("#play-toggle");
       const resetBtn = document.querySelector("#reset-btn");
 
@@ -345,6 +452,49 @@
               autoplay.pause();
               setPlaying(false);
             }
+          }
+          // Handle dimension updates
+          if (event.data.latitude !== undefined) {
+            LATITUDE_DEG = event.data.latitude;
+            const newDims = calculateSamratYantraDimensions(
+              LATITUDE_DEG,
+              GNOMON_HEIGHT,
+              DIAL_RADIUS
+            );
+            Object.assign(yantraDimensions, newDims);
+            DIAL_RADIUS = newDims.INPUTS.dialRadius;
+            DIMENSIONS.latitude = THREE.MathUtils.degToRad(LATITUDE_DEG);
+            DIMENSIONS.latitudeDeg = LATITUDE_DEG;
+            DIMENSIONS.quadrantRadius = DIAL_RADIUS;
+            updateDimensionsDisplay();
+          }
+          if (event.data.gnomonHeight !== undefined) {
+            GNOMON_HEIGHT = event.data.gnomonHeight;
+            const newDims = calculateSamratYantraDimensions(
+              LATITUDE_DEG,
+              GNOMON_HEIGHT,
+              DIAL_RADIUS
+            );
+            Object.assign(yantraDimensions, newDims);
+            DIAL_RADIUS = newDims.INPUTS.dialRadius;
+            DIMENSIONS.gnomonHeight = GNOMON_HEIGHT;
+            DIMENSIONS.quadrantRadius = DIAL_RADIUS;
+            updateDimensionsDisplay();
+          }
+          if (event.data.dialRadius !== undefined) {
+            DIAL_RADIUS = event.data.dialRadius;
+            const newDims = calculateSamratYantraDimensions(
+              LATITUDE_DEG,
+              GNOMON_HEIGHT,
+              DIAL_RADIUS
+            );
+            Object.assign(yantraDimensions, newDims);
+            DIMENSIONS.quadrantRadius = DIAL_RADIUS;
+            updateDimensionsDisplay();
+          }
+          if (event.data.longitude !== undefined) {
+            LONGITUDE_DEG = event.data.longitude;
+            updateLocalTime();
           }
         }
       });
@@ -403,7 +553,116 @@
         readout.textContent = `${String(hrs).padStart(2, "0")}:${String(
           mins
         ).padStart(2, "0")}`;
+        
+        // Calculate and display local time
+        updateLocalTime();
       }
+
+      // Calculate local time from shadow position on the dial
+      function calculateLocalTimeFromShadow(solarTime) {
+        // The Samrat Yantra is an equatorial sundial
+        // The hour angle is directly related to the shadow position
+        // Solar time is already the local apparent solar time
+        
+        // To convert to Local Standard Time, we need to account for:
+        // 1. Equation of Time (EoT) correction
+        // 2. Longitude correction (difference from standard meridian)
+        
+        // Calculate day of year (1-365)
+        const now = new Date();
+        const startOfYear = new Date(now.getFullYear(), 0, 1);
+        const dayOfYear = Math.floor((now - startOfYear) / (1000 * 60 * 60 * 24)) + 1;
+        
+        // Calculate Equation of Time (EoT) in minutes
+        const B = (360 / 365) * (dayOfYear - 81);
+        const B_rad = THREE.MathUtils.degToRad(B);
+        const eot = 9.87 * Math.sin(2 * B_rad) -
+                   7.53 * Math.cos(B_rad) -
+                   1.5 * Math.sin(B_rad);
+        
+        // Longitude correction (IST uses 82.5°E as standard meridian)
+        // For India Standard Time (IST): standard meridian = 82.5°E
+        // Each degree of longitude = 4 minutes of time difference
+        const standardMeridian = 82.5; // IST standard meridian
+        const longitudeCorrection = (LONGITUDE_DEG - standardMeridian) * 4; // minutes
+        
+        // Local Standard Time = Solar Time - EoT correction + Longitude correction
+        // Note: EoT is subtracted because it represents the difference between
+        // apparent solar time and mean solar time
+        const timeCorrection = (-eot + longitudeCorrection) / 60; // convert to hours
+        const localStandardTime = solarTime + timeCorrection;
+        
+        // Normalize to 0-24 range
+        let normalizedTime = localStandardTime;
+        while (normalizedTime < 0) normalizedTime += 24;
+        while (normalizedTime >= 24) normalizedTime -= 24;
+        
+        return normalizedTime;
+      }
+
+      function updateLocalTime() {
+        if (!localTimeReadout) return;
+        const localTime = calculateLocalTimeFromShadow(state.time);
+        const hrs = Math.floor(localTime);
+        const mins = Math.round((localTime - hrs) * 60);
+        localTimeReadout.textContent = `Local Time: ${String(hrs).padStart(2, "0")}:${String(
+          mins
+        ).padStart(2, "0")}`;
+      }
+
+      function updateDimensionsDisplay() {
+        if (!dimensionsDisplay) return;
+        
+        const dims = yantraDimensions;
+        dimensionsDisplay.innerHTML = `
+          <h3>Yantra Dimensions</h3>
+          <div class="dim-row">
+            <span class="dim-label">Latitude:</span>
+            <span class="dim-value">${dims.INPUTS.latitudeDeg.toFixed(4)}°</span>
+          </div>
+          <div class="dim-row">
+            <span class="dim-label">Gnomon Height:</span>
+            <span class="dim-value">${dims.GNOMON_DIMENSIONS.height.toFixed(3)} m</span>
+          </div>
+          <div class="dim-row">
+            <span class="dim-label">Base Length:</span>
+            <span class="dim-value">${dims.GNOMON_DIMENSIONS.baseLength.toFixed(3)} m</span>
+          </div>
+          <div class="dim-row">
+            <span class="dim-label">Hypotenuse:</span>
+            <span class="dim-value">${dims.GNOMON_DIMENSIONS.hypotenuseLength.toFixed(3)} m</span>
+          </div>
+          <div class="dim-row">
+            <span class="dim-label">Dial Radius:</span>
+            <span class="dim-value">${dims.QUADRANT_DIMENSIONS.dialRadius.toFixed(3)} m</span>
+          </div>
+          <div class="dim-row">
+            <span class="dim-label">Dial Tilt:</span>
+            <span class="dim-value">${dims.QUADRANT_DIMENSIONS.dialTiltDeg.toFixed(2)}°</span>
+          </div>
+        `;
+      }
+
+      // Calculate solar time from shadow position on the dial
+      // For equatorial sundial: hour angle = angle of shadow from noon line
+      function calculateSolarTimeFromShadow(shadowAngleDeg) {
+        // Shadow angle is measured from the noon line (0° at noon)
+        // Positive angles are east (morning), negative are west (afternoon)
+        // Hour angle = shadow angle (in equatorial plane)
+        const hourAngleDeg = shadowAngleDeg;
+        const solarTime = 12 + (hourAngleDeg / 15); // 15 degrees per hour
+        return solarTime;
+      }
+
+      // Expose calculation functions globally for external access
+      window.SamratYantraCalculator = {
+        calculateDimensions: calculateSamratYantraDimensions,
+        calculateLocalTime: calculateLocalTimeFromShadow,
+        calculateSolarTimeFromShadow: calculateSolarTimeFromShadow,
+        getDimensions: () => yantraDimensions,
+        getCurrentLocalTime: () => calculateLocalTimeFromShadow(state.time),
+        getCurrentSolarTime: () => state.time
+      };
 
       function updateSunPosition(time) {
         const hourAngle = -THREE.MathUtils.degToRad((time - 12) * 15);
@@ -435,6 +694,7 @@
       }
 
       applySolarTime(state.time, false);
+      updateDimensionsDisplay();
 
       function animate() {
         requestAnimationFrame(animate);

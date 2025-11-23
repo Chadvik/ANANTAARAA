@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../models/yantra_model.dart';
+import '../utils/samrat_calculator.dart';
 
 class YantraDetailViewModel extends ChangeNotifier {
   final YantraModel yantra;
@@ -17,6 +18,10 @@ class YantraDetailViewModel extends ChangeNotifier {
   int _dayOfYear = 1;
   double _timeOfDay = 12.0;
   
+  // Samrat-specific controls (default to Jaipur)
+  double _samratLatitude = 26.9239;
+  double _samratLongitude = 75.8247;
+  
   // Rama-specific controls
   double _sunPath = 90.0; // 0-180 degrees (0=East, 90=South, 180=West)
 
@@ -27,6 +32,12 @@ class YantraDetailViewModel extends ChangeNotifier {
     final now = DateTime.now();
     final startOfYear = DateTime(now.year, 1, 1);
     _dayOfYear = now.difference(startOfYear).inDays + 1;
+    
+    // Initialize Samrat latitude/longitude based on yantra
+    if (yantra.id == 'samrat') {
+      _samratLatitude = 26.9239; // Jaipur
+      _samratLongitude = 75.8247; // Jaipur
+    }
   }
 
   String get activeTab => _activeTab;
@@ -73,7 +84,8 @@ class YantraDetailViewModel extends ChangeNotifier {
 
   void _updateCalculations() {
     // Calculate shadow length and azimuth based on solar time and declination
-    final latitude = 26.9239 * math.pi / 180; // Jaipur
+    // Use Samrat latitude if this is Samrat, otherwise use default
+    final latitude = (isSamrat ? _samratLatitude : 26.9239) * math.pi / 180;
     final hourAngle = -((_solarTime - 12) * 15) * math.pi / 180;
     
     final sinAlt = math.sin(latitude) * math.sin(_declination) +
@@ -110,6 +122,28 @@ class YantraDetailViewModel extends ChangeNotifier {
   double get timeOfDay => _timeOfDay;
   bool get isShanku => yantra.id == 'shanku';
   
+  // Samrat-specific getters
+  double get samratLatitude => _samratLatitude;
+  double get samratLongitude => _samratLongitude;
+  bool get isSamrat => yantra.id == 'samrat';
+  
+  // Calculate local time for Samrat Yantra
+  double get localTime {
+    if (!isSamrat) return _solarTime;
+    return SamratYantraCalculator.calculateLocalTime(
+      solarTime: _solarTime,
+      longitudeDeg: _samratLongitude,
+      dayOfYear: _dayOfYear,
+    );
+  }
+  
+  String getLocalTimeDisplay() {
+    final local = localTime;
+    final hrs = local.floor();
+    final mins = ((local - hrs) * 60).round();
+    return '${hrs.toString().padLeft(2, '0')}:${mins.toString().padLeft(2, '0')}';
+  }
+  
   // Rama-specific getters
   double get sunPath => _sunPath;
   bool get isRama => yantra.id == 'rama';
@@ -121,6 +155,18 @@ class YantraDetailViewModel extends ChangeNotifier {
 
   void setLongitude(double value) {
     _longitude = value.clamp(-180.0, 180.0);
+    notifyListeners();
+  }
+  
+  // Samrat-specific setters
+  void setSamratLatitude(double value) {
+    _samratLatitude = value.clamp(-90.0, 90.0);
+    _updateCalculations();
+    notifyListeners();
+  }
+  
+  void setSamratLongitude(double value) {
+    _samratLongitude = value.clamp(-180.0, 180.0);
     notifyListeners();
   }
 
