@@ -42,6 +42,30 @@
 				-o-user-select: none;
 				user-select: none;
 			}
+			#motionPermissionButton {
+				position:absolute;
+				left:50%;
+				bottom:20px;
+				transform:translateX(-50%);
+				padding:0.75rem 1.75rem;
+				border:none;
+				border-radius:999px;
+				background:rgba(0,0,0,0.75);
+				color:#fff;
+				font-size:0.95rem;
+				line-height:1;
+				letter-spacing:0.01em;
+				cursor:pointer;
+				z-index:20;
+				box-shadow:0 6px 18px rgba(0,0,0,0.35);
+				transition:background 0.2s ease, transform 0.2s ease;
+			}
+			#motionPermissionButton:active {
+				transform:translateX(-50%) scale(0.97);
+			}
+			#motionPermissionButton.hidden {
+				display:none;
+			}
 		</style>
 				<!--[if !IE]><!-->
 		<script type="text/javascript" src="indexdata/lib/jquery-2.1.1.min.js"></script>
@@ -106,7 +130,258 @@
 				// scroll to top
 				window.scrollTo(0,0);
 			}
+
+			var motionControl = (function () {
+				var state = {
+					button: null,
+					player: null,
+					requiresPermission: false,
+					tracking: false,
+					listener: null,
+					referenceHeading: null,
+					referencePitch: null,
+					lastUpdate: 0
+				};
+
+				function init() {
+					state.button = document.getElementById('motionPermissionButton');
+					state.requiresPermission = needsPermission();
+					if (state.button) {
+						state.button.addEventListener('click', requestPermission);
+					}
+					if (!hasMotionSupport()) {
+						hideButton();
+					} else if (!state.requiresPermission) {
+						hideButton();
+					}
+				}
+
+				function hasMotionSupport() {
+					return typeof window.DeviceOrientationEvent !== 'undefined';
+				}
+
+				function needsPermission() {
+					return typeof window.DeviceOrientationEvent !== 'undefined'
+						&& typeof window.DeviceOrientationEvent.requestPermission === 'function';
+				}
+
+				function requestPermission() {
+					if (!state.button) { return; }
+					if (!state.requiresPermission) {
+						enableTracking();
+						return;
+					}
+					window.DeviceOrientationEvent.requestPermission()
+						.then(function (result) {
+							if (result === 'granted') {
+								state.requiresPermission = false;
+								enableTracking();
+							} else {
+								console.warn('[PANORAMA] Motion permission denied by user');
+								showButton();
+							}
+						})
+						.catch(function (error) {
+							console.error('[PANORAMA] Motion permission request failed:', error);
+							showButton();
+						});
+				}
+
+				function enableTracking() {
+					if (!state.player || !hasMotionSupport()) {
+						showButton();
+						return;
+					}
+					if (state.tracking) {
+						return;
+					}
+					hideButton();
+					state.referenceHeading = null;
+					state.referencePitch = null;
+					state.lastUpdate = 0;
+					state.listener = function (event) { handleOrientation(event); };
+					window.addEventListener('deviceorientation', state.listener, true);
+					state.tracking = true;
+					dispatchGyroAvailability(true);
+					dispatchGyroState(true);
+					console.log('[PANORAMA] Motion control active');
+				}
+
+				function disableTracking() {
+					if (!state.tracking) {
+						return;
+					}
+					window.removeEventListener('deviceorientation', state.listener, true);
+					state.listener = null;
+					state.tracking = false;
+					state.referenceHeading = null;
+					state.referencePitch = null;
+					dispatchGyroState(false);
+					dispatchGyroAvailability(false);
+				}
+
+				function handleOrientation(event) {
+					if (!state.player || !state.tracking) {
+						return;
+					}
+					var now = Date.now();
+					if (now - state.lastUpdate < 30) {
+						return;
+					}
+					state.lastUpdate = now;
+
+					var alpha = typeof event.alpha === 'number' ? event.alpha : null;
+					var beta = typeof event.beta === 'number' ? event.beta : null;
+
+					if (alpha !== null) {
+						if (state.referenceHeading === null) {
+							state.referenceHeading = alpha;
+						}
+						var delta = normalizeAngle(state.referenceHeading - alpha);
+						state.player.set('view.hlookat', delta);
+					}
+
+					if (beta !== null) {
+						if (state.referencePitch === null) {
+							state.referencePitch = beta;
+						}
+						var pitch = clamp(beta - state.referencePitch, -60, 60);
+						state.player.set('view.vlookat', pitch);
+					}
+				}
+
+				function normalizeAngle(angle) {
+					var result = ((angle % 360) + 360) % 360;
+					if (result > 180) {
+						result -= 360;
+					}
+					return result;
+				}
+
+				function clamp(value, min, max) {
+					return Math.max(min, Math.min(max, value));
+				}
+
+				function showButton() {
+					if (state.button) {
+						state.button.classList.remove('hidden');
+					}
+				}
+
+				function hideButton() {
+					if (state.button) {
+						state.button.classList.add('hidden');
+					}
+				}
+
+				function dispatchGyroAvailability(isAvailable) {
+					if (!state.player) { return; }
+					state.player.call('set(tour_gyroscopedevices,' + (isAvailable ? 'true' : 'false') + ');');
+					state.player.call('events.dispatch(' + (isAvailable ? 'ongyroscopeavailable' : 'ongyroscopeunavailable') + ');');
+				}
+
+				function dispatchGyroState(isOn) {
+					if (!state.player) { return; }
+					state.player.call('events.dispatch(' + (isOn ? 'ongyroscopeon' : 'ongyroscopeoff') + ');');
+				}
+
+				function setPlayer(player) {
+					state.player = player;
+					if (!player) {
+						disableTracking();
+						hideButton();
+						return;
+					}
+					if (state.requiresPermission) {
+						showButton();
+					} else {
+						enableTracking();
+					}
+				}
+
+				function reset() {
+					var playerRef = state.player;
+					disableTracking();
+					if (playerRef) {
+						playerRef.call('set(tour_gyroscopedevices,false);');
+						playerRef.call('events.dispatch(ongyroscopeoff);');
+						playerRef.call('events.dispatch(ongyroscopeunavailable);');
+					}
+					state.player = null;
+					hideButton();
+				}
+
+				function krpanoToggle(enable) {
+					if (enable) {
+						if (state.requiresPermission) {
+							showButton();
+						} else {
+							enableTracking();
+						}
+					} else {
+						disableTracking();
+						if (state.requiresPermission) {
+							showButton();
+						}
+					}
+				}
+
+				return {
+					init: init,
+					setPlayer: setPlayer,
+					reset: reset,
+					krpanoToggle: krpanoToggle
+				};
+			})();
+
+			var doubleTapHandler = (function () {
+				var currentPlayer = null;
+				var bound = false;
+				var lastTouchTime = 0;
+
+				function init(player) {
+					currentPlayer = player;
+					if (bound) {
+						return;
+					}
+					var container = document.getElementById('panoDIV');
+					if (!container) {
+						return;
+					}
+					container.addEventListener('dblclick', function (event) {
+						event.preventDefault();
+						toggleFullscreen();
+					});
+					container.addEventListener('touchend', function (event) {
+						var now = Date.now();
+						if (now - lastTouchTime < 350) {
+							event.preventDefault();
+							toggleFullscreen();
+						}
+						lastTouchTime = now;
+					});
+					bound = true;
+				}
+
+				function toggleFullscreen() {
+					if (currentPlayer) {
+						currentPlayer.call('switchFullscreen();');
+					}
+				}
+
+				return {
+					init: init
+				};
+			})();
+
+			function onKrpanoReady(player) {
+				console.log('[PANORAMA] Player ready');
+				doubleTapHandler.init(player);
+				motionControl.setPlayer(player);
+			}
+
 			jQuery( document ).ready(function() {
+				motionControl.init();
 				if (/(iphone|ipod|ipad|android|iemobile|webos|fennec|blackberry|kindle|series60|playbook|opera\smini|opera\smobi|opera\stablet|symbianos|palmsource|palmos|blazer|windows\sce|windows\sphone|wp7|bolt|doris|dorothy|gobrowser|iris|maemo|minimo|netfront|semc-browser|skyfire|teashark|teleca|uzardweb|avantgo|docomo|kddi|ddipocket|polaris|eudoraweb|opwv|plink|plucker|pie|xiino|benq|playbook|bb|cricket|dell|bb10|nintendo|up.browser|playstation|tear|mib|obigo|midp|mobile|tablet)/.test(navigator.userAgent.toLowerCase())) {
 					if(/iphone/.test(navigator.userAgent.toLowerCase()) && window.self === window.top){
 						jQuery('body').css('height', '100.18%'); 
@@ -140,29 +415,26 @@
 				console.log('[PANORAMA] loadPlayer called, isWebVr:', isWebVr);
 				
 				
+				var options = {
+					id:"krpanoSWFObject",
+					target:"panoDIV",
+					passQueryParameters:true,
+					bgcolor:"#000000",
+					focus: false,
+					onready: onKrpanoReady
+				};
+
 				if (isWebVr) {
-					embedpano({
-						id:"krpanoSWFObject"
-						,xml:"indexdata/index_vr.xml"
-						,target:"panoDIV"
-						,passQueryParameters:true
-						,bgcolor:"#000000"
-						,html5:"only+webgl"
-						,focus: false
-						,vars:{skipintro:true,norotation:true}
-					});
+					options.xml = "indexdata/index_vr.xml";
+					options.html5 = "only+webgl";
+					options.vars = {skipintro:true,norotation:true};
 				} else {
-					embedpano({
-						id:"krpanoSWFObject"
-						,swf:"indexdata/index.swf"
-						,target:"panoDIV"
-						,passQueryParameters:true
-						,bgcolor:"#000000"
-						,focus: false
-						,html5:"prefer"
-						,wmode: getWmodeValue()
-					});
+					options.swf = "indexdata/index.swf";
+					options.html5 = "prefer";
+					options.wmode = getWmodeValue();
 				}
+
+				embedpano(options);
 				//apply focus on the visit if not embedded into an iframe
 				if(top.location === self.location){
 					if (typeof kpanotour !== 'undefined' && kpanotour.Focus) {
@@ -171,6 +443,7 @@
 				}
 			}
 			function unloadPlayer(){
+				motionControl.reset();
 				if(jQuery('#krpanoSWFObject')){
 					removepano('krpanoSWFObject');
 				}
@@ -192,6 +465,9 @@
 
 			<div id="tourDIV">
 				<div id="panoDIV">
+					<button id="motionPermissionButton" class="hidden" type="button">
+						Enable motion control
+					</button>
 					<noscript>
 
 						<object classid="clsid:d27cdb6e-ae6d-11cf-96b8-444553540000" width="100%" height="100%" id="indexdata/index">

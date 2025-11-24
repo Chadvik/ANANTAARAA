@@ -68,17 +68,6 @@
 
 
 <!-- ********** -->
-<!-- Double Click -->
-<!-- id : doubleclick -->
-<!-- ********** -->
-
-  <plugin name="doubleclick" url.flash="%FIRSTXML%/graphics/doubleclick/fieldofview_dc.swf" url.html5="%FIRSTXML%/graphics/doubleclick/dctouch.min.js" keep="true" ondblclick="doubleclick_ondoubleclick();"/>
-  <action name="doubleclick_ondoubleclick">switchFullscreen();
-
-
-  </action>
-
-<!-- ********** -->
 <!-- Context menu -->
 <!-- id : contextmenu -->
 <!-- ********** -->
@@ -129,99 +118,6 @@
       set(contextmenu.item[fullscreenentry].visible, false);
     );
   </action>
-
-<!-- ********* -->
-<!-- Gyroscope -->
-<!-- ********* -->
-
-
-
-<plugin name="gyroscope"
-        url="%FIRSTXML%/graphics/gyro2.js"
-        keep="true"
-        devices="no-desktop.and.html5"
-
-        camroll="false"
-
-        onunavailable="checkGyroUnavailable();"
-        sensor_mode="1"
-        friction="auto"
-        autocalibration="true"
-        touch_mode="full"
-        onavailable="delayedcall(1, checkGyroAvailability(););"
-        enabled="false"
-        activated="false"
-        />
-
-
-<action name="planarGyroscopeTest">
-  if(plugin[gyroscope],
-  );
-</action>
-
-<action name="changeGyroscopeState">
-  if(plugin[gyroscope],
-    if (plugin[gyroscope].isavailable,
-        if(%1,
-          set(plugin[gyroscope].activated,true);
-        ,
-          set(plugin[gyroscope].activated,false);
-        );
-        if (%1 != plugin[gyroscope].enabled,
-          if(plugin[gyroscope].activated,
-            switch(plugin[gyroscope].enabled);
-          ,
-            set(plugin[gyroscope].enabled, false);
-          );
-          if (plugin[gyroscope].enabled, events.dispatch(ongyroscopeon);, events.dispatch(ongyroscopeoff););
-        );
-    );
-  );
-</action>
-
-<action name="checkGyroAvailability">
-  if(plugin[gyroscope],
-    if (plugin[gyroscope].isavailable,
-
-      
-      set(sceneisfull360, false);
-      if (scene[get(xml.scene)].full360,
-        sub(viewhfov, panoview.hmax, panoview.hmin);
-        if (viewhfov == 360,
-          sub(viewvfov, panoview.vmax, panoview.vmin);
-          if (viewvfov == 180,
-            set(sceneisfull360, true);
-          );
-        );
-      );
-      set(delaythegyrocheck, false);
-      if (sceneisfull360 AND tour_firstlittleplanet, set(delaythegyrocheck, true));
-
-      ifnot(delaythegyrocheck,
-        
-        switch(plugin[gyroscope].enabled);
-        set(plugin[gyroscope].activated,true);
-        
-        set(tour_gyroscopedevices, true);
-        events.dispatch(ongyroscopeavailable);
-      ,
-        delayedcall(1, checkGyroAvailability(););
-      );
-    ,
-      set(tour_gyroscopedevices, false);
-    );
-    if (plugin[gyroscope].enabled, events.dispatch(ongyroscopeon);, events.dispatch(ongyroscopeoff););
-  ,
-    checkGyroUnavailable();
-  );
-</action>
-
-<action name="checkGyroUnavailable">
-  set(plugin[gyroscope].activated, false);
-  set(plugin[gyroscope].enabled, false);
-  set(tour_gyroscopedevices, false);
-  events.dispatch(ongyroscopeunavailable);
-</action>
 
 <!-- ********** -->
 <!-- Logo -->
@@ -1436,10 +1332,10 @@ getmessage(urltoopen,logowebsiteurl);openurl(get(urltoopen),_parent);
 
 
   <action name="enableGyroscope">
-    changeGyroscopeState(true);
+    js(if(window.motionControl){window.motionControl.krpanoToggle(true);});
   </action>
   <action name="disableGyroscope">
-    changeGyroscopeState(false);
+    js(if(window.motionControl){window.motionControl.krpanoToggle(false);});
   </action>
 
 
