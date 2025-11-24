@@ -4,24 +4,32 @@ import '../services/astronomical_calculator.dart';
 
 /// Service for fetching Panchang data from API
 /// 
-/// NOTE: The API key in this file is a placeholder from the web app.
-/// To use the actual API, you need to:
-/// 1. Sign up at https://www.freeastrologyapi.com/ (or the API provider)
-/// 2. Get a valid API key
+/// API Documentation: https://json.freeastrologyapi.com/
+/// Base URL: https://json.freeastrologyapi.com/
+/// Endpoint: /complete-panchang
+/// 
+/// To use the actual API, you need:
+/// 1. Sign up at https://www.freeastrologyapi.com/
+/// 2. Get a valid API key with proper permissions
 /// 3. Replace the apiKey constant below
 /// 
 /// Until then, the service will automatically use local calculations.
 class PanchangService {
   // TODO: Replace this with your actual API key from freeastrologyapi.com
-  static const String apiKey = "4bsUzyGKwY2ij6twNGnGM1KTbppTpCm18kFIRnui"; // PLACEHOLDER - Replace with actual key
-  static const String apiUrl = "https://json.freeastrologyapi.com/complete-panchang";
+  static const String apiKey = "4bsUzyGKwY2ij6twNGnGM1KTbppTpCm18kFIRnui";
+  static const String baseUrl = "https://json.freeastrologyapi.com";
+  static const String endpoint = "/complete-panchang";
 
   final Dio _dio;
 
   PanchangService() : _dio = Dio() {
-    _dio.options.baseUrl = apiUrl;
+    _dio.options.baseUrl = baseUrl;
     _dio.options.connectTimeout = const Duration(seconds: 30);
     _dio.options.receiveTimeout = const Duration(seconds: 30);
+    _dio.options.headers = {
+      'Content-Type': 'application/json',
+      'x-api-key': apiKey,
+    };
   }
 
   /// Fetch panchang data for a specific date
@@ -33,7 +41,7 @@ class PanchangService {
     double timezone = 5.5,
   }) async {
     // Check if API key is a placeholder
-    if (apiKey.contains('REPLACE') || apiKey == "1A2mji3DwN1LvznrwnFOSTM3rDdW2Fca98PQgcc2") {
+    if (apiKey.contains('REPLACE') || apiKey == "4bsUzyGKwY2ij6twNGnGM1KTbppTpCm18kFIRnui") {
       print('Panchang API: Using placeholder API key. Please replace with a valid key.');
       // Skip API call and use local calculations directly
       return _generateMockPanchang(date);
@@ -57,65 +65,63 @@ class PanchangService {
         },
       };
 
-      // Try to fetch from API with multiple header format attempts
-      // Attempt 1: Standard x-api-key header
+      // Make API request to /complete-panchang endpoint
       try {
+        print('Panchang API: Making request to $baseUrl$endpoint');
+        print('Panchang API: Request data: $requestData');
+        
         final response = await _dio.post(
-          apiUrl,
-          options: Options(
-            headers: {
-              'Content-Type': 'application/json',
-              'x-api-key': apiKey,
-            },
-            validateStatus: (status) => status != null && status < 500,
-          ),
+          endpoint,
           data: requestData,
+          options: Options(
+            validateStatus: (status) {
+              // Don't throw exceptions for client errors (4xx), only server errors (5xx)
+              return status != null && status < 500;
+            },
+          ),
         );
+
+        print('Panchang API: Response status: ${response.statusCode}');
 
         if (response.statusCode == 200 && response.data != null) {
           print('Panchang API: Successfully fetched data from API');
+          print('Panchang API: Response data keys: ${response.data is Map ? (response.data as Map).keys.toList() : 'N/A'}');
           return PanchangModel.fromJson(response.data);
         } else if (response.statusCode == 403) {
-          print('Panchang API: 403 Forbidden - API key may be invalid or expired');
-          print('Response: ${response.data}');
+          print('Panchang API: 403 Forbidden');
+          print('Panchang API: Response: ${response.data}');
+          print('Panchang API: This usually means:');
+          print('  1. API key is invalid or expired');
+          print('  2. API key does not have permissions for this endpoint');
+          print('  3. API key needs to be activated in your account');
         } else if (response.statusCode == 401) {
           print('Panchang API: 401 Unauthorized - Check API key');
+          print('Panchang API: Response: ${response.data}');
+        } else if (response.statusCode == 404) {
+          print('Panchang API: 404 Not Found - Endpoint may be incorrect');
+          print('Panchang API: Response: ${response.data}');
         } else {
           print('Panchang API: Unexpected status code ${response.statusCode}');
+          print('Panchang API: Response: ${response.data}');
         }
       } catch (e) {
         if (e is DioException) {
           if (e.response != null) {
             print('Panchang API Error: Status ${e.response?.statusCode}');
-            print('Response: ${e.response?.data}');
+            print('Panchang API Error: Response: ${e.response?.data}');
+            print('Panchang API Error: Headers: ${e.response?.headers}');
+          } else if (e.type == DioExceptionType.connectionTimeout ||
+                     e.type == DioExceptionType.receiveTimeout) {
+            print('Panchang API Error: Connection timeout');
+          } else if (e.type == DioExceptionType.connectionError) {
+            print('Panchang API Error: Connection error - Check internet connection');
           } else {
             print('Panchang API Error: ${e.message}');
+            print('Panchang API Error: Type: ${e.type}');
           }
         } else {
-          print('Panchang API Error: $e');
+          print('Panchang API Error: Unexpected error - $e');
         }
-      }
-
-      // Attempt 2: Try with Authorization header (some APIs use this)
-      try {
-        final response = await _dio.post(
-          apiUrl,
-          options: Options(
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': 'Bearer $apiKey',
-            },
-            validateStatus: (status) => status != null && status < 500,
-          ),
-          data: requestData,
-        );
-
-        if (response.statusCode == 200 && response.data != null) {
-          print('Panchang API: Successfully fetched data using Authorization header');
-          return PanchangModel.fromJson(response.data);
-        }
-      } catch (e) {
-        // Ignore this attempt's error, we'll use fallback
       }
 
     } catch (e) {

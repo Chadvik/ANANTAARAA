@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Samrat Yantra Simulator</title>
     <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
     <script type="importmap">
       {
         "imports": {
@@ -163,6 +164,104 @@
         text-shadow: 0 0 10px rgba(0, 0, 0, 0.7);
       }
 
+      /* AI Panel */
+      #ai-panel {
+        position: absolute;
+        bottom: 1.75rem;
+        right: 1.75rem;
+        width: 360px;
+        background: rgba(5, 6, 8, 0.9);
+        border-radius: 18px;
+        display: flex;
+        flex-direction: column;
+        z-index: 90;
+        box-shadow: 0 25px 60px rgba(0, 0, 0, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        backdrop-filter: blur(12px);
+        transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        transform: translateY(calc(100% - 60px));
+        overflow: hidden;
+      }
+
+      #ai-header {
+        padding: 18px 20px;
+        background: rgba(5, 6, 8, 0.95);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        cursor: pointer;
+      }
+
+      #ai-title {
+        font-weight: 700;
+        color: #ffba4a;
+        font-size: 1em;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      #chat-container {
+        height: 350px;
+        overflow-y: auto;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+        background: rgba(3, 4, 10, 0.6);
+      }
+
+      .message {
+        padding: 12px 16px;
+        border-radius: 12px;
+        font-size: 0.9em;
+        line-height: 1.5;
+        max-width: 85%;
+      }
+
+      .message.user {
+        align-self: flex-end;
+        background: #ffba4a;
+        color: #050608;
+        border-bottom-right-radius: 2px;
+        font-weight: 500;
+      }
+
+      .message.ai {
+        align-self: flex-start;
+        background: rgba(255, 255, 255, 0.06);
+        color: #f4f5f7;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-bottom-left-radius: 2px;
+      }
+
+      .ai-actions {
+        padding: 15px;
+        background: rgba(5, 6, 8, 0.95);
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+      }
+
+      .btn-ai {
+        width: 100%;
+        background: transparent;
+        border: 1px solid #ffba4a;
+        color: #ffba4a;
+        padding: 10px;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: 600;
+        transition: all 0.2s;
+        text-transform: uppercase;
+        font-size: 0.8em;
+        letter-spacing: 1px;
+      }
+
+      .btn-ai:hover {
+        background: #ffba4a;
+        color: #050608;
+      }
+
       @media (max-width: 640px) {
         .hud {
           right: 1rem;
@@ -175,6 +274,13 @@
         footer {
           font-size: 0.75rem;
           padding: 0 1.25rem;
+        }
+
+        #ai-panel {
+          right: 1rem;
+          left: 1rem;
+          width: auto;
+          bottom: 1rem;
         }
       }
     </style>
@@ -218,6 +324,22 @@
         </p>
       </footer>
     </main>
+
+    <!-- AI Assistant Panel -->
+    <div id="ai-panel">
+      <div id="ai-header" onclick="toggleAI()">
+        <div id="ai-title">
+          <span style="font-size:1.2em;">✦</span> Royal Astronomer AI
+        </div>
+        <span style="font-size: 1.2em; color:#666;">▴</span>
+      </div>
+      <div id="chat-container">
+        <div class="message ai">Namaste. I am the Royal Astronomer. Adjust the solar time and ask me to interpret the shadow's position on the Samrat Yantra.</div>
+      </div>
+      <div class="ai-actions">
+        <button class="btn-ai" onclick="analyzeReading()">Analyze Shadow Position</button>
+      </div>
+    </div>
     <script type="module">
       import * as THREE from "three";
       import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
@@ -938,6 +1060,94 @@
 
         return group;
       }
+
+      // --- GEMINI AI INTEGRATION ---
+      const apiKey = "AIzaSyBPS7Dit919Uie8ZwL7w6ZIk4pT-mm6YxY";
+      
+      function toggleAI() {
+        const panel = document.getElementById('ai-panel');
+        if(!panel.style.transform || panel.style.transform.includes('100%')) {
+          panel.style.transform = 'translateY(0%)';
+        } else {
+          panel.style.transform = 'translateY(calc(100% - 60px))';
+        }
+      }
+
+      function appendMessage(role, text) {
+        const container = document.getElementById('chat-container');
+        const div = document.createElement('div');
+        div.className = `message ${role}`;
+        div.innerHTML = marked.parse(text);
+        container.appendChild(div);
+        container.scrollTop = container.scrollHeight;
+      }
+
+      async function callGemini(prompt, systemInstruction) {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+        const payload = {
+          contents: [{ parts: [{ text: prompt }] }],
+          systemInstruction: { parts: [{ text: systemInstruction }] }
+        };
+
+        try {
+          const response = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          const data = await response.json();
+          return data.candidates[0].content.parts[0].text;
+        } catch (e) {
+          return "Connection error.";
+        }
+      }
+
+      async function analyzeReading() {
+        const panel = document.getElementById('ai-panel');
+        panel.style.transform = 'translateY(0%)';
+        
+        const solarTime = state.time;
+        const localTime = calculateLocalTimeFromShadow(solarTime);
+        const hrs = Math.floor(solarTime);
+        const mins = Math.round((solarTime - hrs) * 60);
+        const timeStr = `${String(hrs).padStart(2, "0")}:${String(mins).padStart(2, "0")}`;
+        
+        appendMessage('user', `Analyze Shadow: Solar Time ${timeStr}, Local Time ${String(Math.floor(localTime)).padStart(2, "0")}:${String(Math.round((localTime - Math.floor(localTime)) * 60)).padStart(2, "0")}`);
+        
+        const hourAngle = -THREE.MathUtils.degToRad((solarTime - 12) * 15);
+        const sinAlt = Math.sin(LATITUDE) * Math.sin(DECLINATION) +
+                      Math.cos(LATITUDE) * Math.cos(DECLINATION) * Math.cos(hourAngle);
+        const altitude = Math.asin(THREE.MathUtils.clamp(sinAlt, -1, 1));
+        const altitudeDeg = THREE.MathUtils.radToDeg(altitude);
+        
+        const declinationDeg = THREE.MathUtils.radToDeg(DECLINATION);
+        
+        const prompt = `
+          Context: Samrat Yantra (Equatorial Sundial) at Jantar Mantar, Jaipur.
+          Data: Solar Time ${timeStr}, Local Time ${String(Math.floor(localTime)).padStart(2, "0")}:${String(Math.round((localTime - Math.floor(localTime)) * 60)).padStart(2, "0")}.
+          Sun Altitude: ${altitudeDeg.toFixed(2)}°, Declination: ${declinationDeg.toFixed(2)}°.
+          Latitude: ${LATITUDE_DEG.toFixed(4)}° N.
+          
+          As the Royal Astronomer, interpret this shadow reading on the Samrat Yantra.
+          Explain what time of day this represents, the shadow's position on the equatorial dial,
+          and the astronomical significance. Mention the relationship between solar time and local time.
+          Give all the points in single line bulletpoints.
+          The word limit should be less than 100 words do not exceed the word limit.
+        `;
+        
+        const loadingDiv = document.createElement('div');
+        loadingDiv.className = 'message ai';
+        loadingDiv.innerText = "Observing...";
+        document.getElementById('chat-container').appendChild(loadingDiv);
+        
+        const response = await callGemini(prompt, "You are a wise 18th-century astronomer specializing in equatorial sundials.");
+        loadingDiv.remove();
+        appendMessage('ai', response);
+      }
+
+      // Expose analyzeReading globally
+      window.analyzeReading = analyzeReading;
+      window.toggleAI = toggleAI;
     </script>
   </body>
 </html>

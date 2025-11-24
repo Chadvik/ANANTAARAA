@@ -11,6 +11,7 @@ import 'screens/community_screen.dart';
 import 'screens/yantra_detail_screen.dart';
 import 'screens/placeholder_screens.dart';
 import 'screens/hindu_calendar_screen.dart';
+import 'screens/stellarium_screen.dart';
 import 'widgets/side_menu.dart';
 import 'widgets/nav_button.dart';
 import 'models/app_mode.dart';
@@ -293,6 +294,8 @@ class _MainScreenState extends State<MainScreen> {
                     viewModel.navigateToScreen(AppScreen.docs);
                   } else if (tab == 'hinduCalendar') {
                     viewModel.navigateToScreen(AppScreen.hinduCalendar);
+                  } else if (tab == 'stellarium') {
+                    viewModel.navigateToScreen(AppScreen.skyMap);
                   }
                 },
               ),
@@ -345,6 +348,10 @@ class _MainScreenState extends State<MainScreen> {
         return const DocsScreen();
       case AppScreen.hinduCalendar:
         return const HinduCalendarScreen();
+      case AppScreen.skyMap:
+        return StellariumScreen(
+          onBack: () => viewModel.navigateToScreen(AppScreen.home),
+        );
       default:
         return const SizedBox();
     }
@@ -392,36 +399,39 @@ class _MainScreenState extends State<MainScreen> {
             onTap: () => viewModel.navigateToScreen(AppScreen.community),
           ),
           // Center Button
-          Transform.translate(
-            offset: const Offset(0, -16),
-            child: Container(
-              width: 56,
-              height: 56,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: viewModel.isHeritage
-                      ? [AppColors.gold, AppColors.copper]
-                      : [AppColors.gold, AppColors.cyan],
-                ),
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: AppColors.deepNavy,
-                  width: 3,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.4),
-                    blurRadius: 20,
-                    offset: const Offset(0, 8),
+          GestureDetector(
+            onTap: () => viewModel.navigateToScreen(AppScreen.skyMap),
+            child: Transform.translate(
+              offset: const Offset(0, -16),
+              child: Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: viewModel.isHeritage
+                        ? [AppColors.gold, AppColors.copper]
+                        : [AppColors.gold, AppColors.cyan],
                   ),
-                ],
-              ),
-              child: Icon(
-                viewModel.isHeritage ? Icons.qr_code_scanner : Icons.air,
-                size: 24,
-                color: viewModel.isHeritage ? AppColors.deepNavy : Colors.white,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: AppColors.deepNavy,
+                    width: 3,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.4),
+                      blurRadius: 20,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
+                ),
+                child: Icon(
+                  viewModel.isHeritage ? Icons.qr_code_scanner : Icons.air,
+                  size: 24,
+                  color: viewModel.isHeritage ? AppColors.deepNavy : Colors.white,
+                ),
               ),
             ),
           ),

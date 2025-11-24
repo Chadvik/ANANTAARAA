@@ -54,5 +54,7 @@
 	<string>We need access to save photos to your library.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>We need access to your microphone to record videos for your posts.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>We use your location to align Stellarium with your real sky.</string>
 </dict>
 </plist>
