@@ -46,6 +46,46 @@ dependencies:
   
   # Animations
   animations: ^2.0.11
+  
+  # 3D Math
+  vector_math: ^2.1.4
+
+  # Image Picker
+  image_picker: ^1.0.7
+  
+  # File Picker
+  file_picker: ^8.1.2
+  
+  # Video Player
+  video_player: ^2.8.2
+  
+  # PDF Viewer
+  pdfx: ^2.0.0
+  
+  # Open Files
+  open_filex: ^4.3.3
+  
+  # URL Launcher
+  url_launcher: ^6.2.5
+  
+  # Path Provider
+  path_provider: ^2.1.2
+  
+  # Permissions
+  permission_handler: ^11.3.0
+  
+  # Local Storage
+  shared_preferences: ^2.2.2
+  
+  # HTTP Client
+  http: ^1.1.0
+  dio: ^5.4.0
+  
+  # WebView
+  webview_flutter: ^4.4.2
+  
+  # Date/Time formatting
+  intl: ^0.19.0
 
 dev_dependencies:
   flutter_test:
@@ -70,9 +110,10 @@ flutter:
   uses-material-design: true
 
   # To add assets to your application, add an assets section, like this:
-  # assets:
-  #   - images/a_dot_burr.jpeg
-  #   - images/a_dot_ham.jpeg
+  assets:
+    - assets/shanku_illustration.html
+    - assets/samrat_yantra_standalone.html
+    - assets/rama_samrat_yantra.html
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

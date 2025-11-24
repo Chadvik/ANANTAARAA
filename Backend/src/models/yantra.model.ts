@@ -15,7 +15,6 @@ export interface IYantra extends Document {
   details: {
     theory: string;
     formula?: string;
-    dimensions?: string;
     materials?: string;
     accuracy?: string;
   };
@@ -59,7 +58,6 @@ const yantraSchema = new Schema<IYantra>(
         required: true
       },
       formula: String,
-      dimensions: String,
       materials: String,
       accuracy: String
     },
@@ -73,10 +71,10 @@ const yantraSchema = new Schema<IYantra>(
   {
     timestamps: true,
     toJSON: {
-      transform: function (doc, ret) {
+      transform: function (_doc, ret) {
         ret.id = ret._id;
-        delete ret._id;
-        delete ret.__v;
+        delete (ret as any)._id;
+        delete (ret as any).__v;
         return ret;
       }
     }

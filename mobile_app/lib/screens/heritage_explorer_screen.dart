@@ -41,7 +41,7 @@ class HeritageExplorerScreen extends StatelessWidget {
                           borderRadius: BorderRadius.circular(32),
                           child: CachedNetworkImage(
                             imageUrl:
-                                'https://images.unsplash.com/photo-1590625856613-37d928081a2a?auto=format&fit=crop&w=800&q=80',
+                                "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='600'%3E%3Crect width='800' height='600' fill='%232D3E5F'/%3E%3Ctext x='50%25' y='50%25' font-family='Arial' font-size='32' fill='%23D4A574' text-anchor='middle' dominant-baseline='middle'%3ESamrat Yantra%3C/text%3E%3C/svg%3E",
                             fit: BoxFit.cover,
                             placeholder: (context, url) => Container(
                               color: AppColors.midNavy,

@@ -1,4 +1,3 @@
-# Copy this file to .env and fill in your values
 
 # Server Configuration
 NODE_ENV=development
@@ -17,12 +16,10 @@ JWT_SECRET=your-super-secret-jwt-key-change-this-in-production
 JWT_EXPIRE=7d
 JWT_REFRESH_EXPIRE=30d
 
-# MongoDB Atlas Configuration
-# Format: mongodb+srv://<username>:<password>@<cluster>.mongodb.net/<database>?retryWrites=true&w=majority
-# Example: mongodb+srv://username:password@cluster0.xxxxx.mongodb.net/anantara?retryWrites=true&w=majority
-DATABASE_URL=mongodb+srv://username:password@cluster0.xxxxx.mongodb.net/anantara?retryWrites=true&w=majority
-# For local MongoDB (development):
-# DATABASE_URL=mongodb://localhost:27017/anantara
+# Database Configuration (Example - adjust based on your DB choice)
+DATABASE_URL=mongodb+srv://Riyaranjan:Riya%402025@anantaaraa.c81co7l.mongodb.net/?appName=anantaaraa
+# OR for PostgreSQL:
+# DATABASE_URL=postgresql://user:password@localhost:5432/anantara
 
 # Rate Limiting
 RATE_LIMIT_WINDOW_MS=900000
@@ -31,11 +28,9 @@ RATE_LIMIT_MAX_REQUESTS=100
 # Logging
 LOG_LEVEL=info
 
-# Twilio Configuration (for OTP SMS)
-TWILIO_ACCOUNT_SID=your_twilio_account_sid
-TWILIO_AUTH_TOKEN=your_twilio_auth_token
+TWILIO_ACCOUNT_SID=ACa42407c388c37bac4dfb65066eaae43b
+TWILIO_AUTH_TOKEN=aaceb008ed8b1d4287898d644c9ad793
 # Use either a Messaging Service or a From number
 #TWILIO_MESSAGING_SERVICE_SID=MGxxxxxxxxxxxxxxxxxxxx
 # or
-TWILIO_FROM_NUMBER=+1234567890
-
+TWILIO_FROM_NUMBER=+19063656136

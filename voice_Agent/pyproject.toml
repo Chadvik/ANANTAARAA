@@ -1,0 +1,71 @@
+[project]
+name = "livekit-voice-agent"
+version = "0.1.0"
+description = "Anantaaraa Voice AI - Heritage & Scientist Mode Agent"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+    # --- Core LiveKit ---
+    "livekit-agents[openai,tavus]~=1.2",
+    "livekit-plugins-google>=0.12.0", # For Gemini LLM
+    "livekit-plugins-deepgram>=0.12.0", # For STT
+    "livekit-plugins-silero>=0.12.0", # For VAD
+    "livekit-plugins-cartesia>=0.12.0", # For TTS (Moved to main as per your code)
+    "python-dotenv>=1.0.0",
+    # --- RAG & Knowledge Base (New) ---
+    "langchain>=0.3.7", # Core logic for chaining tools
+    "langchain-community>=0.3.7", # Document loaders
+    "langchain-chroma>=0.1.4", # Vector Database connection
+    "langchain-google-genai>=2.0.5", # For Embeddings (Gemini)
+    "pypdf>=5.1.0", # Required to read your 500+ page PDFs
+    "sentence-transformers",
+    # --- Utilities ---
+    "tavily-python>=0.3.2", # Kept if you still want web search backup
+    "duckduckgo-search>=6.3.1", # Alternative lightweight search
+    "langchain-huggingface",
+    "langchain-text-splitters",
+    "langchain-core",
+]
+
+[project.optional-dependencies]
+# Additional LLM providers (Alternatives)
+llm = [
+    "livekit-plugins-anthropic>=0.12.0",
+    "livekit-plugins-openai>=0.12.0",
+    "livekit-plugins-groq>=0.12.0",
+]
+
+# Additional STT providers
+stt = [
+    "livekit-plugins-assemblyai>=0.12.0",
+    "livekit-plugins-azure>=0.12.0",
+]
+
+# Development dependencies
+dev = [
+    "pytest>=7.0.0",
+    "pytest-asyncio>=0.21.0",
+    "black>=23.0.0",
+    "ruff>=0.1.0",
+    "mypy>=1.0.0",
+]
+
+[tool.black]
+line-length = 100
+target-version = ["py39", "py310", "py311"]
+
+[tool.ruff]
+line-length = 100
+select = ["E", "F", "I", "N", "W"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+python_files = ["test_*.py", "*_test.py"]
+
+[tool.mypy]
+python_version = "3.9"
+warn_return_any = true
+warn_unused_configs = true
+ignore_missing_imports = true
