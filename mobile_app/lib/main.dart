@@ -19,6 +19,7 @@ import 'widgets/side_menu.dart';
 import 'widgets/nav_button.dart';
 import 'models/app_mode.dart';
 import 'models/user_model.dart';
+import 'screens/panorama_screen.dart';
 
 void main() {
   runApp(const AnantaraApp());
@@ -299,6 +300,8 @@ class _MainScreenState extends State<MainScreen> {
                     viewModel.navigateToScreen(AppScreen.docs);
                   } else if (tab == 'hinduCalendar') {
                     viewModel.navigateToScreen(AppScreen.hinduCalendar);
+                  } else if (tab == 'panorama') {
+                    viewModel.navigateToScreen(AppScreen.panorama);
                   } else if (tab == 'stellarium') {
                     viewModel.navigateToScreen(AppScreen.skyMap);
                   }
@@ -353,6 +356,10 @@ class _MainScreenState extends State<MainScreen> {
         return const DocsScreen();
       case AppScreen.hinduCalendar:
         return const HinduCalendarScreen();
+      case AppScreen.panorama:
+        return PanoramaScreen(
+          onBack: () => viewModel.navigateToScreen(AppScreen.home),
+        );
       case AppScreen.skyMap:
         return StellariumScreen(
           onBack: () => viewModel.navigateToScreen(AppScreen.home),

@@ -23,6 +23,7 @@ enum AppScreen {
   profile,
   docs,
   hinduCalendar,
+  panorama,
   // Legacy screens - kept for compatibility but not used
   scientist,
   heritageExplorer,

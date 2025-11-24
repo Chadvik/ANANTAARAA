@@ -214,6 +214,14 @@ class SideMenu extends StatelessWidget {
                               },
                             ),
                           _MenuItem(
+                            icon: Icons.panorama_photosphere,
+                            label: 'Observatory Panorama',
+                            onTap: () {
+                              onNavigate('panorama');
+                              onClose();
+                            },
+                          ),
+                          _MenuItem(
                             icon: Icons.settings,
                             label: 'Settings',
                             onTap: () {},
