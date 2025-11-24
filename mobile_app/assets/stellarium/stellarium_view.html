@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Anantaaraa Stellarium</title>
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: radial-gradient(ellipse at top, #050714 0%, #020308 60%, #000 100%);
+      font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      overscroll-behavior: none;
+    }
+    #starmap {
+      position: absolute;
+      inset: 0;
+    }
+    #status {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      padding: 4px 10px;
+      background: rgba(4, 10, 28, 0.72);
+      color: #9fb6ff;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(12px);
+      z-index: 5;
+    }
+  </style>
+</head>
+<body>
+  <div id="status">booting virtual sky...</div>
+  <div id="starmap"></div>
+
+  <script>
+    const PLANETS = ["Mercury","Venus","Earth","Mars","Jupiter","Saturn","Uranus","Neptune","Sun","Moon"];
+    let scriptsReady = false;
+    let pendingConfig = null;
+    let skyInstance = null;
+
+    function postToFlutter(payload) {
+      try {
+        const message = typeof payload === "string" ? payload : JSON.stringify(payload);
+        if (window.StellariumBridge && window.StellariumBridge.postMessage) {
+          window.StellariumBridge.postMessage(message);
+        } else if (window.flutter_inappwebview && window.flutter_inappwebview.callHandler) {
+          window.flutter_inappwebview.callHandler("StellariumBridge", message);
+        } else {
+          console.log("[StellariumBridge]", message);
+        }
+      } catch (err) {
+        console.warn("Failed to post message to Flutter", err);
+      }
+    }
+
+    function setStatus(text) {
+      const statusEl = document.getElementById("status");
+      if (statusEl) {
+        statusEl.textContent = text;
+      }
+    }
+
+    function handleObjectClick(event) {
+      if (!event || !event.pick || !event.pick.length) {
+        postToFlutter({ type: "objectCleared" });
+        return;
+      }
+
+      let target = event.pick[0];
+      const planetCandidate = event.pick.find((item) => PLANETS.includes(item.label || item.name));
+      if (planetCandidate) {
+        target = planetCandidate;
+      }
+
+      const rawName = target.label || target.name || target.id || "Unknown";
+      const cleanedName = rawName.replace(/HIP\\s\\d+/, "").trim();
+
+      postToFlutter({
+        type: "objectSelected",
+        payload: {
+          name: cleanedName,
+          type: PLANETS.includes(cleanedName) ? "Solar Object" : "Star",
+          magnitude: typeof target.mag === "number" ? target.mag.toFixed(2) : "N/A",
+          constellation: target.con || "N/A",
+          ra: typeof target.ra === "number" ? target.ra.toFixed(2) : "--",
+          dec: typeof target.dec === "number" ? target.dec.toFixed(2) : "--"
+        }
+      });
+    }
+
+    function buildVirtualSkyConfig(config) {
+      const observationDate = config.clock ? new Date(config.clock) : new Date();
+
+      return {
+        id: "starmap",
+        projection: config.projection || "stereo",
+        latitude: Number(config.latitude) || 23.1793,
+        longitude: Number(config.longitude) || 75.7848,
+        clock: observationDate,
+        ground: !config.freeView,
+        constellations: config.showConstellations !== false,
+        constellationlabels: config.showConstellationLabels !== false,
+        showstarlabels: config.showStarLabels !== false,
+        showgalaxy: config.showGalaxy !== false,
+        gridlines_eq: !!config.showEquatorialGrid,
+        gridlines_az: !!config.showAzimuthalGrid,
+        meteorshowers: !!config.showMeteorShowers,
+        showorbits: !!config.showOrbits,
+        cardinalpoints: config.showCardinalPoints !== false,
+        gradient: !config.freeView,
+        showplanets: true,
+        showplanetlabels: true,
+        live: !!config.liveMode,
+        mouse: true,
+        keyboard: true,
+        showdate: false,
+        showposition: false,
+        showlocation: false,
+        showcredit: false,
+        callback: {
+          click: handleObjectClick
+        }
+      };
+    }
+
+    function renderSky(config) {
+      if (!scriptsReady || !window.S || !window.S.virtualsky) {
+        pendingConfig = config;
+        return;
+      }
+
+      try {
+        const container = document.getElementById("starmap");
+        if (!container) return;
+        container.innerHTML = "";
+
+        const options = buildVirtualSkyConfig(config || {});
+        skyInstance = window.S.virtualsky(options);
+        setStatus(`${options.latitude.toFixed(2)}°, ${options.longitude.toFixed(2)}° | ${options.projection.toUpperCase()}`);
+      } catch (error) {
+        console.error("VirtualSky init error:", error);
+        postToFlutter({ type: "skyError", message: error?.message || "Unknown error" });
+      }
+    }
+
+    window.updateStellarium = function updateStellarium(configPayload) {
+      try {
+        const parsedConfig =
+          typeof configPayload === "string" ? JSON.parse(configPayload) : (configPayload || {});
+        renderSky(parsedConfig);
+      } catch (error) {
+        console.error("Invalid Stellarium config:", error);
+      }
+    };
+
+    function bootstrapVirtualSky() {
+      if (scriptsReady && window.S && window.S.virtualsky) {
+        postToFlutter({ type: "ready" });
+        if (pendingConfig) {
+          renderSky(pendingConfig);
+          pendingConfig = null;
+        }
+      } else {
+        setTimeout(bootstrapVirtualSky, 120);
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      // Load stuQuery first (dependency for VirtualSky)
+      const stu = document.createElement("script");
+      stu.src = "https://slowe.github.io/VirtualSky/stuquery.js";
+      stu.async = true;
+      stu.onload = () => {
+        const virtualSky = document.createElement("script");
+        virtualSky.src = "https://slowe.github.io/VirtualSky/virtualsky.min.js";
+        virtualSky.async = true;
+        virtualSky.onload = () => {
+          scriptsReady = true;
+          bootstrapVirtualSky();
+        };
+        virtualSky.onerror = () => {
+          postToFlutter({ type: "skyError", message: "Unable to load VirtualSky." });
+        };
+        document.body.appendChild(virtualSky);
+      };
+      stu.onerror = () => {
+        postToFlutter({ type: "skyError", message: "Failed to load stuQuery dependency." });
+      };
+      document.head.appendChild(stu);
+    });
+  </script>
+</body>
+</html>
+
