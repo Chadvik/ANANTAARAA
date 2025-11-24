@@ -18,9 +18,34 @@ const authController = new AuthController();
  *   post:
  *     summary: Request OTP (Step 1)
  *     description: |
- *       Sends an OTP to the user's contact method. 
- *       - **Phone numbers**: OTP is sent via SMS using Twilio (must be in E.164 format, e.g., +1234567890)
- *       - **Email**: OTP is logged to console (email service can be integrated)
+ *       Sends an OTP to the user's contact method (phone or email).
+ *       
+ *       Quick Reference for Frontend Developers:
+ *       
+ *       RECOMMENDED - Send phone number with country code in E.164 format:
+ *       {"contact_value": "+919201910701"}
+ *       
+ *       Alternative - Send phone number with separate country_code field:
+ *       {"contact_value": "9201910701", "country_code": "91"}
+ *       
+ *       Alternative - Send phone number without country code (auto-detected):
+ *       {"contact_value": "9201910701"}
+ *       
+ *       For Email:
+ *       {"contact_value": "user@example.com"}
+ *       
+ *       For Phone Numbers:
+ *       - OTP is sent via SMS using Twilio
+ *       - Phone numbers are automatically normalized to E.164 format (e.g., +919201910701)
+ *       - You can send phone numbers in multiple formats (see examples below)
+ *       - Country code can be included in contact_value or provided separately in country_code field
+ *       - If country code is not provided, the system will auto-detect based on number patterns:
+ *         - 10-digit numbers starting with 6-9 → Assumed to be Indian (+91)
+ *         - 10-digit numbers starting with 2-5 → Assumed to be US/Canada (+1)
+ *       
+ *       For Email:
+ *       - OTP is logged to console (email service can be integrated later)
+ *       - Use standard email format: user@example.com
  *       
  *       Works for both Web and Mobile clients.
  *     tags: [Authentication]
@@ -34,18 +59,64 @@ const authController = new AuthController();
  *               - contact_value
  *             properties:
  *               contact_value:
+ *                 oneOf:
+ *                   - type: string
+ *                   - type: number
+ *                 description: "[REQUIRED] Phone number or email address. For Phone Numbers: Can be sent as string or number, can include country code with + prefix (e.g., +919201910701), can include country code without + prefix (e.g., 919201910701), or can be just the number without country code (e.g., 9201910701) - will use country_code field or auto-detect. For Email: Must be valid email format (e.g., user@example.com)"
+ *                 examples:
+ *                   - "+919201910701"  # [RECOMMENDED] Full E.164 format with country code
+ *                   - "9201910701"     # Alternative: Without country code (will auto-detect)
+ *                   - "919201910701"   # Alternative: With country code but no + prefix
+ *                   - 9201910701       # Alternative: As number type
+ *                   - "user@example.com" # For email addresses
+ *               country_code:
  *                 type: string
- *                 description: Phone number (E.164 format) or email address
- *                 example: +1234567890
+ *                 description: "[OPTIONAL] Country code for phone numbers. Only used when contact_value is a phone number without country code. Can be provided with or without + prefix (e.g., 91 or +91). If not provided and contact_value doesn't have country code, system will auto-detect. Examples: 91 (India), +91 (India), 1 (US/Canada), +1 (US/Canada)"
+ *                 example: "91"
  *           examples:
- *             phone:
- *               summary: Phone number example
+ *             phone_with_plus_prefix:
+ *               summary: "[RECOMMENDED] Phone with country code in E.164 format"
+ *               description: "This is the recommended format! Send the phone number with country code and + prefix directly in contact_value. This is the most explicit and reliable format. Example: {\"contact_value\": \"+919201910701\"}"
  *               value:
- *                 contact_value: +1234567890
- *             email:
- *               summary: Email example
+ *                 contact_value: "+919201910701"
+ *             phone_with_country_code_no_plus:
+ *               summary: Phone with country code but no + prefix in contact_value
+ *               description: Country code included but without + prefix
  *               value:
- *                 contact_value: user@example.com
+ *                 contact_value: "919201910701"
+ *             phone_with_separate_country_code:
+ *               summary: Phone number with separate country_code field (Recommended for flexibility)
+ *               description: Phone number and country code sent separately - most flexible format
+ *               value:
+ *                 contact_value: "9201910701"
+ *                 country_code: "91"
+ *             phone_with_separate_country_code_plus:
+ *               summary: Phone with separate country_code field using + prefix
+ *               description: Country code with + prefix in separate field
+ *               value:
+ *                 contact_value: "9201910701"
+ *                 country_code: "+91"
+ *             phone_as_number_with_country_code:
+ *               summary: Phone as number type with country code
+ *               description: contact_value can be sent as number (not string)
+ *               value:
+ *                 contact_value: 9201910701
+ *                 country_code: "91"
+ *             phone_auto_detect_indian:
+ *               summary: Phone number without country code - auto-detected as Indian
+ *               description: 10-digit number starting with 6-9 will be auto-detected as Indian (+91)
+ *               value:
+ *                 contact_value: "9201910701"
+ *             phone_auto_detect_us:
+ *               summary: Phone number without country code - auto-detected as US/Canada
+ *               description: 10-digit number starting with 2-5 will be auto-detected as US/Canada (+1)
+ *               value:
+ *                 contact_value: "2345678901"
+ *             email_example:
+ *               summary: Email address
+ *               description: Standard email format - OTP will be logged to console
+ *               value:
+ *                 contact_value: "user@example.com"
  *     responses:
  *       200:
  *         description: OTP sent successfully via SMS (for phone) or logged (for email)
@@ -59,7 +130,8 @@ const authController = new AuthController();
  *                   example: true
  *                 message:
  *                   type: string
- *                   example: OTP sent to +1234567890
+ *                   description: Success message indicating where OTP was sent
+ *                   example: OTP sent to +919201910701
  *                 data:
  *                   type: object
  *                   properties:
@@ -97,6 +169,17 @@ router.post(
     body('contact_value')
       .notEmpty()
       .withMessage('Contact value (phone or email) is required')
+      .custom((value) => {
+        // Accept both string and number types
+        if (typeof value !== 'string' && typeof value !== 'number') {
+          throw new Error('Contact value must be a string or number');
+        }
+        return true;
+      }),
+    body('country_code')
+      .optional()
+      .isString()
+      .withMessage('Country code must be a string (e.g., "91" or "+91")')
   ]),
   authController.requestOtp
 );
@@ -123,11 +206,18 @@ router.post(
  *             properties:
  *               session_id:
  *                 type: string
- *                 description: Session ID from request-otp response
+ *                 description: |
+ *                   [REQUIRED] Session ID from request-otp response.
+ *                   This is the session_id returned in Step 1 (request-otp).
+ *                 example: "session_1234567890_abc123"
  *               otp_code:
  *                 type: string
- *                 description: 6-digit OTP code
+ *                 description: |
+ *                   [REQUIRED] 6-digit OTP code.
+ *                   Must be exactly 6 digits (0-9 only).
+ *                   This is the code sent via SMS or email in Step 1.
  *                 pattern: '^[0-9]{6}$'
+ *                 example: "123456"
  *           example:
  *             session_id: session_1234567890_abc123
  *             otp_code: "123456"
@@ -197,19 +287,32 @@ router.post(
  *             properties:
  *               session_id:
  *                 type: string
- *                 description: Session ID from verify-otp response
+ *                 description: |
+ *                   [REQUIRED] Session ID from verify-otp response.
+ *                   This is the session_id from Step 2 (verify-otp).
+ *                 example: "session_1234567890_abc123"
  *               name:
  *                 type: string
- *                 description: User's full name
- *                 example: John Doe
+ *                 description: |
+ *                   [REQUIRED] User's full name.
+ *                   Must not be empty after trimming whitespace.
+ *                 example: "John Doe"
  *               username:
  *                 type: string
- *                 description: Unique username
- *                 example: johndoe
+ *                 description: |
+ *                   [REQUIRED] Unique username.
+ *                   - Must be between 3 and 20 characters
+ *                   - Can only contain letters (a-z, A-Z), numbers (0-9), and underscores (_)
+ *                   - Must be unique (not already taken by another user)
+ *                 example: "johndoe"
  *               profile_image:
  *                 type: string
- *                 description: Base64 encoded image or file upload reference (optional)
- *                 example: data:image/jpeg;base64,/9j/4AAQSkZJRg...
+ *                 description: |
+ *                   [OPTIONAL] Profile image.
+ *                   - Can be Base64 encoded image (e.g., "data:image/jpeg;base64,...")
+ *                   - Or a file upload reference/URL
+ *                   - If not provided, user will have no profile image
+ *                 example: "data:image/jpeg;base64,/9j/4AAQSkZJRg..."
  *           example:
  *             session_id: session_1234567890_abc123
  *             name: John Doe

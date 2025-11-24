@@ -7,6 +7,8 @@ import { panchangamRoutes } from './panchangam.routes';
 import { simulationRoutes } from './simulation.routes';
 import { downloadsRoutes } from './downloads.routes';
 import { communityRoutes } from './community.routes';
+import { commentsRoutes } from './comments.routes';
+import { attachmentsRoutes } from './attachments.routes';
 import { kundaliRoutes } from './kundali.routes';
 import { aiRoutes } from './ai.routes';
 import { stellariumRoutes } from './stellarium.routes';
@@ -97,6 +99,7 @@ router.get('/', (req, res) => {
         uploadPhoto: 'POST /api/v1/profile/upload-photo'
       },
       users: {
+        getAllUsers: 'GET /api/v1/users',
         getCurrentUser: 'GET /api/v1/users/me',
         updateUser: 'PUT /api/v1/users/me',
         getUserById: 'GET /api/v1/users/:id'
@@ -107,6 +110,8 @@ router.get('/', (req, res) => {
       },
       panchangam: {
         daily: 'GET /api/v1/panchangam/daily',
+        monthly: 'GET /api/v1/panchangam/monthly',
+        ekadashi: 'GET /api/v1/panchangam/ekadashi',
         insights: 'GET /api/v1/panchangam/insights'
       },
       simulation: {
@@ -117,11 +122,20 @@ router.get('/', (req, res) => {
         yantra: 'GET /api/v1/downloads/yantra/:id'
       },
       community: {
-        posts: 'GET /api/v1/posts',
+        getPosts: 'GET /api/v1/posts',
+        getPost: 'GET /api/v1/posts/:id',
+        getPostsByUserId: 'GET /api/v1/posts/user/:user_id',
         createPost: 'POST /api/v1/posts',
+        updatePost: 'PUT /api/v1/posts/:id',
+        deletePost: 'DELETE /api/v1/posts/:id',
         likePost: 'POST /api/v1/posts/:id/like',
+        resharePost: 'POST /api/v1/posts/:id/reshare',
         getComments: 'GET /api/v1/posts/:id/comments',
-        addComment: 'POST /api/v1/posts/:id/comments'
+        addComment: 'POST /api/v1/posts/:id/comments',
+        updateComment: 'PUT /api/v1/comments/:id',
+        deleteComment: 'DELETE /api/v1/comments/:id',
+        likeComment: 'POST /api/v1/comments/:id/like',
+        getAttachment: 'GET /api/v1/attachments/:path'
       },
       kundali: {
         generate: 'POST /api/v1/kundali/generate'
@@ -187,6 +201,8 @@ router.use('/panchangam', panchangamRoutes);
 router.use('/simulation', simulationRoutes);
 router.use('/downloads', downloadsRoutes);
 router.use('/posts', communityRoutes);
+router.use('/comments', commentsRoutes);
+router.use('/attachments', attachmentsRoutes);
 router.use('/kundali', kundaliRoutes);
 router.use('/ai', aiRoutes);
 router.use('/stellarium', stellariumRoutes);
