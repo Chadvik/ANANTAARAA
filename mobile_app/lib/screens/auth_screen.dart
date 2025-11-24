@@ -70,6 +70,7 @@ class _AuthScreenState extends State<AuthScreen> {
                     : SignUpScreen(
                         key: const ValueKey('signUp'),
                         onLogin: widget.onLogin,
+                        onGuest: widget.onGuest,
                         onSwitchToSignIn: _switchToSignIn,
                       ),
               ),

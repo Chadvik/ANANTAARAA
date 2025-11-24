@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Shanku Yantra 3D Illustration</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #060709;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    #canvas-container {
+      width: 100vw;
+      height: 100vh;
+      position: relative;
+    }
+     #hud {
+       position: fixed;
+       top: 0;
+       left: 0;
+       right: 0;
+       bottom: 0;
+       pointer-events: none;
+       z-index: 100;
+     }
+     .hud-panel {
+       position: absolute;
+       background: rgba(0, 0, 0, 0.7);
+       border: 1px solid rgba(255, 255, 255, 0.1);
+       border-radius: 8px;
+       padding: 12px;
+       color: white;
+       font-size: 12px;
+       pointer-events: auto;
+       transition: transform 0.3s ease, opacity 0.3s ease, max-height 0.3s ease;
+       overflow: hidden;
+     }
+     .hud-panel.collapsed {
+       transform: translateY(calc(-100% - 12px));
+       opacity: 0;
+       max-height: 0;
+       padding-top: 0;
+       padding-bottom: 0;
+       pointer-events: none;
+     }
+     .hud-toggle {
+       position: fixed;
+       top: 12px;
+       left: 12px;
+       z-index: 101;
+       background: rgba(0, 0, 0, 0.8);
+       border: 1px solid rgba(255, 255, 255, 0.2);
+       border-radius: 8px;
+       padding: 8px 12px;
+       color: white;
+       cursor: pointer;
+       font-size: 12px;
+       font-weight: bold;
+       display: flex;
+       align-items: center;
+       gap: 8px;
+       transition: background 0.2s ease;
+       user-select: none;
+     }
+     .hud-toggle:hover {
+       background: rgba(0, 0, 0, 0.9);
+     }
+     .hud-toggle:active {
+       transform: scale(0.95);
+     }
+     .hud-toggle-icon {
+       transition: transform 0.3s ease;
+       font-size: 10px;
+     }
+     .hud-toggle-icon.rotated {
+       transform: rotate(180deg);
+     }
+    .hud-panel h4 {
+      margin: 0 0 8px 0;
+      font-size: 14px;
+    }
+    .hud-panel .note {
+      font-size: 10px;
+      opacity: 0.7;
+      margin-bottom: 12px;
+    }
+    .input-stack {
+      margin-bottom: 12px;
+    }
+    .input-stack label {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 4px;
+      font-size: 11px;
+    }
+    .input-stack input[type="range"] {
+      width: 100%;
+    }
+    .input-stack input[type="number"] {
+      width: 100%;
+      padding: 4px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 4px;
+      color: white;
+    }
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .btn-row button {
+      flex: 1;
+      padding: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 4px;
+      color: white;
+      cursor: pointer;
+      font-size: 11px;
+    }
+    .btn-row button:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+    #readout {
+      position: fixed;
+      bottom: 0;
+      right: 0;
+      width: 200px;
+      max-height: 50vh;
+      overflow-y: auto;
+    }
+    .readout-item {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      font-size: 11px;
+    }
+    .readout-item .label {
+      opacity: 0.7;
+    }
+    .readout-item strong {
+      color: #ffc857;
+    }
+    .legend {
+      margin-top: 12px;
+      font-size: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .legend span {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+   <div id="canvas-container"></div>
+   <button id="hud-toggle" class="hud-toggle">
+     <span class="hud-toggle-icon">▼</span>
+     <span id="hud-toggle-text">Show Controls</span>
+   </button>
+   <div id="hud">
+     <div id="controls-panel" class="hud-panel" style="top: 12px; left: 12px; width: 280px;">
+       <h4>Illustrated shanku simulation</h4>
+      <p class="note">Tracks use the exact Shanku formulas and SunCalc logic from the legacy tool.</p>
+      <div class="input-stack">
+        <label>
+          Latitude
+          <span id="lat-value">23.25°</span>
+        </label>
+        <input type="range" id="lat-slider" min="-90" max="90" step="0.1" value="23.25">
+      </div>
+      <div class="input-stack">
+        <label>
+          Longitude
+          <span id="lon-value">77.42°</span>
+        </label>
+        <input type="number" id="lon-input" min="-180" max="180" step="0.1" value="77.42">
+      </div>
+      <div class="input-stack">
+        <label>
+          Day of year
+          <span id="day-value">1 Jan</span>
+        </label>
+        <input type="range" id="day-slider" min="1" max="365" step="1" value="1">
+      </div>
+      <div class="input-stack">
+        <label>
+          Time
+          <span id="time-value">12:00 PM</span>
+        </label>
+        <input type="range" id="time-slider" min="0" max="24" step="0.05" value="12">
+        <div style="font-size: 0.85em; opacity: 0.7; margin-top: 0.25rem;">
+          Sunrise: <span id="sunrise-time">-</span> | Sunset: <span id="sunset-time">-</span>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button id="play-btn">▶ Play</button>
+        <button id="reset-btn">⟳ Reset</button>
+      </div>
+      <div class="btn-row">
+        <button id="view-oblique">View oblique</button>
+        <button id="view-top">View top</button>
+        <button id="view-profile">View profile</button>
+      </div>
+      <div class="legend">
+        <span style="color: #22c55e;">● Tropic of Cancer track (+23.5°)</span>
+        <span style="color: #7c8cff;">● Equinox track (0°)</span>
+        <span style="color: #00d2ff;">● Tropic of Capricorn track (−23.5°)</span>
+      </div>
+    </div>
+     <div class="hud-panel" id="readout">
+       <div class="readout-item">
+         <span class="label">Date</span>
+         <strong id="readout-date">-</strong>
+       </div>
+       <div class="readout-item">
+         <span class="label">Declination</span>
+         <strong id="readout-decl">-</strong>
+       </div>
+       <div class="readout-item">
+         <span class="label">Shadow length</span>
+         <strong id="readout-shadow">-</strong>
+       </div>
+       <div class="readout-item">
+         <span class="label">Gnomon height</span>
+         <strong id="readout-gnomon">-</strong>
+       </div>
+       <div class="readout-item">
+         <span class="label">Circle radius</span>
+         <strong id="readout-radius">-</strong>
+       </div>
+       <p class="note" style="margin-top: 12px;">Green strips are the live declination track; amber is the Sun's daily arc for the chosen date.</p>
+     </div>
+  </div>
+
+  <!-- Three.js from CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  
+  <!-- SunCalc from CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/suncalc@1.9.0/suncalc.js"></script>
+
+  <script>
+     // Constants - matching React component exactly
+     const GNOMON_HEIGHT_MM = 300;
+     const YANTRA_MARGIN_MM = 15; // Margin added to shadow length for circle radius
+     const MM_TO_UNITS = 1 / 150;
+     const BASE_Y = 0.12;
+     const DAY_COUNT = 365;
+     const MIN_ALTITUDE_RAD = 0.001;
+     const ACTIVE_TRACK_COLOR = '#22c55e';
+     const SUN_PATH_COLOR = '#ff6b6b';
+     const ANGLE_CORRECTION_DEG = 14;
+     const HOUR_MARKS = [6, 8, 10, 12, 14, 16, 18];
+     const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+    // Utility functions - matching React component
+    const radToDeg = (value) => (value * 180) / Math.PI;
+    const degToRad = (value) => (value * Math.PI) / 180;
+    const thetaFromAzimuth = (azimuth) => (3 * Math.PI) / 2 - azimuth;
+
+    function getDayOfYear(date) {
+      const start = new Date(date.getFullYear(), 0, 0);
+      const diff = date.getTime() - start.getTime();
+      return Math.floor(diff / (1000 * 60 * 60 * 24));
+    }
+
+    function declinationFromDay(dayOfYear, year = new Date().getFullYear()) {
+      const date = new Date(year, 0, dayOfYear);
+      const g = (2 * Math.PI) / DAY_COUNT * dayOfYear;
+      const declinationRad =
+        0.006918 -
+        0.399912 * Math.cos(g) +
+        0.070257 * Math.sin(g) -
+        0.006758 * Math.cos(2 * g) +
+        0.000907 * Math.sin(2 * g) -
+        0.002697 * Math.cos(3 * g) +
+        0.00148 * Math.sin(3 * g);
+      const declinationDeg = radToDeg(declinationRad);
+      return { date, declinationDeg };
+    }
+
+    function computeDeclinationPathMm(latitudeDeg, declinationDeg, H = GNOMON_HEIGHT_MM) {
+      const latitudeRad = degToRad(latitudeDeg);
+      const declinationRad = degToRad(declinationDeg);
+      const points = [];
+      let idx = 0;
+      for (let i = 0; i < 500; i += 1) {
+        const t = (i / 500) * 2 * Math.PI;
+        const denominator = Math.sin(declinationRad) * Math.sin(latitudeRad) + Math.cos(latitudeRad) * Math.sin(t) * Math.cos(declinationRad);
+        if (denominator <= 0) continue;
+        const x = (-H * Math.cos(t) * Math.cos(declinationRad)) / denominator;
+        const y =
+          (H *
+            (Math.sin(latitudeRad) * Math.sin(t) * Math.cos(declinationRad) -
+              Math.sin(declinationRad) * Math.cos(latitudeRad))) /
+          denominator;
+        points[idx] = { x, y };
+        idx += 1;
+      }
+      return points;
+    }
+
+    function sampleSolarPathMm(date, latitude, longitude, H = GNOMON_HEIGHT_MM) {
+      const points = [];
+      let idx = 0;
+      for (let h = 0; h < 24; h += 0.05) {
+        const d = new Date(date.getTime());
+        d.setHours(Math.floor(h), (h - Math.floor(h)) * 60);
+        const pos = SunCalc.getPosition(d, latitude, longitude);
+        if (pos.altitude < MIN_ALTITUDE_RAD) continue;
+        const shadowLength = H / Math.tan(pos.altitude);
+        const theta = (3 * Math.PI) / 2 - pos.azimuth;
+        const x = shadowLength * Math.cos(theta);
+        const y = -shadowLength * Math.sin(theta);
+        if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+        points[idx] = { x, y };
+        idx += 1;
+      }
+      return points;
+    }
+
+    function sampleHourCurveMm(hour, latitude, longitude, year = new Date().getFullYear(), H = GNOMON_HEIGHT_MM) {
+      const points = [];
+      let idx = 0;
+      for (let d = 1; d < DAY_COUNT; d += 5) {
+        const date = new Date(year, 0, d);
+        date.setHours(hour);
+        const pos = SunCalc.getPosition(date, latitude, longitude);
+        if (pos.altitude < MIN_ALTITUDE_RAD) continue;
+        const shadowLength = H / Math.tan(pos.altitude);
+        const theta = (3 * Math.PI) / 2 - pos.azimuth;
+        const x = shadowLength * Math.cos(theta);
+        const y = -shadowLength * Math.sin(theta);
+        if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+        points[idx] = { x, y };
+        idx += 1;
+      }
+      return points;
+    }
+
+    function findClosestPointOnDeclinationCurve(targetX, targetY, latitudeDeg, declinationDeg, azimuth, targetLength) {
+      const latitudeRad = degToRad(latitudeDeg);
+      const declinationRad = degToRad(declinationDeg);
+      const H = GNOMON_HEIGHT_MM;
+      const theta = thetaFromAzimuth(azimuth) + degToRad(ANGLE_CORRECTION_DEG);
+      const expectedDirX = Math.cos(theta);
+      const expectedDirY = -Math.sin(theta);
+      let bestPoint = null;
+      let minDistance = Infinity;
+      const SAMPLES = 2000;
+      for (let i = 0; i <= SAMPLES; i++) {
+        const t = (i / SAMPLES) * 2 * Math.PI;
+        const denominator =
+          Math.sin(declinationRad) * Math.sin(latitudeRad) +
+          Math.cos(latitudeRad) * Math.sin(t) * Math.cos(declinationRad);
+        if (Math.abs(denominator) < 1e-4) continue;
+        const x = (-H * Math.cos(t) * Math.cos(declinationRad)) / denominator;
+        const y =
+          (H *
+            (Math.sin(latitudeRad) * Math.sin(t) * Math.cos(declinationRad) -
+              Math.sin(declinationRad) * Math.cos(latitudeRad))) /
+          denominator;
+        const dist = Math.sqrt(x * x + y * y);
+        if (dist < 0.001) continue;
+        const dirX = x / dist;
+        const dirY = y / dist;
+        const dot = dirX * expectedDirX + dirY * expectedDirY;
+        if (dot > 0.3) {
+          const dx = x - targetX;
+          const dy = y - targetY;
+          const distanceToTarget = Math.sqrt(dx * dx + dy * dy);
+          const lengthDiff = Math.abs(dist - targetLength);
+          const combinedScore = distanceToTarget + lengthDiff * 0.1;
+          if (combinedScore < minDistance) {
+            minDistance = combinedScore;
+            bestPoint = { x, y };
+          }
+        }
+      }
+      return bestPoint;
+    }
+
+    function calculateShadowPos(shadowLengthMm, azimuth, latitude, declinationDeg) {
+      if (shadowLengthMm <= 0 || !Number.isFinite(shadowLengthMm)) {
+        return null;
+      }
+      const theta = thetaFromAzimuth(azimuth) + degToRad(ANGLE_CORRECTION_DEG);
+      const physicsX = shadowLengthMm * Math.cos(theta);
+      const physicsY = shadowLengthMm * -Math.sin(theta);
+      const curvePoint = findClosestPointOnDeclinationCurve(
+        physicsX,
+        physicsY,
+        latitude,
+        declinationDeg,
+        azimuth,
+        shadowLengthMm
+      );
+      return curvePoint || { x: physicsX, y: physicsY };
+    }
+
+    // Main scene setup
+    let scene, camera, renderer, controls;
+    let sunLight, sunMesh, sunRay, shadowMesh, gnomon;
+    let declinationGroup, highlightGroup, hourCurveGroup;
+    let animationFrameId;
+    let isPlaying = false;
+    let playAnimationFrame = null;
+    let previousTime = performance.now();
+    let currentConfig = {
+      latitude: 23.25,
+      longitude: 77.42,
+      dayOfYear: 1,
+      timeOfDay: 12
+    };
+    let minTime = 6;
+    let maxTime = 18;
+
+    function buildPolyline(points, color, height = BASE_Y + 0.002, dashed = false, opacity = 1) {
+      if (points.length < 2) return null;
+      const positions = new Float32Array(points.length * 3);
+      points.forEach((pt, idx) => {
+        positions[idx * 3] = pt.x * MM_TO_UNITS;
+        positions[idx * 3 + 1] = height;
+        positions[idx * 3 + 2] = pt.y * MM_TO_UNITS;
+      });
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      if (dashed) {
+        const material = new THREE.LineDashedMaterial({ color, dashSize: 0.2, gapSize: 0.08, transparent: opacity < 1, opacity });
+        const line = new THREE.Line(geometry, material);
+        line.computeLineDistances();
+        return line;
+      }
+      const material = new THREE.LineBasicMaterial({ color, transparent: opacity < 1, opacity });
+      return new THREE.Line(geometry, material);
+    }
+
+    function clearGroup(group) {
+      while (group.children.length > 0) {
+        const child = group.children.pop();
+        if (child.geometry) child.geometry.dispose();
+        if (child.material) {
+          if (Array.isArray(child.material)) {
+            child.material.forEach(m => m.dispose());
+          } else {
+            child.material.dispose();
+          }
+        }
+        group.remove(child);
+      }
+    }
+
+    function initScene() {
+      const container = document.getElementById('canvas-container');
+      
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x060709);
+      scene.fog = new THREE.Fog(0x060709, 30, 140);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      container.appendChild(renderer.domElement);
+
+      camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 200);
+      camera.position.set(6, 4.5, 6);
+
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.08;
+      controls.target.set(0, BASE_Y + 0.3, 0);
+      controls.maxPolarAngle = Math.PI / 2.05;
+
+      const grid = new THREE.GridHelper(80, 80, 0x1a1a1a, 0x0d0d0d);
+      grid.position.y = -0.001;
+      scene.add(grid);
+
+      const ground = new THREE.Mesh(
+        new THREE.PlaneGeometry(100, 100),
+        new THREE.MeshStandardMaterial({ color: 0x1a1e24, roughness: 1 })
+      );
+      ground.rotation.x = -Math.PI / 2;
+      ground.receiveShadow = true;
+      scene.add(ground);
+
+      scene.add(new THREE.HemisphereLight(0x8893a7, 0x1a1a1a, 0.6));
+
+      sunLight = new THREE.DirectionalLight(0xffddaa, 3.2);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.set(4096, 4096);
+      sunLight.shadow.camera.left = -20;
+      sunLight.shadow.camera.right = 20;
+      sunLight.shadow.camera.top = 20;
+      sunLight.shadow.camera.bottom = -20;
+      sunLight.shadow.bias = -0.0004;
+      scene.add(sunLight);
+
+      sunMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.35, 32, 32),
+        new THREE.MeshBasicMaterial({ color: 0xffc857 })
+      );
+      scene.add(sunMesh);
+
+      const sunRayMaterial = new THREE.LineBasicMaterial({ color: 0xffc857 });
+      const sunRayGeometry = new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(),
+        new THREE.Vector3()
+      ]);
+      sunRay = new THREE.Line(sunRayGeometry, sunRayMaterial);
+      scene.add(sunRay);
+
+      const yantraGroup = new THREE.Group();
+      scene.add(yantraGroup);
+
+      const plinthMat = new THREE.MeshStandardMaterial({ color: 0x7b5240, roughness: 0.95 });
+      const deckMat = new THREE.MeshStandardMaterial({ color: 0xf1e1bf, roughness: 0.9 });
+      const ringMat = new THREE.MeshStandardMaterial({ color: 0x5e3b2b, roughness: 0.9 });
+      const gnomonMat = new THREE.MeshStandardMaterial({ color: 0xf5f5f5, metalness: 0.1, roughness: 0.4 });
+      const gnomonTipMat = new THREE.MeshStandardMaterial({ color: 0xcc2936, metalness: 0.2, roughness: 0.35 });
+
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 4.4, 0.4, 80), plinthMat);
+      base.position.y = BASE_Y - 0.3;
+      base.receiveShadow = true;
+      yantraGroup.add(base);
+
+      const deck = new THREE.Mesh(new THREE.CylinderGeometry(3.8, 3.8, 0.06, 96), deckMat);
+      deck.position.y = BASE_Y;
+      deck.castShadow = true;
+      deck.receiveShadow = true;
+      yantraGroup.add(deck);
+
+      const rim = new THREE.Mesh(new THREE.RingGeometry(3.8, 4.2, 96), ringMat);
+      rim.rotation.x = -Math.PI / 2;
+      rim.position.y = BASE_Y + 0.031;
+      yantraGroup.add(rim);
+
+      const gnomonHeightUnits = GNOMON_HEIGHT_MM * MM_TO_UNITS;
+      gnomon = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, gnomonHeightUnits, 32), gnomonMat);
+      gnomon.castShadow = true;
+      gnomon.position.y = BASE_Y + gnomonHeightUnits / 2;
+      yantraGroup.add(gnomon);
+
+      const gnomonTip = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.12, 24), gnomonTipMat);
+      gnomonTip.position.y = BASE_Y + gnomonHeightUnits + 0.06;
+      yantraGroup.add(gnomonTip);
+
+      shadowMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(1, 0.004, 0.06),
+        new THREE.MeshStandardMaterial({ color: 0x1a365d, emissive: 0x1a365d })
+      );
+      shadowMesh.visible = false;
+      shadowMesh.position.y = BASE_Y + 0.02;
+      yantraGroup.add(shadowMesh);
+
+      declinationGroup = new THREE.Group();
+      yantraGroup.add(declinationGroup);
+
+      highlightGroup = new THREE.Group();
+      yantraGroup.add(highlightGroup);
+
+      hourCurveGroup = new THREE.Group();
+      yantraGroup.add(hourCurveGroup);
+
+      window.addEventListener('resize', () => {
+        camera.aspect = container.clientWidth / container.clientHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(container.clientWidth, container.clientHeight);
+      });
+
+      updateConfig(currentConfig);
+      animate();
+    }
+
+    function updateConfig(config) {
+      currentConfig = config;
+      const { date, declinationDeg } = declinationFromDay(config.dayOfYear);
+
+      // Calculate sunrise/sunset for time constraints
+      const dateForTimes = new Date(date);
+      dateForTimes.setHours(12, 0, 0, 0);
+      const times = SunCalc.getTimes(dateForTimes, config.latitude, config.longitude);
+      const sunrise = times.sunrise;
+      const sunset = times.sunset;
+      const sunriseHours = sunrise.getHours() + sunrise.getMinutes() / 60 + sunrise.getSeconds() / 3600;
+      const sunsetHours = sunset.getHours() + sunset.getMinutes() / 60 + sunset.getSeconds() / 3600;
+      minTime = Math.max(0, Math.min(24, sunriseHours >= 0 && sunriseHours <= 24 ? sunriseHours : 0));
+      maxTime = Math.max(0, Math.min(24, sunsetHours >= 0 && sunsetHours <= 24 ? sunsetHours : 24));
+
+      // Update time slider range
+      const timeSlider = document.getElementById('time-slider');
+      timeSlider.min = minTime;
+      timeSlider.max = maxTime;
+      if (config.timeOfDay < minTime || config.timeOfDay > maxTime) {
+        config.timeOfDay = Math.max(minTime, Math.min(maxTime, config.timeOfDay));
+        timeSlider.value = config.timeOfDay;
+      }
+
+      // Seasonal bands
+      const seasonalBands = [
+        { declination: 23.44, color: ACTIVE_TRACK_COLOR },
+        { declination: 0, color: '#7c8cff' },
+        { declination: -23.44, color: '#00d2ff' }
+      ];
+
+      clearGroup(declinationGroup);
+      seasonalBands.forEach((band, idx) => {
+        const isCancerTrack = Math.abs(band.declination - 23.44) < 0.2;
+        const path = computeDeclinationPathMm(config.latitude, band.declination, GNOMON_HEIGHT_MM);
+        const line = buildPolyline(path, band.color, BASE_Y + (isCancerTrack ? 0.005 : 0.002), !isCancerTrack, isCancerTrack ? 1 : 0.35);
+        if (line) declinationGroup.add(line);
+      });
+
+      // Selected path (green) and solar path (amber)
+      clearGroup(highlightGroup);
+      const selectedPath = computeDeclinationPathMm(config.latitude, declinationDeg, GNOMON_HEIGHT_MM);
+      const solarPath = sampleSolarPathMm(date, config.latitude, config.longitude, GNOMON_HEIGHT_MM);
+      const selectedLine = buildPolyline(selectedPath, ACTIVE_TRACK_COLOR, BASE_Y + 0.004);
+      const solarLine = buildPolyline(solarPath, SUN_PATH_COLOR, BASE_Y + 0.006);
+      if (selectedLine) highlightGroup.add(selectedLine);
+      if (solarLine) highlightGroup.add(solarLine);
+
+      // Hour curves
+      clearGroup(hourCurveGroup);
+      HOUR_MARKS.forEach((hour) => {
+        const hourPath = sampleHourCurveMm(hour, config.latitude, config.longitude, date.getFullYear(), GNOMON_HEIGHT_MM);
+        const hourLine = buildPolyline(hourPath, '#d7d7d7', BASE_Y + 0.001, false, 0.35);
+        if (hourLine) hourCurveGroup.add(hourLine);
+      });
+
+      // Calculate sun position
+      const simDate = new Date(date);
+      const hours = Math.floor(config.timeOfDay);
+      const minutes = Math.round((config.timeOfDay - hours) * 60);
+      simDate.setHours(hours, minutes, 0, 0);
+
+      const sunPos = SunCalc.getPosition(simDate, config.latitude, config.longitude);
+      const currentDecimalHour = config.timeOfDay;
+
+      let shadowLength = null;
+      let isDaytime = false;
+      let activeShadowTip = null;
+
+      if (
+        sunPos.altitude > MIN_ALTITUDE_RAD &&
+        currentDecimalHour >= minTime &&
+        currentDecimalHour <= maxTime
+      ) {
+        isDaytime = true;
+        shadowLength = GNOMON_HEIGHT_MM / Math.tan(sunPos.altitude);
+        activeShadowTip = calculateShadowPos(shadowLength, sunPos.azimuth, config.latitude, declinationDeg);
+      }
+
+      // Update shadow
+      if (activeShadowTip && shadowLength > 0) {
+        const lengthUnits = shadowLength * MM_TO_UNITS;
+        shadowMesh.visible = true;
+        shadowMesh.geometry.dispose();
+        shadowMesh.geometry = new THREE.BoxGeometry(lengthUnits, 0.004, 0.08);
+        shadowMesh.position.set(
+          (activeShadowTip.x * MM_TO_UNITS) / 2,
+          BASE_Y + 0.02,
+          (activeShadowTip.y * MM_TO_UNITS) / 2
+        );
+        shadowMesh.rotation.y = Math.atan2(activeShadowTip.y, activeShadowTip.x);
+      } else {
+        shadowMesh.visible = false;
+      }
+
+      // Update sun
+      const gnomonHeightUnits = GNOMON_HEIGHT_MM * MM_TO_UNITS;
+      const gnomonTipWorld = new THREE.Vector3(0, BASE_Y + gnomonHeightUnits, 0);
+      if (activeShadowTip) {
+        const sunDirVector = new THREE.Vector3(-activeShadowTip.x, GNOMON_HEIGHT_MM, -activeShadowTip.y).normalize();
+        const sunDistance = 15;
+        const sunWorld = gnomonTipWorld.clone().add(sunDirVector.multiplyScalar(sunDistance));
+        sunLight.position.copy(sunWorld);
+        sunLight.target.position.copy(gnomonTipWorld);
+        sunLight.target.updateMatrixWorld();
+        sunMesh.position.copy(sunWorld);
+        sunMesh.lookAt(gnomonTipWorld);
+        sunRay.geometry.setFromPoints([sunWorld, gnomonTipWorld]);
+      }
+
+       // Update readout
+       function formatShadow(length) {
+         if (length === null) return 'Sun below horizon';
+         if (!Number.isFinite(length)) return 'Not available';
+         if (length >= 1000) return (length / 1000).toFixed(2) + ' m';
+         return length.toFixed(1) + ' mm';
+       }
+       
+       document.getElementById('readout-date').textContent = date.toDateString();
+       document.getElementById('readout-decl').textContent = declinationDeg.toFixed(2) + '°';
+       document.getElementById('readout-shadow').textContent = formatShadow(shadowLength);
+       
+       // Gnomon height (constant)
+       document.getElementById('readout-gnomon').textContent = GNOMON_HEIGHT_MM.toFixed(0) + ' mm';
+       
+       // Circle radius = shadow length + margin (if shadow exists)
+       const circleRadius = shadowLength ? shadowLength + YANTRA_MARGIN_MM : null;
+       document.getElementById('readout-radius').textContent = formatShadow(circleRadius);
+
+      // Update sunrise/sunset display
+      function formatTime(value) {
+        const hours = Math.floor(value) % 24;
+        const minutes = Math.round((value - Math.floor(value)) * 60);
+        const hh12 = hours % 12 === 0 ? 12 : hours % 12;
+        const ap = hours >= 12 ? 'PM' : 'AM';
+        const mm = minutes.toString().padStart(2, '0');
+        return hh12 + ':' + mm + ' ' + ap;
+      }
+      document.getElementById('sunrise-time').textContent = formatTime(minTime);
+      document.getElementById('sunset-time').textContent = formatTime(maxTime);
+    }
+
+    function animate() {
+      animationFrameId = requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    function startPlayAnimation() {
+      if (playAnimationFrame) return;
+      previousTime = performance.now();
+      const tick = (now) => {
+        if (!isPlaying) {
+          playAnimationFrame = null;
+          return;
+        }
+        playAnimationFrame = requestAnimationFrame(tick);
+        const dt = (now - previousTime) / 1000;
+        previousTime = now;
+        let next = currentConfig.timeOfDay + dt * 0.6;
+        if (next > maxTime) {
+          next = minTime;
+        } else if (next < minTime) {
+          next = maxTime;
+        }
+        currentConfig.timeOfDay = next;
+        document.getElementById('time-slider').value = next;
+        const hours = Math.floor(next);
+        const minutes = Math.round((next - hours) * 60);
+        const hh12 = hours % 12 === 0 ? 12 : hours % 12;
+        const ap = hours >= 12 ? 'PM' : 'AM';
+        document.getElementById('time-value').textContent = hh12 + ':' + minutes.toString().padStart(2, '0') + ' ' + ap;
+        updateConfig(currentConfig);
+      };
+      playAnimationFrame = requestAnimationFrame(tick);
+    }
+
+    function stopPlayAnimation() {
+      if (playAnimationFrame) {
+        cancelAnimationFrame(playAnimationFrame);
+        playAnimationFrame = null;
+      }
+    }
+
+    // UI Controls
+    function setupControls() {
+      const latSlider = document.getElementById('lat-slider');
+      const lonInput = document.getElementById('lon-input');
+      const daySlider = document.getElementById('day-slider');
+      const timeSlider = document.getElementById('time-slider');
+      const playBtn = document.getElementById('play-btn');
+      const resetBtn = document.getElementById('reset-btn');
+
+      latSlider.addEventListener('input', (e) => {
+        currentConfig.latitude = parseFloat(e.target.value);
+        document.getElementById('lat-value').textContent = currentConfig.latitude.toFixed(2) + '°';
+        updateConfig(currentConfig);
+      });
+
+      lonInput.addEventListener('input', (e) => {
+        currentConfig.longitude = parseFloat(e.target.value);
+        document.getElementById('lon-value').textContent = currentConfig.longitude.toFixed(2) + '°';
+        updateConfig(currentConfig);
+      });
+
+      daySlider.addEventListener('input', (e) => {
+        currentConfig.dayOfYear = parseInt(e.target.value);
+        const { date } = declinationFromDay(currentConfig.dayOfYear);
+        document.getElementById('day-value').textContent = 
+          date.getDate() + ' ' + monthNames[date.getMonth()] + ' — decl ' + declinationFromDay(currentConfig.dayOfYear).declinationDeg.toFixed(2) + '°';
+        updateConfig(currentConfig);
+      });
+
+      timeSlider.addEventListener('input', (e) => {
+        currentConfig.timeOfDay = parseFloat(e.target.value);
+        const hours = Math.floor(currentConfig.timeOfDay);
+        const minutes = Math.round((currentConfig.timeOfDay - hours) * 60);
+        const hh12 = hours % 12 === 0 ? 12 : hours % 12;
+        const ap = hours >= 12 ? 'PM' : 'AM';
+        document.getElementById('time-value').textContent = 
+          hh12 + ':' + minutes.toString().padStart(2, '0') + ' ' + ap + 
+          (currentConfig.timeOfDay < minTime || currentConfig.timeOfDay > maxTime ? ' (night)' : '');
+        updateConfig(currentConfig);
+      });
+
+      playBtn.addEventListener('click', () => {
+        isPlaying = !isPlaying;
+        playBtn.textContent = isPlaying ? '⏸ Pause' : '▶ Play';
+        if (isPlaying) {
+          startPlayAnimation();
+        } else {
+          stopPlayAnimation();
+        }
+      });
+
+      resetBtn.addEventListener('click', () => {
+        isPlaying = false;
+        stopPlayAnimation();
+        playBtn.textContent = '▶ Play';
+        const today = new Date();
+        const todayDay = getDayOfYear(today) || 1;
+        currentConfig = { latitude: 23.25, longitude: 77.42, dayOfYear: todayDay, timeOfDay: 12 };
+        latSlider.value = currentConfig.latitude;
+        lonInput.value = currentConfig.longitude;
+        daySlider.value = currentConfig.dayOfYear;
+        timeSlider.value = currentConfig.timeOfDay;
+        updateConfig(currentConfig);
+        // Reset view
+        camera.position.set(6, 4.5, 6);
+        controls.target.set(0, BASE_Y + 0.3, 0);
+        controls.update();
+      });
+
+      // View buttons - simple camera animation
+      document.getElementById('view-oblique').addEventListener('click', () => {
+        animateCameraTo(6, 4.5, 6, 0, BASE_Y + 0.3, 0);
+      });
+
+      document.getElementById('view-top').addEventListener('click', () => {
+        animateCameraTo(0.01, 8, 0.01, 0, 0, 0);
+      });
+
+      document.getElementById('view-profile').addEventListener('click', () => {
+        animateCameraTo(8, 2.3, 0, 0, BASE_Y + 0.2, 0);
+      });
+    }
+
+    function animateCameraTo(x, y, z, tx, ty, tz) {
+      const startPos = camera.position.clone();
+      const startTarget = controls.target.clone();
+      const endPos = new THREE.Vector3(x, y, z);
+      const endTarget = new THREE.Vector3(tx, ty, tz);
+      const duration = 1200;
+      const startTime = performance.now();
+      function animate() {
+        const elapsed = performance.now() - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const ease = 1 - Math.pow(1 - progress, 3);
+        camera.position.lerpVectors(startPos, endPos, ease);
+        controls.target.lerpVectors(startTarget, endTarget, ease);
+        controls.update();
+        if (progress < 1) {
+          requestAnimationFrame(animate);
+        }
+      }
+      animate();
+    }
+
+    // Listen for parameters from Flutter
+    window.addEventListener('message', (event) => {
+      if (event.data && event.data.type === 'updateParams') {
+        currentConfig = {
+          latitude: event.data.latitude !== undefined ? event.data.latitude : currentConfig.latitude,
+          longitude: event.data.longitude !== undefined ? event.data.longitude : currentConfig.longitude,
+          dayOfYear: event.data.dayOfYear !== undefined ? event.data.dayOfYear : currentConfig.dayOfYear,
+          timeOfDay: event.data.timeOfDay !== undefined ? event.data.timeOfDay : currentConfig.timeOfDay
+        };
+        document.getElementById('lat-slider').value = currentConfig.latitude;
+        document.getElementById('lon-input').value = currentConfig.longitude;
+        document.getElementById('day-slider').value = currentConfig.dayOfYear;
+        document.getElementById('time-slider').value = currentConfig.timeOfDay;
+        updateConfig(currentConfig);
+      }
+    });
+
+     // Toggle HUD panel
+     function setupHudToggle() {
+       const toggle = document.getElementById('hud-toggle');
+       const panel = document.getElementById('controls-panel');
+       const toggleIcon = toggle.querySelector('.hud-toggle-icon');
+       const toggleText = document.getElementById('hud-toggle-text');
+       let isCollapsed = true; // Start collapsed by default
+       
+       // Set initial state
+       panel.classList.add('collapsed');
+       toggleIcon.classList.add('rotated');
+       toggleText.textContent = 'Show Controls';
+       
+       toggle.addEventListener('click', () => {
+         isCollapsed = !isCollapsed;
+         if (isCollapsed) {
+           panel.classList.add('collapsed');
+           toggleIcon.classList.add('rotated');
+           toggleText.textContent = 'Show Controls';
+         } else {
+           panel.classList.remove('collapsed');
+           toggleIcon.classList.remove('rotated');
+           toggleText.textContent = 'Hide Controls';
+         }
+       });
+     }
+
+     // Initialize
+     window.addEventListener('load', () => {
+       initScene();
+       setupControls();
+       setupHudToggle();
+     });
+  </script>
+</body>
+</html>

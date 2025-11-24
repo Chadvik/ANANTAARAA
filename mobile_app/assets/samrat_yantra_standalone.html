@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Samrat Yantra Simulator</title>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.164/build/three.module.js",
+          "three/examples/jsm/controls/OrbitControls.js": "https://cdn.jsdelivr.net/npm/three@0.164/examples/jsm/controls/OrbitControls.js",
+          "gsap": "https://cdn.jsdelivr.net/npm/gsap@3.12.5/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+        background-color: #050608;
+        color: #f4f5f7;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        overflow: hidden;
+      }
+
+      #app {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+      }
+
+      #scene {
+        width: 100%;
+        height: 100%;
+        display: block;
+        background: radial-gradient(circle at 50% 20%, #1b2742, #03040a 60%);
+      }
+
+      .hud {
+        position: absolute;
+        top: 1.75rem;
+        left: 1.75rem;
+        max-width: 420px;
+        padding: 1.25rem 1.5rem;
+        border-radius: 18px;
+        background: rgba(5, 6, 8, 0.8);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        backdrop-filter: blur(12px);
+        box-shadow: 0 25px 60px rgba(0, 0, 0, 0.4);
+      }
+
+      .hud h1 {
+        font-size: 1.25rem;
+        margin: 0 0 0.35rem;
+      }
+
+      .hud p {
+        margin: 0 0 1rem;
+        color: #bdc5d6;
+        line-height: 1.4;
+      }
+
+      .controls label {
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+        font-size: 0.9rem;
+      }
+
+      .controls input[type="range"] {
+        width: 100%;
+        accent-color: #ffba4a;
+      }
+
+      #time-readout {
+        font-family: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+        font-size: 1.25rem;
+        color: #ffe7b4;
+      }
+
+      #local-time-readout {
+        font-family: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+        font-size: 1.1rem;
+        color: #4ade80;
+        margin-top: 0.5rem;
+      }
+
+      .dimensions-display {
+        margin-top: 1rem;
+        padding-top: 1rem;
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        font-size: 0.85rem;
+        color: #bdc5d6;
+      }
+
+      .dimensions-display h3 {
+        font-size: 0.95rem;
+        margin: 0 0 0.5rem;
+        color: #f4f5f7;
+      }
+
+      .dimensions-display .dim-row {
+        display: flex;
+        justify-content: space-between;
+        margin: 0.25rem 0;
+      }
+
+      .dimensions-display .dim-label {
+        color: #bdc5d6;
+      }
+
+      .dimensions-display .dim-value {
+        color: #ffe7b4;
+        font-family: "JetBrains Mono", monospace;
+      }
+
+      .btn-row {
+        display: flex;
+        gap: 0.75rem;
+        margin-top: 0.9rem;
+      }
+
+      button {
+        flex: 1;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        background: rgba(255, 255, 255, 0.06);
+        color: inherit;
+        padding: 0.5rem 0.75rem;
+        border-radius: 999px;
+        cursor: pointer;
+        font-weight: 600;
+        letter-spacing: 0.03em;
+        transition: background 120ms ease, transform 120ms ease;
+      }
+
+      button:hover {
+        background: rgba(255, 255, 255, 0.18);
+        transform: translateY(-1px);
+      }
+
+      button:active {
+        transform: translateY(0);
+      }
+
+      footer {
+        position: absolute;
+        bottom: 1rem;
+        width: 100%;
+        text-align: center;
+        font-size: 0.85rem;
+        color: rgba(255, 255, 255, 0.65);
+        text-shadow: 0 0 10px rgba(0, 0, 0, 0.7);
+      }
+
+      @media (max-width: 640px) {
+        .hud {
+          right: 1rem;
+          left: 1rem;
+          top: auto;
+          bottom: 4.5rem;
+          max-width: none;
+        }
+
+        footer {
+          font-size: 0.75rem;
+          padding: 0 1.25rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main id="app">
+      <canvas id="scene"></canvas>
+      <section class="hud">
+        <header>
+          <h1>Samrat Yantra — Solar Time Simulator</h1>
+          <p>
+            Three.js + GSAP recreation of the equatorial sundial at Jaipur's
+            Jantar Mantar. Drag to orbit, scroll to zoom, shift-drag to pan.
+          </p>
+        </header>
+        <div class="controls">
+          <label>
+            Solar Time
+            <input
+              id="time-slider"
+              type="range"
+              min="4"
+              max="20"
+              step="0.1"
+              value="9"
+            />
+            <span id="time-readout">09:00</span>
+            <span id="local-time-readout">Local Time: 09:00</span>
+          </label>
+          <div class="dimensions-display" id="dimensions-display"></div>
+          <div class="btn-row">
+            <button id="play-toggle" data-playing="true">Pause Orbit</button>
+            <button id="reset-btn">Reset View</button>
+          </div>
+        </div>
+      </section>
+      <footer>
+        <p>
+          Latitude 26.9239° N approximation • Shadow follows astronomical sun
+          path for equinox. Built with Three.js + GSAP.
+        </p>
+      </footer>
+    </main>
+    <script type="module">
+      import * as THREE from "three";
+      import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+      import gsap from "gsap";
+
+      const canvas = document.querySelector("#scene");
+      const renderer = new THREE.WebGLRenderer({
+        canvas,
+        antialias: true,
+        alpha: true,
+      });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x04060a);
+      scene.fog = new THREE.FogExp2(0x04060a, 0.0065);
+
+      const camera = new THREE.PerspectiveCamera(
+        50,
+        window.innerWidth / window.innerHeight,
+        0.1,
+        500
+      );
+      camera.position.set(90, 60, 100); 
+
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.08;
+      controls.target.set(0, 15, 0);
+      controls.maxPolarAngle = Math.PI * 0.49;
+      controls.minDistance = 20;
+      controls.maxDistance = 300;
+
+      const hemisphereLight = new THREE.HemisphereLight(0xdfe9ff, 0x221006, 0.85);
+      scene.add(hemisphereLight);
+
+      const sunLight = new THREE.DirectionalLight(0xffd59c, 2.5);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.set(2048, 2048);
+      sunLight.shadow.camera.near = 10;
+      sunLight.shadow.camera.far = 300;
+      sunLight.shadow.camera.left = -150;
+      sunLight.shadow.camera.right = 150;
+      sunLight.shadow.camera.top = 150;
+      sunLight.shadow.camera.bottom = -150;
+      sunLight.shadow.bias = -0.00005;
+      scene.add(sunLight);
+
+      const sunFocus = new THREE.Object3D();
+      sunFocus.position.set(0, 13.5, 0);
+      scene.add(sunFocus);
+      sunLight.target = sunFocus;
+
+      const sunMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(1.6, 32, 32),
+        new THREE.MeshBasicMaterial({
+          color: 0xffe8ae,
+          toneMapped: false,
+        })
+      );
+      scene.add(sunMesh);
+
+      // Ground Plane
+      const ground = new THREE.Mesh(
+        new THREE.CircleGeometry(300, 90),
+        new THREE.MeshStandardMaterial({
+          color: 0x2b2218,
+          roughness: 0.95,
+          metalness: 0.05,
+        })
+      );
+      ground.rotation.x = -Math.PI / 2;
+      ground.position.y = 0;
+      ground.receiveShadow = true;
+      scene.add(ground);
+
+      const plaza = new THREE.Mesh(
+        new THREE.CircleGeometry(150, 64),
+        new THREE.MeshStandardMaterial({
+          color: 0x403023,
+          roughness: 0.85,
+          metalness: 0.03,
+        })
+      );
+      plaza.rotation.x = -Math.PI / 2;
+      plaza.position.y = 0.05;
+      plaza.receiveShadow = true;
+      scene.add(plaza);
+
+      // --- CONSTANTS ---
+      let LATITUDE_DEG = 26.9239; // Jaipur (user configurable)
+      let LONGITUDE_DEG = 75.8247; // Jaipur (user configurable)
+      const LATITUDE = THREE.MathUtils.degToRad(LATITUDE_DEG);
+      let DECLINATION = 0; // Equinox (mutable for Flutter updates)
+
+      const FEET = 0.3048;
+      let GNOMON_HEIGHT = 74 * FEET; // user configurable
+      let DIAL_RADIUS = null; // will be calculated or set by user
+
+      // --- SAMRAT YANTRA DIMENSION CALCULATOR (from Python) ---
+      function calculateSamratYantraDimensions(latitudeDeg, gnomonHeight, dialRadius) {
+        const φ = THREE.MathUtils.degToRad(latitudeDeg);
+        
+        // 1. GNOMON DIMENSIONS
+        const H = gnomonHeight;
+        const base = H / Math.tan(φ);
+        const hyp = H / Math.sin(φ);
+        
+        const gnomon = {
+          tiltAngleDeg: latitudeDeg,
+          height: Math.round(H * 1000) / 1000,
+          baseLength: Math.round(base * 1000) / 1000,
+          hypotenuseLength: Math.round(hyp * 1000) / 1000
+        };
+        
+        // 2. QUADRANT / DIAL DIMENSIONS
+        const dialTilt = 90 - latitudeDeg;
+        const R = dialRadius || (H / (2 * Math.sin(φ))); // Use provided or calculate
+        
+        const quadrant = {
+          dialTiltDeg: Math.round(dialTilt * 1000) / 1000,
+          dialRadius: Math.round(R * 1000) / 1000,
+          hourLineAngleSpacingDeg: 15
+        };
+        
+        // 3. HOUR LINE COORDINATES
+        const hourLines = {};
+        for (let h = -6; h <= 6; h++) {
+          const hourAngleDeg = 15 * h;
+          const H_rad = THREE.MathUtils.degToRad(hourAngleDeg);
+          const x = R * Math.sin(H_rad);
+          const y = R * Math.cos(H_rad);
+          hourLines[`${h >= 0 ? '+' : ''}${h}h_from_noon`] = {
+            hourAngleDeg: hourAngleDeg,
+            xCoord: Math.round(x * 1000) / 1000,
+            yCoord: Math.round(y * 1000) / 1000
+          };
+        }
+        
+        // 4. DIAL CURVATURE
+        const curvature = {
+          curveRadius: Math.round(R * 1000) / 1000,
+          curveEquation: "x^2 + y^2 = R^2"
+        };
+        
+        return {
+          INPUTS: {
+            latitudeDeg: latitudeDeg,
+            gnomonHeight: gnomonHeight,
+            dialRadius: R
+          },
+          GNOMON_DIMENSIONS: gnomon,
+          QUADRANT_DIMENSIONS: quadrant,
+          HOUR_LINE_COORDINATES: hourLines,
+          CURVATURE: curvature
+        };
+      }
+
+      // Calculate initial dimensions
+      const yantraDimensions = calculateSamratYantraDimensions(
+        LATITUDE_DEG,
+        GNOMON_HEIGHT,
+        DIAL_RADIUS
+      );
+      
+      DIAL_RADIUS = yantraDimensions.INPUTS.dialRadius;
+
+      const DIMENSIONS = {
+        latitude: LATITUDE,
+        latitudeDeg: LATITUDE_DEG,
+        gnomonHeight: GNOMON_HEIGHT,
+        gnomonWidth: 10 * FEET,
+        quadrantWidth: 10 * FEET,
+        plinthRise: 2 * FEET,
+        quadrantRadius: DIAL_RADIUS,
+      };
+
+      // 1. Calculate Hypotenuse Length (The Axis)
+      DIMENSIONS.styleLength =
+        DIMENSIONS.gnomonHeight / Math.sin(DIMENSIONS.latitude);
+
+      // 2. Calculate Base Length
+      DIMENSIONS.baseLength = Math.sqrt(
+        DIMENSIONS.styleLength ** 2 - DIMENSIONS.gnomonHeight ** 2
+      );
+
+      // --- SCENE OBJECTS ---
+      const yantra = createSamratYantra();
+      scene.add(yantra);
+
+      // --- SIMULATION STATE ---
+      const state = { time: 9 }; // hour in solar time
+      const slider = document.querySelector("#time-slider");
+      const readout = document.querySelector("#time-readout");
+      const localTimeReadout = document.querySelector("#local-time-readout");
+      const dimensionsDisplay = document.querySelector("#dimensions-display");
+      const playBtn = document.querySelector("#play-toggle");
+      const resetBtn = document.querySelector("#reset-btn");
+
+      // Initialize autoplay animation (must be defined before event listeners)
+      const autoplay = gsap.fromTo(
+        state,
+        { time: 5.5 },
+        {
+          time: 18.5,
+          duration: 20,
+          repeat: -1,
+          ease: "none",
+          onUpdate: () => applySolarTime(state.time, true),
+        }
+      );
+
+      // Listen for messages from Flutter
+      window.addEventListener("message", (event) => {
+        if (event.data && event.data.type === "updateParams") {
+          if (event.data.solarTime !== undefined) {
+            applySolarTime(event.data.solarTime, false);
+          }
+          if (event.data.declination !== undefined) {
+            DECLINATION = event.data.declination;
+            updateSunPosition(state.time);
+          }
+          if (event.data.isPlaying !== undefined) {
+            if (event.data.isPlaying) {
+              autoplay.progress(timeToProgress(state.time));
+              autoplay.play();
+              setPlaying(true);
+            } else {
+              autoplay.pause();
+              setPlaying(false);
+            }
+          }
+          // Handle dimension updates
+          if (event.data.latitude !== undefined) {
+            LATITUDE_DEG = event.data.latitude;
+            const newDims = calculateSamratYantraDimensions(
+              LATITUDE_DEG,
+              GNOMON_HEIGHT,
+              DIAL_RADIUS
+            );
+            Object.assign(yantraDimensions, newDims);
+            DIAL_RADIUS = newDims.INPUTS.dialRadius;
+            DIMENSIONS.latitude = THREE.MathUtils.degToRad(LATITUDE_DEG);
+            DIMENSIONS.latitudeDeg = LATITUDE_DEG;
+            DIMENSIONS.quadrantRadius = DIAL_RADIUS;
+            updateDimensionsDisplay();
+          }
+          if (event.data.gnomonHeight !== undefined) {
+            GNOMON_HEIGHT = event.data.gnomonHeight;
+            const newDims = calculateSamratYantraDimensions(
+              LATITUDE_DEG,
+              GNOMON_HEIGHT,
+              DIAL_RADIUS
+            );
+            Object.assign(yantraDimensions, newDims);
+            DIAL_RADIUS = newDims.INPUTS.dialRadius;
+            DIMENSIONS.gnomonHeight = GNOMON_HEIGHT;
+            DIMENSIONS.quadrantRadius = DIAL_RADIUS;
+            updateDimensionsDisplay();
+          }
+          if (event.data.dialRadius !== undefined) {
+            DIAL_RADIUS = event.data.dialRadius;
+            const newDims = calculateSamratYantraDimensions(
+              LATITUDE_DEG,
+              GNOMON_HEIGHT,
+              DIAL_RADIUS
+            );
+            Object.assign(yantraDimensions, newDims);
+            DIMENSIONS.quadrantRadius = DIAL_RADIUS;
+            updateDimensionsDisplay();
+          }
+          if (event.data.longitude !== undefined) {
+            LONGITUDE_DEG = event.data.longitude;
+            updateLocalTime();
+          }
+        }
+      });
+
+      if (slider) {
+        slider.addEventListener("input", (event) => {
+          const val = parseFloat(event.target.value);
+          autoplay.pause();
+          setPlaying(false);
+          applySolarTime(val, false);
+        });
+      }
+
+      if (playBtn) {
+        playBtn.addEventListener("click", () => {
+          if (playBtn.dataset.playing === "true") {
+            autoplay.pause();
+            setPlaying(false);
+          } else {
+            autoplay.progress(timeToProgress(state.time));
+            autoplay.play();
+            setPlaying(true);
+          }
+        });
+      }
+
+      if (resetBtn) {
+        resetBtn.addEventListener("click", () => {
+          controls.reset();
+        });
+      }
+
+      function applySolarTime(time, skipSlider) {
+        state.time = THREE.MathUtils.clamp(time, 4, 20);
+        updateSunPosition(state.time);
+        updateReadout();
+        if (!skipSlider && slider) {
+          slider.value = state.time.toFixed(1);
+        }
+      }
+
+      function setPlaying(isPlaying) {
+        if (!playBtn) return;
+        playBtn.dataset.playing = String(isPlaying);
+        playBtn.textContent = isPlaying ? "Pause Orbit" : "Resume Orbit";
+      }
+
+      function timeToProgress(time) {
+        return (time - 5.5) / (18.5 - 5.5);
+      }
+
+      function updateReadout() {
+        if (!readout) return;
+        const hrs = Math.floor(state.time);
+        const mins = Math.round((state.time - hrs) * 60);
+        readout.textContent = `${String(hrs).padStart(2, "0")}:${String(
+          mins
+        ).padStart(2, "0")}`;
+        
+        // Calculate and display local time
+        updateLocalTime();
+      }
+
+      // Calculate local time from shadow position on the dial
+      function calculateLocalTimeFromShadow(solarTime) {
+        // The Samrat Yantra is an equatorial sundial
+        // The hour angle is directly related to the shadow position
+        // Solar time is already the local apparent solar time
+        
+        // To convert to Local Standard Time, we need to account for:
+        // 1. Equation of Time (EoT) correction
+        // 2. Longitude correction (difference from standard meridian)
+        
+        // Calculate day of year (1-365)
+        const now = new Date();
+        const startOfYear = new Date(now.getFullYear(), 0, 1);
+        const dayOfYear = Math.floor((now - startOfYear) / (1000 * 60 * 60 * 24)) + 1;
+        
+        // Calculate Equation of Time (EoT) in minutes
+        const B = (360 / 365) * (dayOfYear - 81);
+        const B_rad = THREE.MathUtils.degToRad(B);
+        const eot = 9.87 * Math.sin(2 * B_rad) -
+                   7.53 * Math.cos(B_rad) -
+                   1.5 * Math.sin(B_rad);
+        
+        // Longitude correction (IST uses 82.5°E as standard meridian)
+        // For India Standard Time (IST): standard meridian = 82.5°E
+        // Each degree of longitude = 4 minutes of time difference
+        const standardMeridian = 82.5; // IST standard meridian
+        const longitudeCorrection = (LONGITUDE_DEG - standardMeridian) * 4; // minutes
+        
+        // Local Standard Time = Solar Time - EoT correction + Longitude correction
+        // Note: EoT is subtracted because it represents the difference between
+        // apparent solar time and mean solar time
+        const timeCorrection = (-eot + longitudeCorrection) / 60; // convert to hours
+        const localStandardTime = solarTime + timeCorrection;
+        
+        // Normalize to 0-24 range
+        let normalizedTime = localStandardTime;
+        while (normalizedTime < 0) normalizedTime += 24;
+        while (normalizedTime >= 24) normalizedTime -= 24;
+        
+        return normalizedTime;
+      }
+
+      function updateLocalTime() {
+        if (!localTimeReadout) return;
+        const localTime = calculateLocalTimeFromShadow(state.time);
+        const hrs = Math.floor(localTime);
+        const mins = Math.round((localTime - hrs) * 60);
+        localTimeReadout.textContent = `Local Time: ${String(hrs).padStart(2, "0")}:${String(
+          mins
+        ).padStart(2, "0")}`;
+      }
+
+      function updateDimensionsDisplay() {
+        if (!dimensionsDisplay) return;
+        
+        const dims = yantraDimensions;
+        dimensionsDisplay.innerHTML = `
+          <h3>Yantra Dimensions</h3>
+          <div class="dim-row">
+            <span class="dim-label">Latitude:</span>
+            <span class="dim-value">${dims.INPUTS.latitudeDeg.toFixed(4)}°</span>
+          </div>
+          <div class="dim-row">
+            <span class="dim-label">Gnomon Height:</span>
+            <span class="dim-value">${dims.GNOMON_DIMENSIONS.height.toFixed(3)} m</span>
+          </div>
+          <div class="dim-row">
+            <span class="dim-label">Base Length:</span>
+            <span class="dim-value">${dims.GNOMON_DIMENSIONS.baseLength.toFixed(3)} m</span>
+          </div>
+          <div class="dim-row">
+            <span class="dim-label">Hypotenuse:</span>
+            <span class="dim-value">${dims.GNOMON_DIMENSIONS.hypotenuseLength.toFixed(3)} m</span>
+          </div>
+          <div class="dim-row">
+            <span class="dim-label">Dial Radius:</span>
+            <span class="dim-value">${dims.QUADRANT_DIMENSIONS.dialRadius.toFixed(3)} m</span>
+          </div>
+          <div class="dim-row">
+            <span class="dim-label">Dial Tilt:</span>
+            <span class="dim-value">${dims.QUADRANT_DIMENSIONS.dialTiltDeg.toFixed(2)}°</span>
+          </div>
+        `;
+      }
+
+      // Calculate solar time from shadow position on the dial
+      // For equatorial sundial: hour angle = angle of shadow from noon line
+      function calculateSolarTimeFromShadow(shadowAngleDeg) {
+        // Shadow angle is measured from the noon line (0° at noon)
+        // Positive angles are east (morning), negative are west (afternoon)
+        // Hour angle = shadow angle (in equatorial plane)
+        const hourAngleDeg = shadowAngleDeg;
+        const solarTime = 12 + (hourAngleDeg / 15); // 15 degrees per hour
+        return solarTime;
+      }
+
+      // Expose calculation functions globally for external access
+      window.SamratYantraCalculator = {
+        calculateDimensions: calculateSamratYantraDimensions,
+        calculateLocalTime: calculateLocalTimeFromShadow,
+        calculateSolarTimeFromShadow: calculateSolarTimeFromShadow,
+        getDimensions: () => yantraDimensions,
+        getCurrentLocalTime: () => calculateLocalTimeFromShadow(state.time),
+        getCurrentSolarTime: () => state.time
+      };
+
+      function updateSunPosition(time) {
+        const hourAngle = -THREE.MathUtils.degToRad((time - 12) * 15);
+        
+        const sinAlt =
+          Math.sin(LATITUDE) * Math.sin(DECLINATION) +
+          Math.cos(LATITUDE) * Math.cos(DECLINATION) * Math.cos(hourAngle);
+        const altitude = Math.asin(THREE.MathUtils.clamp(sinAlt, -1, 1));
+        
+        const cosAlt = Math.cos(altitude);
+        
+        const sinAz =
+          (Math.cos(DECLINATION) * Math.sin(hourAngle)) /
+          Math.max(0.0001, cosAlt);
+        const cosAz =
+          (Math.sin(DECLINATION) -
+            Math.sin(altitude) * Math.sin(LATITUDE)) /
+          (Math.max(0.0001, cosAlt) * Math.cos(LATITUDE));
+          
+        const azimuth = Math.atan2(sinAz, cosAz);
+
+        const radius = 200;
+        const x = radius * Math.sin(azimuth) * cosAlt;
+        const z = radius * Math.cos(azimuth) * cosAlt;
+        const y = radius * Math.sin(altitude);
+
+        sunLight.position.set(x, y, z);
+        sunMesh.position.copy(sunLight.position);
+      }
+
+      applySolarTime(state.time, false);
+      updateDimensionsDisplay();
+
+      function animate() {
+        requestAnimationFrame(animate);
+        controls.update();
+        renderer.render(scene, camera);
+      }
+      animate();
+
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      // --- GEOMETRY BUILDERS ---
+
+      function createSamratYantra() {
+        const group = new THREE.Group();
+        
+        const palette = {
+          plaster: new THREE.MeshStandardMaterial({
+            color: 0xf4ead4,
+            roughness: 0.6,
+            metalness: 0.02,
+          }),
+          sandstone: new THREE.MeshStandardMaterial({
+            color: 0xa65e3a,
+            roughness: 0.7,
+            metalness: 0.04,
+          }),
+          marble: new THREE.MeshStandardMaterial({
+            color: 0xfffcf5,
+            roughness: 0.4,
+            metalness: 0.05,
+            side: THREE.DoubleSide
+          }),
+        };
+
+        // Base Podium
+        const podium = new THREE.Mesh(
+          new THREE.BoxGeometry(
+            DIMENSIONS.baseLength * 2.0,
+            DIMENSIONS.plinthRise,
+            DIMENSIONS.baseLength * 2.5 // Extended for larger quadrants
+          ),
+          palette.sandstone
+        );
+        podium.position.set(0, DIMENSIONS.plinthRise / 2, 0);
+        podium.receiveShadow = true;
+        group.add(podium);
+
+        group.add(buildGnomon(palette));
+        group.add(buildQuadrant(palette, false)); // Left Wing
+        group.add(buildQuadrant(palette, true));  // Right Wing
+
+        return group;
+      }
+
+      function buildGnomon({ plaster, sandstone }) {
+        const group = new THREE.Group();
+        const { baseLength: B, gnomonHeight: H, gnomonWidth: W, plinthRise } =
+          DIMENSIONS;
+
+        const shape = new THREE.Shape();
+        shape.moveTo(-B / 2, 0);
+        shape.lineTo(B / 2, 0);
+        shape.lineTo(B / 2, H);
+        shape.closePath();
+
+        const wallGeo = new THREE.ExtrudeGeometry(shape, {
+          depth: W,
+          bevelEnabled: false,
+        });
+        wallGeo.translate(0, 0, -W / 2);
+
+        const wall = new THREE.Mesh(wallGeo, plaster);
+        wall.rotation.y = Math.PI / 2;
+        wall.position.set(0, plinthRise, 0);
+        wall.castShadow = true;
+        wall.receiveShadow = true;
+        group.add(wall);
+
+        const stairRun = new THREE.Mesh(
+          new THREE.BoxGeometry(W * 0.6, 0.8, DIMENSIONS.styleLength),
+          sandstone
+        );
+        stairRun.castShadow = true;
+        stairRun.receiveShadow = true;
+        stairRun.rotation.x = DIMENSIONS.latitude;
+        stairRun.position.set(0, plinthRise, -B / 2);
+        stairRun.translateZ(DIMENSIONS.styleLength / 2);
+        group.add(stairRun);
+
+        return group;
+      }
+
+      function buildQuadrant({ marble, sandstone }, isRightWing) {
+        const { quadrantRadius: R, quadrantWidth: W, gnomonHeight: H, plinthRise, baseLength: B } =
+          DIMENSIONS;
+
+        // Move base point towards the other edge of the triangle
+        // For right wing: move towards left edge (-B/2), so shift center left
+        // For left wing: move towards right edge (B/2), so shift center right
+        const basePointOffset = B * 0.2; // Move 20% of base length towards the edge
+        const centerOffsetX = isRightWing ? -basePointOffset : basePointOffset;
+
+        // Define arc angles in the Local Equatorial Plane (XY)
+        // Adjust angles to account for the shifted center
+        const baseAngle = -Math.PI/2; // Base point is always at -PI/2
+        const startAngle = isRightWing ? baseAngle : -Math.PI;
+        const endAngle = isRightWing ? 0 : baseAngle;
+
+        // Create a curved hollow semicircle with curved inner surface
+        // Build as a curved tube following the arc path
+        const segments = 64;
+        const depth = W * 0.8;
+        const halfDepth = depth / 2;
+        
+        const outerRadius = R;
+        const innerRadius = R - W;
+        
+        const vertices = [];
+        const uvs = [];
+        const indices = [];
+        
+        // Generate vertices for curved inner and outer surfaces
+        // Each segment has 4 vertices: outer-top, outer-bottom, inner-top, inner-bottom
+        for (let i = 0; i <= segments; i++) {
+          const angle = startAngle + (endAngle - startAngle) * (i / segments);
+          const cosA = Math.cos(angle);
+          const sinA = Math.sin(angle);
+          
+          // Outer surface vertices (curved along the arc, offset by center shift)
+          vertices.push(
+            centerOffsetX + outerRadius * cosA, outerRadius * sinA, halfDepth,   // outer top
+            centerOffsetX + outerRadius * cosA, outerRadius * sinA, -halfDepth   // outer bottom
+          );
+          
+          // Inner surface vertices (curved along the arc, offset by center shift)
+          vertices.push(
+            centerOffsetX + innerRadius * cosA, innerRadius * sinA, halfDepth,   // inner top
+            centerOffsetX + innerRadius * cosA, innerRadius * sinA, -halfDepth   // inner bottom
+          );
+          
+          // UVs
+          const u = i / segments;
+          uvs.push(
+            u, 1,  // outer top
+            u, 0,  // outer bottom
+            u, 1,  // inner top
+            u, 0   // inner bottom
+          );
+        }
+        
+        // Create indices for all surfaces
+        for (let i = 0; i < segments; i++) {
+          const base = i * 4;
+          const nextBase = (i + 1) * 4;
+          
+          // Outer curved surface (facing outward)
+          indices.push(base, nextBase, base + 1);
+          indices.push(base + 1, nextBase, nextBase + 1);
+          
+          // Inner curved surface (facing inward)
+          indices.push(base + 2, base + 3, nextBase + 2);
+          indices.push(base + 3, nextBase + 3, nextBase + 2);
+          
+          // Top edge (connecting outer and inner)
+          indices.push(base, base + 2, nextBase);
+          indices.push(base + 2, nextBase + 2, nextBase);
+          
+          // Bottom edge (connecting outer and inner)
+          indices.push(base + 1, nextBase + 1, base + 3);
+          indices.push(base + 3, nextBase + 1, nextBase + 3);
+        }
+        
+        // End caps (start and end of the arc)
+        // Start end cap
+        indices.push(0, 2, 1);
+        indices.push(1, 2, 3);
+        // End end cap
+        const endBase = segments * 4;
+        indices.push(endBase, endBase + 1, endBase + 2);
+        indices.push(endBase + 1, endBase + 3, endBase + 2);
+        
+        const dialGeo = new THREE.BufferGeometry();
+        dialGeo.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+        dialGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+        dialGeo.setIndex(indices);
+        dialGeo.computeVertexNormals();
+        
+        dialGeo.translate(0, 0, -W * 0.4);
+
+        const dial = new THREE.Mesh(dialGeo, marble);
+        dial.castShadow = true;
+        dial.receiveShadow = true;
+
+        const group = new THREE.Group();
+        // Pivot at center of the style (hypotenuse)
+        // The pivot stays at center, but the arc geometry is shifted
+        const centerY = plinthRise + H * 0.5;
+        group.position.set(0, centerY, 0);
+        
+        // Tilt 90 - Latitude to align Z with Celestial Pole
+        group.rotation.x = (Math.PI / 2) - DIMENSIONS.latitude;
+        group.add(dial);
+
+        // --- UPDATED Buttress/Support ---
+        // The buttress supports the "Horizon" end of the arc.
+        // Because the arc Radius is now large enough to touch the ground at the bottom,
+        // the "Horizon" end is quite high up.
+        
+        const horizonAngle = isRightWing ? 0 : -Math.PI; // 0 is East, -PI is West
+        const supportRadius = R - W/2;
+
+        // Calculate buttress height needed to reach the Plinth
+        // In world space, the group center is at Y = centerY.
+        // The Horizon end (local Y=0) is at World Y = centerY.
+        // So the buttress needs to be centerY tall.
+        
+        const buttressH = centerY;
+        
+        const buttress = new THREE.Mesh(
+          new THREE.BoxGeometry(W * 0.6, buttressH, W * 0.6),
+          sandstone
+        );
+
+        // Local Position in tilted group, adjusted for arc center offset
+        const bx = centerOffsetX + supportRadius * Math.cos(horizonAngle);
+        // Shift down by half height so its top is at the arc level
+        const by = supportRadius * Math.sin(horizonAngle) - buttressH * 0.5;
+
+        buttress.position.set(bx, by, W * 0.6); 
+
+        // Counter-tilt so it stands straight up
+        buttress.rotation.x = -group.rotation.x;
+
+        buttress.castShadow = true;
+        buttress.receiveShadow = true;
+        group.add(buttress);
+
+        return group;
+      }
+    </script>
+  </body>
+</html>
+

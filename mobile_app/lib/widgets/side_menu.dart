@@ -195,6 +195,16 @@ class SideMenu extends StatelessWidget {
                               onClose();
                             },
                           ),
+                          // Hindu Calendar - only in Heritage mode
+                          if (mode == AppMode.heritage)
+                            _MenuItem(
+                              icon: Icons.calendar_today,
+                              label: 'Hindu Calendar',
+                              onTap: () {
+                                onNavigate('hinduCalendar');
+                                onClose();
+                              },
+                            ),
                           _MenuItem(
                             icon: Icons.settings,
                             label: 'Settings',

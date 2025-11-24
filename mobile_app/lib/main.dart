@@ -13,6 +13,7 @@ import 'screens/community_screen.dart';
 import 'screens/yantra_detail_screen.dart';
 import 'screens/placeholder_screens.dart';
 import 'screens/voice_assistant_wrapper.dart';
+import 'screens/hindu_calendar_screen.dart';
 import 'widgets/side_menu.dart';
 import 'widgets/nav_button.dart';
 import 'models/app_mode.dart';
@@ -129,6 +130,7 @@ class _MainScreenState extends State<MainScreen> {
         // Main app
         return Scaffold(
           backgroundColor: AppColors.deepNavy,
+          resizeToAvoidBottomInset: false,
           body: Stack(
             children: [
               // Content (rendered first, behind menu)
@@ -294,6 +296,8 @@ class _MainScreenState extends State<MainScreen> {
                     viewModel.navigateToScreen(AppScreen.profile);
                   } else if (tab == 'docs') {
                     viewModel.navigateToScreen(AppScreen.docs);
+                  } else if (tab == 'hinduCalendar') {
+                    viewModel.navigateToScreen(AppScreen.hinduCalendar);
                   }
                 },
               ),
@@ -344,6 +348,8 @@ class _MainScreenState extends State<MainScreen> {
         return const ProfileScreen();
       case AppScreen.docs:
         return const DocsScreen();
+      case AppScreen.hinduCalendar:
+        return const HinduCalendarScreen();
       default:
         return const SizedBox();
     }
