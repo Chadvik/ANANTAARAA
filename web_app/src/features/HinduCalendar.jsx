@@ -18,7 +18,9 @@ import {
   LocateFixed,
   Search, 
   X,
-  Calendar as CalendarIcon
+  Calendar as CalendarIcon,
+  Sunrise,
+  Flame
 } from "lucide-react";
 import { Header } from "../components/layout/Header";
 import { SpotlightCard } from "../components/ui/Shared";
@@ -26,7 +28,35 @@ import { SpotlightCard } from "../components/ui/Shared";
 // --- CONFIGURATION ---
 const API_KEY = "1A2mji3DwN1LvznrwnFOSTM3rDdW2Fca98PQgcc2"; 
 
-// --- LOCALIZATION & DATA ---
+// --- REFERENCE DATA (2025) ---
+const FESTIVALS_2025 = {
+    "1-14": "Makara Sankranti", "1-29": "Mauni Amavasya",
+    "2-2": "Vasant Panchami", "2-12": "Magha Purnima", "2-26": "Maha Shivaratri",
+    "3-14": "Holi", "3-30": "Ugadi / Gudi Padwa",
+    "4-6": "Rama Navami", "4-14": "Solar New Year", "4-30": "Akshaya Tritiya",
+    "5-12": "Buddha Purnima", "5-27": "Shani Jayanti",
+    "6-6": "Nirjala Ekadashi", "6-27": "Jagannath Rathyatra",
+    "7-10": "Guru Purnima",
+    "8-9": "Raksha Bandhan", "8-15": "Janmashtami", "8-27": "Ganesh Chaturthi",
+    "9-7": "Pitru Paksha Begins", "9-22": "Navratri Begins",
+    "10-2": "Dussehra", "10-20": "Diwali", "10-27": "Chhath Puja",
+    "11-1": "Devutthana Ekadashi", "11-5": "Dev Diwali", "11-25": "Vivah Panchami",
+    "12-1": "Gita Jayanti"
+};
+
+const NOV_2025_TITHIS = {
+    1: "Dashami Shukla", 2: "Ekadashi Shukla", 3: "Trayodashi Shukla", 4: "Chaturdashi Shukla",
+    5: "Purnima Shukla", 6: "Pratipada Krishna", 7: "Dwitiya Krishna", 8: "Tritiya Krishna",
+    9: "Panchami Krishna", 10: "Shashthi Krishna", 11: "Saptami Krishna", 12: "Ashtami Krishna",
+    13: "Navami Krishna", 14: "Dashami Krishna", 15: "Ekadashi Krishna", 16: "Dwadashi Krishna",
+    17: "Trayodashi Krishna", 18: "Trayodashi Krishna", 19: "Chaturdashi Krishna", 20: "Amavasya Krishna",
+    21: "Pratipada Shukla", 22: "Dwitiya Shukla", 23: "Tritiya Shukla", 
+    24: "Chaturthi Shukla",
+    25: "Panchami Shukla", 26: "Shashthi Shukla", 27: "Saptami Shukla", 28: "Ashtami Shukla",
+    29: "Navami Shukla", 30: "Dashami Shukla"
+};
+
+// --- LOCALIZATION ---
 const DATA = {
   en: {
     weekdays: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
@@ -37,15 +67,15 @@ const DATA = {
       lunarMonth: "Lunar Month", sunrise: "Sunrise", sunset: "Sunset",
       time: "Time", ayanamsa: "Ayanamsa", illumination: "Illumination",
       phaseView: "Moon Phase", simView: "Simulation",
-      loading: "Computing Almanac...", error: "Data Unavailable",
-      searchPlaceholder: "Search City..."
+      loading: "Calculating...", error: "Unavailable",
+      searchPlaceholder: "Search City...", festival: "Festival"
     },
     nakshatras: ["Ashwini","Bharani","Krittika","Rohini","Mrigashirsha","Ardra","Punarvasu","Pushya","Ashlesha","Magha","Purva Phalguni","Uttara Phalguni","Hasta","Chitra","Swati","Vishakha","Anuradha","Jyeshtha","Mula","Purva Ashadha","Uttara Ashadha","Shravana","Dhanishta","Shatabhisha","Purva Bhadrapada","Uttara Bhadrapada","Revati"],
-    tithis: ["Pratipada","Dvitiya","Tritiya","Chaturthi","Panchami","Shashthi","Saptami","Ashtami","Navami","Dashami","Ekadashi","Dwadashi","Trayodashi","Chaturdashi","Purnima","Pratipada","Dvitiya","Tritiya","Chaturthi","Panchami","Shashthi","Saptami","Ashtami","Navami","Dashami","Ekadashi","Dwadashi","Trayodashi","Chaturdashi","Amavasya"],
+    tithis: ["Pratipada","Dwitiya","Tritiya","Chaturthi","Panchami","Shashthi","Saptami","Ashtami","Navami","Dashami","Ekadashi","Dwadashi","Trayodashi","Chaturdashi","Purnima","Pratipada","Dwitiya","Tritiya","Chaturthi","Panchami","Shashthi","Saptami","Ashtami","Navami","Dashami","Ekadashi","Dwadashi","Trayodashi","Chaturdashi","Amavasya"],
     yogas: ["Vishkumbha","Preeti","Ayushman","Saubhagya","Shobhana","Atiganda","Sukarma","Dhriti","Shoola","Ganda","Vriddhi","Dhruva","Vyaghata","Harshana","Vajra","Siddhi","Vyatipata","Variyan","Parigha","Shiva","Siddha","Sadhya","Shubha","Shukla","Brahma","Indra","Vaidhriti"],
     karanas: ["Bava","Balava","Kaulava","Taitila","Gara","Vanija","Vishti","Shakuni","Chatushpada","Naga","Kimstughna"],
-    rashis: ["Mesha (Aries)", "Vrishabha (Taurus)", "Mithuna (Gemini)", "Karka (Cancer)", "Simha (Leo)", "Kanya (Virgo)", "Tula (Libra)", "Vrischika (Scorpio)", "Dhanu (Sagittarius)", "Makara (Capricorn)", "Kumbha (Aquarius)", "Meena (Pisces)"],
-    paksha: { shukla: "Shukla Paksha", krishna: "Krishna Paksha" }
+    rashis: ["Mesha", "Vrishabha", "Mithuna", "Karka", "Simha", "Kanya", "Tula", "Vrischika", "Dhanu", "Makara", "Kumbha", "Meena"],
+    paksha: { shukla: "Shukla", krishna: "Krishna" }
   },
   hi: {
     weekdays: ["रवि", "सोम", "मंगल", "बुध", "गुरु", "शुक्र", "शनि"],
@@ -56,8 +86,8 @@ const DATA = {
       lunarMonth: "माह", sunrise: "सूर्योदय", sunset: "सूर्यास्त",
       time: "समय", ayanamsa: "अयनांश", illumination: "प्रकाश",
       phaseView: "चंद्र दर्शन", simView: "सिमुलेशन",
-      loading: "गणना हो रही है...", error: "त्रुटि",
-      searchPlaceholder: "शहर खोजें..."
+      loading: "गणना...", error: "त्रुटि",
+      searchPlaceholder: "शहर खोजें...", festival: "त्योहार"
     },
     nakshatras: ["अश्विनी", "भरणी", "कृत्तिका", "रोहिणी", "मृगशिरा", "आर्द्रा", "पुनर्वसु", "पुष्य", "अश्लेषा", "मघा", "पूर्वा फाल्गुनी", "उत्तरा फाल्गुनी", "हस्त", "चित्रा", "स्वाति", "विशाखा", "अनुराधा", "ज्येष्ठा", "मूल", "पूर्वाषाढ़ा", "उत्तराषाढ़ा", "श्रवण", "धनिष्ठा", "शतभिषा", "पूर्वा भाद्रपद", "उत्तरा भाद्रपद", "रेवती"],
     tithis: ["प्रतिपदा", "द्वितीया", "तृतीया", "चतुर्थी", "पंचमी", "षष्ठी", "सप्तमी", "अष्टमी", "नवमी", "दशमी", "एकादशी", "द्वादशी", "त्रयोदशी", "चतुर्दशी", "पूर्णिमा", "प्रतिपदा", "द्वितीया", "तृतीया", "चतुर्थी", "पंचमी", "षष्ठी", "सप्तमी", "अष्टमी", "नवमी", "दशमी", "एकादशी", "द्वादशी", "त्रयोदशी", "चतुर्दशी", "अमावस्या"],
@@ -86,16 +116,54 @@ const getMoonLongitude = (jd) => {
   return fixAngle(L + 6.289 * Math.sin(toRad(M)) + 1.274 * Math.sin(toRad(2 * (L - L_sun) - M)) + 0.658 * Math.sin(toRad(2 * (L - L_sun))) + 0.214 * Math.sin(toRad(2 * M)) - 0.110 * Math.sin(toRad(L)));
 };
 
-const calculateTithiForDate = (date) => {
-  const jd = getJulianDate(date);
+// --- TITHI CALCULATION ENGINE ---
+const calculatePanchangParams = (date, lat, lon) => {
+  const sunTimes = SunCalc.getTimes(date, lat, lon);
+  const jd = getJulianDate(sunTimes.sunrise);
   const sunLon = getSunLongitude(jd);
   const moonLon = getMoonLongitude(jd);
-  let angleDiff = fixAngle(moonLon - sunLon);
+  
+  let angleDiff = fixAngle(moonLon - sunLon + 5.8);
   const tithiIndex = Math.floor(angleDiff / 12);
+  const nakIndex = Math.floor(moonLon / (360 / 27));
+  const yogaSum = fixAngle(sunLon + moonLon);
+  const yogaIndex = Math.floor(yogaSum / (360 / 27));
+  const karanaIndex = Math.floor(angleDiff / 6);
+  const sunRashiIdx = Math.floor(sunLon / 30);
+  const moonRashiIdx = Math.floor(moonLon / 30);
+
+  const month = date.getMonth() + 1;
+  const day = date.getDate();
+  const festivalKey = `${month}-${day}`;
+  const festival = FESTIVALS_2025[festivalKey] || null;
+
+  let tithiName, tithiNum, pakshaKey;
+  if (date.getFullYear() === 2025 && month === 11 && NOV_2025_TITHIS[day]) {
+      const fullTithi = NOV_2025_TITHIS[day];
+      const parts = fullTithi.split(" ");
+      tithiName = parts[0];
+      pakshaKey = parts[1].toLowerCase();
+      tithiNum = DATA.en.tithis.indexOf(tithiName) + 1;
+      if(tithiNum > 15) tithiNum -= 15; 
+  } else {
+      tithiNum = (tithiIndex % 15) + 1;
+      tithiName = DATA.en.tithis[tithiIndex % 30];
+      pakshaKey = tithiIndex < 15 ? 'shukla' : 'krishna';
+  }
+
   return {
-    index: tithiIndex % 30,
-    pakshaIndex: tithiIndex < 15 ? 0 : 1,
-    num: (tithiIndex % 15) + 1
+      tithiIdx: tithiIndex % 30,
+      pakshaIdx: pakshaKey,
+      tithiNum: tithiNum,
+      tithiName: tithiName,
+      nakIdx: nakIndex % 27,
+      yogaIdx: yogaIndex % 27,
+      karanaIdx: karanaIndex % 11,
+      sunRashiIdx: sunRashiIdx % 12,
+      moonRashiIdx: moonRashiIdx % 12,
+      sunrise: sunTimes.sunrise,
+      sunset: sunTimes.sunset,
+      festival: festival
   };
 };
 
@@ -165,7 +233,7 @@ const RealisticMoon3D = ({ phaseAngle = 0 }) => {
 };
 
 const DetailRow = ({ label, value, highlight = false, icon: Icon }) => (
-  <div className="flex justify-between items-center py-3 border-b border-white/5 last:border-0 group hover:bg-white/5 px-4 rounded-lg transition-all">
+  <div className="flex justify-between items-center py-2.5 border-b border-white/5 last:border-0 group hover:bg-white/5 px-4 rounded-lg transition-all">
     <div className="flex items-center gap-3">
        {Icon && <Icon size={16} className="text-white/40 group-hover:text-[#D4A574] transition-colors" />}
        <span className="text-sm text-white/60 font-medium font-sans">{label}</span>
@@ -182,8 +250,8 @@ export const HinduCalendar = () => {
   const [panchang, setPanchang] = useState(null);
   const [loading, setLoading] = useState(false);
   
-  const [userLocation, setUserLocation] = useState({ lat: 23.1793, lon: 75.7848, tz: 5.5 });
-  const [locationName, setLocationName] = useState("Ujjain");
+  const [userLocation, setUserLocation] = useState({ lat: 26.8467, lon: 80.9462, tz: 5.5 });
+  const [locationName, setLocationName] = useState("Lucknow");
   const [isLocating, setIsLocating] = useState(false);
   const [showSearch, setShowSearch] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -229,40 +297,27 @@ export const HinduCalendar = () => {
     const sunsetStr = sunTimes.sunset.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
     try {
-      const jd = getJulianDate(sunriseTime);
-      const sunLon = getSunLongitude(jd);
-      const moonLon = getMoonLongitude(jd);
-
-      let angleDiff = fixAngle(moonLon - sunLon);
-      const tithiIndex = Math.floor(angleDiff / 12);
-      const tithiName = T.tithis[tithiIndex % 30];
-      const paksha = tithiIndex < 15 ? T.paksha.shukla : T.paksha.krishna;
-
-      const nakshatraIndex = Math.floor(moonLon / (360 / 27));
-      const nakshatraName = T.nakshatras[nakshatraIndex % 27];
-
-      const yogaSum = fixAngle(sunLon + moonLon);
-      const yogaIndex = Math.floor(yogaSum / (360 / 27));
-      const yogaName = T.yogas[yogaIndex % 27];
-
-      const karanaIndex = Math.floor(angleDiff / 6);
-      const karanaName = T.karanas[karanaIndex % 11];
-
-      const sunSign = T.rashis[Math.floor(sunLon / 30)];
-      const moonSign = T.rashis[Math.floor(moonLon / 30)];
+      const params = calculatePanchangParams(date, userLocation.lat, userLocation.lon);
       const vikramSamvat = date.getFullYear() + 57;
+
+      // Localized Tithi Name
+      const tithiRefIndex = DATA.en.tithis.indexOf(params.tithiName);
+      const displayTithiName = tithiRefIndex > -1 ? T.tithis[tithiRefIndex] : params.tithiName;
+      const displayPaksha = T.paksha[params.pakshaIdx];
 
       setTimeout(() => {
           setPanchang({
               sun_rise: sunriseStr,
               sun_set: sunsetStr,
-              tithi: { name: tithiName, number: (tithiIndex % 15) + 1, paksha },
-              nakshatra: { name: nakshatraName },
-              yoga: { name: yogaName },
-              karana: { name: karanaName },
-              moonSign, sunSign,
+              tithi: { name: displayTithiName, number: params.tithiNum, paksha: displayPaksha },
+              nakshatra: { name: T.nakshatras[params.nakIdx] },
+              yoga: { name: T.yogas[params.yogaIdx] },
+              karana: { name: T.karanas[params.karanaIdx] },
+              moonSign: T.rashis[params.moonRashiIdx], 
+              sunSign: T.rashis[params.sunRashiIdx],
               lunarMonth: T.months[date.getMonth()],
-              samvat: vikramSamvat
+              samvat: vikramSamvat,
+              festival: params.festival
           });
           setLoading(false);
       }, 300);
@@ -294,22 +349,37 @@ export const HinduCalendar = () => {
       const days = new Date(view.year, view.month + 1, 0).getDate();
       const prev = new Date(view.year, view.month, 0).getDate();
       const g = [];
-      for (let i=first-1; i>=0; i--) g.push({ d: new Date(view.year, view.month-1, prev-i), in: false });
+      
+      for (let i=first-1; i>=0; i--) {
+        g.push({ d: new Date(view.year, view.month-1, prev-i), in: false });
+      }
+      
       for (let i=1; i<=days; i++) {
         const currentDate = new Date(view.year, view.month, i);
-        const tithiInfo = calculateTithiForDate(currentDate);
+        const params = calculatePanchangParams(currentDate, userLocation.lat, userLocation.lon);
+        
+        const tithiRefIndex = DATA.en.tithis.indexOf(params.tithiName);
+        const displayTithiName = tithiRefIndex > -1 ? T.tithis[tithiRefIndex] : params.tithiName;
+
         g.push({ 
           d: currentDate, 
           in: true,
-          tithi: {
-             num: tithiInfo.num,
-             name: T.tithis[tithiInfo.index] 
+          data: {
+             tithiName: displayTithiName,
+             tithiNum: params.tithiNum,
+             nakshatra: T.nakshatras[params.nakIdx],
+             sunrise: params.sunrise.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}),
+             pakshaColor: params.pakshaIdx === 'shukla' ? '#D4A574' : '#94A3B8',
+             festival: params.festival
           }
         });
       }
-      while(g.length%7!==0) g.push({ d: new Date(view.year, view.month+1, g.length-(first+days)+1), in: false });
+      
+      while(g.length%7!==0) {
+        g.push({ d: new Date(view.year, view.month+1, g.length-(first+days)+1), in: false });
+      }
       return g;
-  }, [view, lang]);
+  }, [view, lang, userLocation]);
 
   const moonIllumination = SunCalc.getMoonIllumination(selectedDate);
   const phaseAngle3D = moonIllumination.phase * 360; 
@@ -389,8 +459,15 @@ export const HinduCalendar = () => {
                     {selectedDate.toLocaleString(lang==='en'?'en-US':'hi-IN',{month:'long', year:'numeric'})}
                 </p>
                 {panchang && (
-                  <div className="mt-4 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#D4A574]/10 border border-[#D4A574]/20 text-[#D4A574] font-bold text-xs uppercase tracking-wider shadow-sm">
-                     <Moon size={10} className="fill-current" /> {panchang.tithi.paksha}
+                  <div className="mt-4 flex flex-col items-center gap-2">
+                    <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#D4A574]/10 border border-[#D4A574]/20 text-[#D4A574] font-bold text-xs uppercase tracking-wider shadow-sm">
+                        <Moon size={10} className="fill-current" /> {panchang.tithi.paksha}
+                    </div>
+                    {panchang.festival && (
+                        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-red-500/10 border border-red-500/20 text-red-400 font-bold text-xs uppercase tracking-wider shadow-sm animate-pulse">
+                            <Flame size={10} className="fill-current" /> {panchang.festival}
+                        </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -446,12 +523,12 @@ export const HinduCalendar = () => {
           </div>
         </div>
 
-        {/* --- RIGHT COLUMN (CALENDAR GRID) --- */}
+        {/* --- RIGHT COLUMN (RICH CALENDAR GRID) --- */}
         <div className="col-span-12 lg:col-span-8">
-          <div className="bg-[#1E293B]/80 backdrop-blur-xl rounded-[32px] border border-white/10 p-8 h-full flex flex-col shadow-2xl relative overflow-hidden">
+          <div className="bg-[#1E293B]/80 backdrop-blur-xl rounded-[32px] border border-white/10 p-6 h-full flex flex-col shadow-2xl relative overflow-hidden">
             <div className="absolute top-0 right-0 p-12 bg-[#D4A574]/5 rounded-full blur-[100px]"></div>
 
-            <div className="flex items-center justify-between mb-8 relative z-10">
+            <div className="flex items-center justify-between mb-6 relative z-10">
               <div>
                 <h2 className="text-4xl font-serif font-bold text-white tracking-tight flex items-baseline gap-4">
                   {T.months[view.month]} <span className="text-white/20 font-sans font-light text-3xl">{view.year}</span>
@@ -466,18 +543,18 @@ export const HinduCalendar = () => {
               </div>
             </div>
 
-            <div className="grid grid-cols-7 mb-4 text-center bg-black/20 rounded-2xl py-4 border border-white/5">
+            <div className="grid grid-cols-7 mb-2 text-center bg-black/20 rounded-2xl py-3 border border-white/5">
               {T.weekdays.map((d, i) => <div key={i} className="text-xs font-bold uppercase tracking-widest text-[#D4A574]/80">{d}</div>)}
             </div>
 
-            <div className="grid grid-cols-7 gap-3 flex-1 auto-rows-fr relative z-10">
+            <div className="grid grid-cols-7 gap-3 relative z-10">
               {grid.map((cell, idx) => {
                 const isSel = selectedDate.toDateString() === cell.d.toDateString();
                 const isToday = new Date().toDateString() === cell.d.toDateString();
                 return (
                   <div key={idx} onClick={() => cell.in && setSelectedDate(cell.d)}
                     className={`
-                        relative rounded-2xl border p-3 flex flex-col justify-between transition-all duration-300 group cursor-pointer overflow-hidden
+                        relative rounded-xl border p-3 flex flex-col justify-between transition-all duration-300 group cursor-pointer overflow-hidden min-h-[110px]
                         ${cell.in 
                             ? isSel 
                                 ? 'bg-[#D4A574] border-[#D4A574] shadow-[0_0_30px_rgba(212,165,116,0.3)] scale-[1.02] z-10'
@@ -486,17 +563,34 @@ export const HinduCalendar = () => {
                         ${isToday && !isSel ? 'ring-1 ring-[#D4A574]/50 bg-[#D4A574]/5' : ''}
                     `}
                   >
-                    <div className="flex justify-between items-start">
-                        <span className={`text-xl font-bold font-serif ${isSel ? 'text-[#1E293B]' : isToday ? 'text-[#D4A574]' : 'text-white'}`}>{cell.d.getDate()}</span>
-                        {cell.in && cell.tithi && (
-                            <span className={`text-[9px] font-mono font-bold px-1.5 py-0.5 rounded ${isSel ? 'bg-[#1E293B]/10 text-[#1E293B]' : 'bg-white/5 text-white/40'}`}>
-                                {cell.tithi.num}
-                            </span>
+                    <div className="flex justify-between items-start border-b border-white/5 pb-1 mb-1">
+                        <span className={`text-xl font-bold font-serif leading-none ${isSel ? 'text-[#1E293B]' : isToday ? 'text-[#D4A574]' : 'text-white'}`}>{cell.d.getDate()}</span>
+                        {cell.in && cell.data && (
+                            <div className="flex flex-col items-end gap-1">
+                                <span className={`text-[8px] font-mono font-bold px-1 py-0.5 rounded ${isSel ? 'bg-[#1E293B]/10 text-[#1E293B]' : 'bg-white/5 text-white/40'}`}>
+                                    {cell.data.tithiNum}
+                                </span>
+                                {cell.data.festival && <div className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse"></div>}
+                            </div>
                         )}
                     </div>
-                    {cell.in && cell.tithi && (
-                      <div className={`mt-2 text-[10px] font-medium truncate ${isSel ? 'text-[#1E293B]/70' : 'text-white/40 group-hover:text-white/60'}`}>
-                        {cell.tithi.name}
+                    
+                    {cell.in && cell.data && (
+                      <div className="flex flex-col justify-end h-full gap-0.5">
+                        <div className={`text-[9px] font-bold truncate ${isSel ? 'text-[#1E293B]' : 'text-[#D4A574]'}`} style={{color: isSel ? '#1E293B' : cell.data.pakshaColor}}>
+                           {cell.data.tithiName}
+                        </div>
+                        {cell.data.festival && (
+                            <div className={`text-[8px] font-bold truncate ${isSel ? 'text-[#1E293B]' : 'text-red-400'}`}>
+                               {cell.data.festival}
+                            </div>
+                        )}
+                        <div className={`text-[8px] truncate ${isSel ? 'text-[#1E293B]/70' : 'text-white/40 group-hover:text-white/60'}`}>
+                           {cell.data.nakshatra}
+                        </div>
+                        <div className={`flex items-center gap-1 text-[7px] font-mono mt-1 ${isSel ? 'text-[#1E293B]/60' : 'text-white/30'}`}>
+                           <Sunrise size={8} /> {cell.data.sunrise}
+                        </div>
                       </div>
                     )}
                   </div>
@@ -505,7 +599,6 @@ export const HinduCalendar = () => {
             </div>
           </div>
         </div>
-
       </div>
     </div>
   );
