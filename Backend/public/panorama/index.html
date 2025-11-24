@@ -23,9 +23,17 @@
 		<style type="text/css">
 			@-ms-viewport { width: device-width; }
 			@media only screen and (min-device-width: 800px) { html { overflow:hidden; } }
-			* { padding: 0; margin: 0; }
+			* { padding: 0; margin: 0; box-sizing:border-box; }
 			html { height: 100%; }
-			body { height: 100%; overflow:hidden; }
+			body {
+				height: 100%;
+				overflow:hidden;
+				font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+				background:#000;
+				color:#fff;
+			}
+			body.std-mode { background:#000; }
+			body.vr-mode { background:#050505; }
 			div#container { height: 100%; min-height: 100%; width: 100%; margin: 0 auto; }
 			div#tourDIV {
 				height:100%;
@@ -41,6 +49,14 @@
 				-moz-user-select: none;
 				-o-user-select: none;
 				user-select: none;
+				z-index:1;
+			}
+			div#panoDIV > * {
+				z-index:1 !important;
+			}
+			div#panoDIV canvas,
+			div#panoDIV iframe {
+				z-index:1 !important;
 			}
 			#motionPermissionButton {
 				position:absolute;
@@ -56,7 +72,7 @@
 				line-height:1;
 				letter-spacing:0.01em;
 				cursor:pointer;
-				z-index:20;
+				z-index:25;
 				box-shadow:0 6px 18px rgba(0,0,0,0.35);
 				transition:background 0.2s ease, transform 0.2s ease;
 			}
@@ -65,6 +81,173 @@
 			}
 			#motionPermissionButton.hidden {
 				display:none;
+			}
+			.vr-overlay {
+				position:fixed !important;
+				top:50% !important;
+				left:50% !important;
+				transform:translate(-50%, -50%) !important;
+				background:rgba(19,25,32,0.95) !important;
+				padding:1.25rem 2.5rem !important;
+				border-radius:999px !important;
+				box-shadow:0 20px 60px rgba(0,0,0,0.6), 0 0 0 0 rgba(45,212,191,0.4) !important;
+				display:flex !important;
+				align-items:center !important;
+				gap:1rem !important;
+				z-index:999999 !important;
+				border:1px solid rgba(255,255,255,0.12) !important;
+				backdrop-filter:blur(8px) !important;
+				pointer-events:auto !important;
+				animation:vrPulse 2s ease-in-out infinite !important;
+				visibility:visible !important;
+				opacity:1 !important;
+			}
+			@keyframes vrPulse {
+				0%, 100% { box-shadow:0 20px 60px rgba(0,0,0,0.6), 0 0 0 0 rgba(45,212,191,0.4); }
+				50% { box-shadow:0 20px 60px rgba(0,0,0,0.6), 0 0 0 8px rgba(45,212,191,0); }
+			}
+			.vr-overlay.hidden { display:none !important; }
+			body:not(.vr-mode) .vr-overlay { display:flex !important; }
+			.vr-overlay span {
+				font-size:1rem;
+				font-weight:600;
+				letter-spacing:0.02em;
+				color:#f5f5f5;
+				white-space:nowrap;
+			}
+			.vr-overlay {
+				cursor:pointer;
+			}
+			.vr-overlay button {
+				padding:0.6rem 1.2rem;
+				border-radius:999px;
+				border:none;
+				background:#2dd4bf;
+				color:#041014;
+				font-weight:600;
+				cursor:pointer;
+				transition:transform 0.2s ease, box-shadow 0.2s ease;
+				box-shadow:0 10px 30px rgba(45,212,191,0.35);
+			}
+			.vr-overlay:hover { transform:translate(-50%, -50%) scale(1.02); }
+			.vr-overlay button:hover { transform:translateY(-1px); }
+			.vr-overlay button:active { transform:scale(0.97); }
+			.vr-bottom-bar {
+				position:fixed;
+				left:0;
+				right:0;
+				bottom:0;
+				padding:0.85rem 1.5rem;
+				display:flex;
+				align-items:center;
+				justify-content:space-between;
+				background:linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.85) 100%);
+				z-index:9998;
+				pointer-events:none;
+			}
+			.vr-bottom-bar > * { pointer-events:auto; }
+			.vr-info {
+				font-size:0.9rem;
+				text-transform:uppercase;
+				letter-spacing:0.1em;
+				color:#d1d5db;
+			}
+			.vr-controls {
+				display:flex;
+				align-items:center;
+				gap:0.45rem;
+				background:rgba(7,8,12,0.7);
+				padding:0.5rem 0.75rem;
+				border-radius:999px;
+				border:1px solid rgba(255,255,255,0.05);
+			}
+			.vr-icon {
+				width:42px;
+				height:42px;
+				border-radius:12px;
+				background:rgba(255,255,255,0.08);
+				display:flex;
+				align-items:center;
+				justify-content:center;
+				color:#f5f5f5;
+				font-size:1.15rem;
+				cursor:pointer;
+				border:none;
+				transition:background 0.2s ease, transform 0.2s ease;
+			}
+			.vr-icon:hover { background:rgba(255,255,255,0.2); transform:translateY(-1px); }
+			.vr-icon:active { transform:scale(0.95); }
+			.vr-icon.primary { background:#2dd4bf; color:#041014; }
+			body.vr-mode .vr-overlay { display:none; }
+			body.vr-mode .vr-bottom-bar { background:linear-gradient(180deg, rgba(5,5,6,0.2), rgba(5,5,6,0.8)); }
+			body.vr-mode:after {
+				content:"";
+				position:absolute;
+				top:50%;
+				left:50%;
+				height:100%;
+				width:3px;
+				background:rgba(255,255,255,0.15);
+				transform:translate(-50%, -50%);
+				z-index:12;
+				pointer-events:none;
+			}
+			body.vr-mode .vr-bottom-bar .vr-info::after {
+				content:"VR MODE";
+				margin-left:0.75rem;
+				padding:0.1rem 0.55rem;
+				border-radius:999px;
+				background:rgba(45,212,191,0.15);
+				border:1px solid rgba(45,212,191,0.45);
+				color:#2dd4bf;
+				font-size:0.7rem;
+				font-weight:600;
+				letter-spacing:0.15em;
+			}
+			@media (max-width: 768px) {
+				.vr-overlay {
+					padding:1rem 1.5rem;
+					min-width:280px;
+					max-width:90%;
+					font-size:0.9rem;
+				}
+				.vr-overlay span {
+					font-size:0.9rem;
+					white-space:normal;
+					text-align:center;
+				}
+				.vr-overlay button {
+					padding:0.5rem 1rem;
+					font-size:0.85rem;
+				}
+				.vr-bottom-bar {
+					padding:0.65rem 1rem;
+				}
+				.vr-icon {
+					width:38px;
+					height:38px;
+					font-size:1rem;
+				}
+				.vr-info {
+					font-size:0.75rem;
+				}
+			}
+			@media (max-width: 480px) {
+				.vr-overlay {
+					flex-direction:column;
+					gap:0.75rem;
+					padding:1.25rem 1.5rem;
+				}
+				.vr-overlay span {
+					text-align:center;
+				}
+			}
+			.vr-overlay {
+				-webkit-tap-highlight-color:transparent;
+				touch-action:manipulation;
+			}
+			.vr-overlay * {
+				-webkit-tap-highlight-color:transparent;
 			}
 		</style>
 				<!--[if !IE]><!-->
@@ -373,14 +556,212 @@
 					init: init
 				};
 			})();
+			var uiState = {
+				overlay: null,
+				enterButtons: [],
+				actionButtons: [],
+				player: null,
+				isVr: false
+			};
+
+			function initUiShell() {
+				uiState.overlay = document.getElementById('vrOverlay');
+				var primaryBtn = document.getElementById('enterVrButton');
+				var secondaryBtn = document.getElementById('secondaryVrButton');
+				uiState.enterButtons = [primaryBtn, secondaryBtn].filter(function(btn){ return !!btn; });
+				
+				function handleVrEntry(e) {
+					if (e) {
+						e.preventDefault();
+						e.stopPropagation();
+					}
+					if (!uiState.isVr) {
+						triggerVrEntry();
+					}
+				}
+				
+				uiState.enterButtons.forEach(function(btn){
+					btn.addEventListener('click', handleVrEntry);
+					btn.addEventListener('touchend', handleVrEntry);
+				});
+				
+				if (uiState.overlay) {
+					uiState.overlay.addEventListener('click', function(e){
+						if (!uiState.isVr) {
+							handleVrEntry(e);
+						}
+					});
+					uiState.overlay.addEventListener('touchend', function(e){
+						if (!uiState.isVr) {
+							handleVrEntry(e);
+						}
+					});
+					uiState.overlay.addEventListener('dblclick', triggerVrEntry);
+				}
+				
+				uiState.actionButtons = Array.prototype.slice.call(document.querySelectorAll('.vr-icon[data-action]'));
+				uiState.actionButtons.forEach(function(btn){
+					function handleAction(e) {
+						if (e) {
+							e.preventDefault();
+							e.stopPropagation();
+						}
+						var action = btn.getAttribute('data-action');
+						handleAuxAction(action);
+					}
+					btn.addEventListener('click', handleAction);
+					btn.addEventListener('touchend', handleAction);
+				});
+				
+				document.addEventListener('keydown', function(event){
+					if (event.key === 'Escape' && uiState.isVr) {
+						accessStdVr();
+					}
+				});
+				
+				if (uiState.overlay) {
+					uiState.overlay.style.display = 'flex';
+					uiState.overlay.style.visibility = 'visible';
+					uiState.overlay.style.opacity = '1';
+					uiState.overlay.style.zIndex = '999999';
+					uiState.overlay.classList.remove('hidden');
+					
+					setTimeout(function() {
+						if (uiState.overlay && !uiState.isVr) {
+							uiState.overlay.style.display = 'flex';
+							uiState.overlay.style.visibility = 'visible';
+							uiState.overlay.style.opacity = '1';
+							uiState.overlay.style.zIndex = '999999';
+						}
+					}, 500);
+					
+					setTimeout(function() {
+						if (uiState.overlay && !uiState.isVr) {
+							uiState.overlay.style.display = 'flex';
+							uiState.overlay.style.visibility = 'visible';
+							uiState.overlay.style.opacity = '1';
+							uiState.overlay.style.zIndex = '999999';
+						}
+					}, 1500);
+				}
+			}
+
+			function triggerVrEntry() {
+				uiState.enterButtons.forEach(function(btn){
+					btn.disabled = true;
+					btn.classList.add('waiting');
+				});
+				setTimeout(function(){
+					uiState.enterButtons.forEach(function(btn){
+						btn.disabled = false;
+						btn.classList.remove('waiting');
+					});
+				}, 1200);
+				accessWebVr();
+			}
+
+			function handleAuxAction(action) {
+				if (!action) { return; }
+				switch (action) {
+					case 'prev':
+						callPlayer('skin_prevscene();');
+						break;
+					case 'next':
+						callPlayer('skin_nextscene();');
+						break;
+					case 'map':
+						callPlayer('skin_togglescenelist();');
+						break;
+					case 'stabilize':
+						callPlayer('switch(plugin[gyroscope].enabled);');
+						break;
+					case 'menu':
+						// Toggle overlay visibility to emulate a menu
+						if (uiState.overlay) {
+							uiState.overlay.classList.toggle('hidden');
+						}
+						break;
+					default:
+						console.log('[PANORAMA] Auxiliary action', action, 'not bound');
+				}
+			}
+
+			function callPlayer(command) {
+				if (!uiState.player || !command) {
+					console.warn('[PANORAMA] Player unavailable for command', command);
+					return;
+				}
+				try {
+					uiState.player.call(command);
+				} catch (error) {
+					console.warn('[PANORAMA] Failed to execute command:', command, error);
+				}
+			}
+
+			function setVrModeState(isVr) {
+				uiState.isVr = !!isVr;
+				var bodyEl = document.body;
+				if (!bodyEl) {
+					document.addEventListener('DOMContentLoaded', function __vrBodyReady() {
+						document.removeEventListener('DOMContentLoaded', __vrBodyReady, false);
+						setVrModeState(uiState.isVr);
+					}, { once: true });
+					return;
+				}
+				bodyEl.classList.toggle('vr-mode', isVr);
+				bodyEl.classList.toggle('std-mode', !isVr);
+				
+				var overlay = document.getElementById('vrOverlay');
+				if (overlay) {
+					if (isVr) {
+						overlay.style.display = 'none';
+						overlay.classList.add('hidden');
+					} else {
+						overlay.style.display = 'flex';
+						overlay.style.visibility = 'visible';
+						overlay.style.opacity = '1';
+						overlay.style.zIndex = '999999';
+						overlay.classList.remove('hidden');
+					}
+				}
+			}
 
 			function onKrpanoReady(player) {
 				console.log('[PANORAMA] Player ready');
+				uiState.player = player;
 				doubleTapHandler.init(player);
 				motionControl.setPlayer(player);
 			}
 
 			jQuery( document ).ready(function() {
+				var overlay = document.getElementById('vrOverlay');
+				if (overlay) {
+					overlay.style.display = 'flex';
+					overlay.style.visibility = 'visible';
+					overlay.style.opacity = '1';
+					overlay.style.zIndex = '999999';
+					overlay.classList.remove('hidden');
+					
+					var observer = new MutationObserver(function(mutations) {
+						if (!uiState.isVr && overlay.style.display === 'none') {
+							overlay.style.display = 'flex';
+							overlay.style.visibility = 'visible';
+							overlay.style.opacity = '1';
+							overlay.style.zIndex = '999999';
+						}
+					});
+					observer.observe(overlay, {
+						attributes: true,
+						attributeFilter: ['style', 'class']
+					});
+				}
+				initUiShell();
+				var isVrRequested = isVRModeRequested();
+				if (!isVrRequested) {
+					setVrModeState(false);
+				} else {
+					setVrModeState(true);
+				}
 				motionControl.init();
 				if (/(iphone|ipod|ipad|android|iemobile|webos|fennec|blackberry|kindle|series60|playbook|opera\smini|opera\smobi|opera\stablet|symbianos|palmsource|palmos|blazer|windows\sce|windows\sphone|wp7|bolt|doris|dorothy|gobrowser|iris|maemo|minimo|netfront|semc-browser|skyfire|teashark|teleca|uzardweb|avantgo|docomo|kddi|ddipocket|polaris|eudoraweb|opwv|plink|plucker|pie|xiino|benq|playbook|bb|cricket|dell|bb10|nintendo|up.browser|playstation|tear|mib|obigo|midp|mobile|tablet)/.test(navigator.userAgent.toLowerCase())) {
 					if(/iphone/.test(navigator.userAgent.toLowerCase()) && window.self === window.top){
@@ -395,24 +776,36 @@
 					//initial execution
 					setTimeout(function(){readDeviceOrientation();},10);
 				}
+				
+				window.addEventListener('load', function() {
+					var overlay = document.getElementById('vrOverlay');
+					if (overlay && !uiState.isVr) {
+						overlay.style.display = 'flex';
+						overlay.style.visibility = 'visible';
+						overlay.style.opacity = '1';
+						overlay.style.zIndex = '999999';
+						overlay.classList.remove('hidden');
+					}
+				});
 			});
 			
 			function accessWebVr(){
 				unloadPlayer();
-
+				setVrModeState(true);
 				eventUnloadPlugins();
 
 				setTimeout(function(){ loadPlayer(true); }, 100);
 			}
 			function accessStdVr(){
 				unloadPlayer();
-
+				setVrModeState(false);
 				resetValuesForPlugins();
 
 				setTimeout(function(){ loadPlayer(false); }, 100);
 			}
 			function loadPlayer(isWebVr) {
 				console.log('[PANORAMA] loadPlayer called, isWebVr:', isWebVr);
+				setVrModeState(!!isWebVr);
 				
 				
 				var options = {
@@ -443,6 +836,7 @@
 				}
 			}
 			function unloadPlayer(){
+				uiState.player = null;
 				motionControl.reset();
 				if(jQuery('#krpanoSWFObject')){
 					removepano('krpanoSWFObject');
@@ -468,6 +862,27 @@
 					<button id="motionPermissionButton" class="hidden" type="button">
 						Enable motion control
 					</button>
+				</div>
+				<div class="vr-overlay" id="vrOverlay" style="display:flex !important; z-index:99999 !important;">
+					<span style="display:flex; align-items:center; gap:0.5rem;">
+						<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-top:2px;">
+							<path d="M12 5v14M5 12l7-7 7 7"/>
+						</svg>
+						Click Here to Enter Virtual Reality
+					</span>
+					<button type="button" id="enterVrButton">Enter VR</button>
+				</div>
+				<div class="vr-bottom-bar">
+						<div class="vr-info">Virtual Tour · 1 Entry</div>
+						<div class="vr-controls">
+							<button class="vr-icon" type="button" title="Previous hotspot" data-action="prev">❮</button>
+							<button class="vr-icon" type="button" title="Map view" data-action="map">▦</button>
+							<button class="vr-icon" type="button" title="Stabilize view" data-action="stabilize">◎</button>
+							<button class="vr-icon primary" type="button" title="Enter VR" id="secondaryVrButton">🕶</button>
+							<button class="vr-icon" type="button" title="Menu" data-action="menu">☰</button>
+							<button class="vr-icon" type="button" title="Next hotspot" data-action="next">❯</button>
+						</div>
+					</div>
 					<noscript>
 
 						<object classid="clsid:d27cdb6e-ae6d-11cf-96b8-444553540000" width="100%" height="100%" id="indexdata/index">
