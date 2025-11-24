@@ -11,6 +11,7 @@ import 'screens/community_screen.dart';
 import 'screens/yantra_detail_screen.dart';
 import 'screens/placeholder_screens.dart';
 import 'screens/hindu_calendar_screen.dart';
+import 'screens/panorama_screen.dart';
 import 'widgets/side_menu.dart';
 import 'widgets/nav_button.dart';
 import 'models/app_mode.dart';
@@ -293,6 +294,8 @@ class _MainScreenState extends State<MainScreen> {
                     viewModel.navigateToScreen(AppScreen.docs);
                   } else if (tab == 'hinduCalendar') {
                     viewModel.navigateToScreen(AppScreen.hinduCalendar);
+                  } else if (tab == 'panorama') {
+                    viewModel.navigateToScreen(AppScreen.panorama);
                   }
                 },
               ),
@@ -345,6 +348,10 @@ class _MainScreenState extends State<MainScreen> {
         return const DocsScreen();
       case AppScreen.hinduCalendar:
         return const HinduCalendarScreen();
+      case AppScreen.panorama:
+        return PanoramaScreen(
+          onBack: () => viewModel.navigateToScreen(AppScreen.home),
+        );
       default:
         return const SizedBox();
     }

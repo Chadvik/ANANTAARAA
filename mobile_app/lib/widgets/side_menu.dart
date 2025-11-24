@@ -195,6 +195,14 @@ class SideMenu extends StatelessWidget {
                               onClose();
                             },
                           ),
+                          _MenuItem(
+                            icon: Icons.panorama_photosphere,
+                            label: 'Observatory Panorama',
+                            onTap: () {
+                              onNavigate('panorama');
+                              onClose();
+                            },
+                          ),
                           // Hindu Calendar - only in Heritage mode
                           if (mode == AppMode.heritage)
                             _MenuItem(

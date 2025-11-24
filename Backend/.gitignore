@@ -38,3 +38,7 @@ coverage/
 tmp/
 temp/
 
+# Static assets (panorama files are large - consider using CDN or separate storage)
+# Uncomment the line below if you don't want to commit panorama files to git
+# public/panorama/
+
