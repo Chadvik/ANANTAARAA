@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Database, Download, Target, Box, Compass } from "lucide-react";
+import { Database, Download, Target, Box, Compass, ChevronLeft, ChevronRight } from "lucide-react";
 import { Header } from "../components/layout/Header";
 import { WebCard, SpotlightCard } from "../components/ui/Shared";
 import { YANTRAS } from "../data/constants";
@@ -57,6 +57,16 @@ export const ScientistDashboard = () => {
     setSelectedYantra(item);
     setCurrentYantraIndex(index);
     setAutoRotatePaused(true);
+  };
+
+  const handlePrevYantra = () => {
+    const prevIndex = (currentYantraIndex - 1 + YANTRAS.length) % YANTRAS.length;
+    handleSelectYantra(YANTRAS[prevIndex], prevIndex);
+  };
+
+  const handleNextYantra = () => {
+    const nextIndex = (currentYantraIndex + 1) % YANTRAS.length;
+    handleSelectYantra(YANTRAS[nextIndex], nextIndex);
   };
 
   return (
@@ -212,6 +222,24 @@ export const ScientistDashboard = () => {
             className="relative overflow-hidden rounded-2xl bg-[#0F172A]/60 border border-white/5"
             onMouseEnter={pauseAutoRotate}
           >
+            {/* Previous Button */}
+            <button
+              onClick={handlePrevYantra}
+              className="absolute left-4 top-1/2 -translate-y-1/2 z-10 bg-black/50 backdrop-blur-sm text-white rounded-full p-3 hover:bg-[#06B6D4] hover:text-white transition-all border border-white/10 hover:scale-110 shadow-lg"
+              aria-label="Previous yantra"
+            >
+              <ChevronLeft size={24} />
+            </button>
+
+            {/* Next Button */}
+            <button
+              onClick={handleNextYantra}
+              className="absolute right-4 top-1/2 -translate-y-1/2 z-10 bg-black/50 backdrop-blur-sm text-white rounded-full p-3 hover:bg-[#06B6D4] hover:text-white transition-all border border-white/10 hover:scale-110 shadow-lg"
+              aria-label="Next yantra"
+            >
+              <ChevronRight size={24} />
+            </button>
+
             <div
               className="flex transition-transform duration-700 ease-in-out"
               style={{ transform: `translateX(-${currentYantraIndex * 100}%)` }}
