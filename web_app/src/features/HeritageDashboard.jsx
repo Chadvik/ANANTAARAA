@@ -1,11 +1,18 @@
 import React from "react";
+import { useNavigate } from "react-router-dom";
 import { Scan, Box, Moon, MapPin, Sun, Sparkles, Compass } from "lucide-react";
 import { Header } from "../components/layout/Header";
 import { SpotlightCard, WebCard } from "../components/ui/Shared";
 import { YANTRAS } from "../data/constants";
 
-export const HeritageDashboard = () => (
-  <div className="min-h-screen pl-64 text-white relative z-10">
+export const HeritageDashboard = () => {
+  const navigate = useNavigate();
+  const samratImage =
+    YANTRAS.find((yantra) => yantra.id === "samrat")?.img ||
+    "https://images.unsplash.com/photo-1522199710521-72d69614c702?auto=format&fit=crop&w=1600&q=80";
+
+  return (
+    <div className="min-h-screen text-white relative z-10 px-6 md:px-12">
     <Header
       title="Heritage Explorer"
       subtitle="Jantar Mantar, Ujjain"
@@ -22,7 +29,7 @@ export const HeritageDashboard = () => (
     <div className="p-8 grid grid-cols-12 gap-8 max-w-[1600px] mx-auto animate-fade-in pb-24">
       <div className="col-span-8 relative h-[400px] rounded-[32px] overflow-hidden group cursor-pointer shadow-2xl border border-white/10 hover:border-[#D4A574]/50 transition-all duration-500">
         <img
-          src="https://images.unsplash.com/photo-1626109761161-5b539407e168?auto=format&fit=crop&w=1200&q=80"
+          src={samratImage}
           className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105 opacity-90 group-hover:opacity-100"
           alt="Jantar Mantar 360"
         />
@@ -107,7 +114,7 @@ export const HeritageDashboard = () => (
               <WebCard
                 yantra={item}
                 active={false}
-                onClick={() => {}}
+                onClick={() => navigate(`/scientist/${item.id}`)}
                 variant="horizontal"
               />
             </div>
@@ -115,5 +122,6 @@ export const HeritageDashboard = () => (
         </div>
       </div>
     </div>
-  </div>
-);
+    </div>
+  );
+};

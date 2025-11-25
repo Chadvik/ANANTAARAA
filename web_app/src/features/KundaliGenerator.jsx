@@ -211,7 +211,7 @@ export const KundaliGenerator = () => {
   };
 
   return (
-    <div className="min-h-screen pl-64 text-white relative z-10 pb-20">
+    <div className="min-h-screen text-white relative z-10 pb-20 px-6 md:px-12">
       <Header
         title="Kundali Generator"
         subtitle="Vedic Astrology Engine"
