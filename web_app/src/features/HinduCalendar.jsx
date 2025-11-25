@@ -224,7 +224,7 @@ const RealisticMoon3D = ({ phaseAngle = 0 }) => {
 
   useEffect(() => {
     if (lightRef.current) {
-        const rad = THREE.MathUtils.degToRad(phaseAngle); 
+        const rad = THREE.MathUtils.degToRad(phaseAngle);
         lightRef.current.position.set(Math.sin(rad) * 25, 0, -Math.cos(rad) * 25);
     }
   }, [phaseAngle]);
@@ -246,10 +246,10 @@ export const HinduCalendar = () => {
   const [view, setView] = useState(() => { const now = new Date(); return { year: now.getFullYear(), month: now.getMonth() }; });
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [currentTime, setCurrentTime] = useState(new Date());
-  const [lang, setLang] = useState('en'); 
+  const [lang, setLang] = useState('en');
   const [panchang, setPanchang] = useState(null);
   const [loading, setLoading] = useState(false);
-  
+
   const [userLocation, setUserLocation] = useState({ lat: 26.8467, lon: 80.9462, tz: 5.5 });
   const [locationName, setLocationName] = useState("Lucknow");
   const [isLocating, setIsLocating] = useState(false);
@@ -304,9 +304,9 @@ export const HinduCalendar = () => {
       const tithiRefIndex = DATA.en.tithis.indexOf(params.tithiName);
       const displayTithiName = tithiRefIndex > -1 ? T.tithis[tithiRefIndex] : params.tithiName;
       const displayPaksha = T.paksha[params.pakshaIdx];
-
+      
       setTimeout(() => {
-          setPanchang({
+        setPanchang({
               sun_rise: sunriseStr,
               sun_set: sunsetStr,
               tithi: { name: displayTithiName, number: params.tithiNum, paksha: displayPaksha },
@@ -318,8 +318,8 @@ export const HinduCalendar = () => {
               lunarMonth: T.months[date.getMonth()],
               samvat: vikramSamvat,
               festival: params.festival
-          });
-          setLoading(false);
+        });
+        setLoading(false);
       }, 300);
     } catch (err) { setLoading(false); }
   };
@@ -427,7 +427,7 @@ export const HinduCalendar = () => {
                         </button>
                         <button onClick={() => setShowSearch(true)} className="flex items-center justify-center w-10 h-9 bg-[#D4A574]/10 border border-[#D4A574]/20 border-l border-white/10 rounded-r-full hover:bg-[#D4A574] hover:text-[#1E293B] transition-all text-[#D4A574]">
                             <Search size={14} />
-                        </button>
+             </button>
                     </>
                 )}
              </div>
@@ -503,7 +503,7 @@ export const HinduCalendar = () => {
               </div>
             </div>
           </SpotlightCard>
-          
+
           {/* Live Time & Ayanamsa */}
           <div className="grid grid-cols-2 gap-4">
              <SpotlightCard className="bg-[#1E293B]/60 border border-white/5 rounded-2xl p-5 flex flex-col items-center justify-center gap-3 hover:bg-[#1E293B] transition-colors group">
@@ -527,7 +527,7 @@ export const HinduCalendar = () => {
         <div className="col-span-12 lg:col-span-8">
           <div className="bg-[#1E293B]/80 backdrop-blur-xl rounded-[32px] border border-white/10 p-6 h-full flex flex-col shadow-2xl relative overflow-hidden">
             <div className="absolute top-0 right-0 p-12 bg-[#D4A574]/5 rounded-full blur-[100px]"></div>
-
+            
             <div className="flex items-center justify-between mb-6 relative z-10">
               <div>
                 <h2 className="text-4xl font-serif font-bold text-white tracking-tight flex items-baseline gap-4">
@@ -574,7 +574,7 @@ export const HinduCalendar = () => {
                             </div>
                         )}
                     </div>
-                    
+
                     {cell.in && cell.data && (
                       <div className="flex flex-col justify-end h-full gap-0.5">
                         <div className={`text-[9px] font-bold truncate ${isSel ? 'text-[#1E293B]' : 'text-[#D4A574]'}`} style={{color: isSel ? '#1E293B' : cell.data.pakshaColor}}>
@@ -591,7 +591,7 @@ export const HinduCalendar = () => {
                         <div className={`flex items-center gap-1 text-[7px] font-mono mt-1 ${isSel ? 'text-[#1E293B]/60' : 'text-white/30'}`}>
                            <Sunrise size={8} /> {cell.data.sunrise}
                         </div>
-                      </div>
+                    </div>
                     )}
                   </div>
                 );
