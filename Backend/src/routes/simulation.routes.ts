@@ -19,6 +19,7 @@ const simulationController = new SimulationController();
  *         required: true
  *         schema:
  *           type: string
+ *         description: "[REQUIRED] Yantra ID for the simulation"
  *     requestBody:
  *       required: true
  *       content:
@@ -31,11 +32,22 @@ const simulationController = new SimulationController();
  *             properties:
  *               latitude:
  *                 type: number
+ *                 description: |
+ *                   [REQUIRED] Latitude coordinate (decimal degrees).
+ *                   Range: -90 to 90
+ *                 example: 28.6139
  *               longitude:
  *                 type: number
+ *                 description: |
+ *                   [REQUIRED] Longitude coordinate (decimal degrees).
+ *                   Range: -180 to 180
+ *                 example: 77.2090
  *               time_offset_min:
  *                 type: integer
- *                 description: Time slider value in minutes
+ *                 description: |
+ *                   [OPTIONAL] Time offset in minutes from current time.
+ *                   Used for time slider functionality. Default: 0
+ *                 example: 30
  *     responses:
  *       200:
  *         description: Calculation results
@@ -70,15 +82,30 @@ router.post(
  *                 type: array
  *                 items:
  *                   type: string
+ *                 description: |
+ *                   [REQUIRED] Array of Yantra IDs to compare.
+ *                   Must contain at least one Yantra ID.
+ *                 example: ["yantra1", "yantra2"]
  *               locations:
  *                 type: array
  *                 items:
  *                   type: object
+ *                   required:
+ *                     - lat
+ *                     - lon
  *                   properties:
  *                     lat:
  *                       type: number
+ *                       description: "[REQUIRED] Latitude coordinate (decimal degrees)"
+ *                       example: 28.6139
  *                     lon:
  *                       type: number
+ *                       description: "[REQUIRED] Longitude coordinate (decimal degrees)"
+ *                       example: 77.2090
+ *                 description: |
+ *                   [REQUIRED] Array of location objects.
+ *                   Each location must have lat and lon. Must contain at least one location.
+ *                 example: [{"lat": 28.6139, "lon": 77.2090}]
  *     responses:
  *       200:
  *         description: Comparison data

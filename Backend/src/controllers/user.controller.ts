@@ -48,6 +48,25 @@ export class UserController {
   });
 
   /**
+   * Get all users
+   * GET /api/v1/users
+   */
+  getAllUsers = asyncHandler(async (req: Request, res: Response, next: NextFunction) => {
+    const { page, limit, search } = req.query;
+
+    const result = await this.userService.getAllUsers(
+      parseInt(page as string) || 1,
+      parseInt(limit as string) || 20,
+      search as string | undefined
+    );
+
+    res.status(200).json({
+      success: true,
+      data: result
+    });
+  });
+
+  /**
    * Get user by ID
    * GET /api/v1/users/:id
    */

@@ -263,6 +263,278 @@ All errors follow a consistent format:
               description: 'Refresh token obtained from login/register'
             }
           }
+        },
+        // Post File Schema
+        PostFile: {
+          type: 'object',
+          properties: {
+            url: {
+              type: 'string',
+              example: '/uploads/community/photo-1234567890-123456789.jpg',
+              description: 'File URL'
+            },
+            type: {
+              type: 'string',
+              enum: ['photo', 'video', 'audio', 'document', 'pdf', 'text'],
+              example: 'photo',
+              description: 'File type'
+            },
+            filename: {
+              type: 'string',
+              example: 'photo-1234567890-123456789.jpg',
+              description: 'Stored filename'
+            },
+            originalName: {
+              type: 'string',
+              example: 'my-photo.jpg',
+              description: 'Original filename'
+            },
+            mimeType: {
+              type: 'string',
+              example: 'image/jpeg',
+              description: 'MIME type'
+            },
+            size: {
+              type: 'integer',
+              example: 1024000,
+              description: 'File size in bytes'
+            }
+          }
+        },
+        // Post Schema
+        Post: {
+          type: 'object',
+          properties: {
+            id: {
+              type: 'string',
+              example: '507f1f77bcf86cd799439011',
+              description: 'Post ID'
+            },
+            post_id: {
+              type: 'string',
+              example: '507f1f77bcf86cd799439011',
+              description: 'Post ID (same as id, included for consistency with create post response)'
+            },
+            author: {
+              type: 'object',
+              required: ['id', 'name', 'username'],
+              properties: {
+                id: {
+                  type: 'string',
+                  example: '507f1f77bcf86cd799439010',
+                  description: '[REQUIRED] User ID of the post author'
+                },
+                name: {
+                  type: 'string',
+                  example: 'John Doe',
+                  description: '[REQUIRED] Full name of the author'
+                },
+                username: {
+                  type: 'string',
+                  example: 'johndoe',
+                  description: '[REQUIRED] Username of the author'
+                },
+                profileImage: {
+                  type: 'string',
+                  example: '/uploads/profiles/user123.jpg',
+                  nullable: true,
+                  description: '[OPTIONAL] Profile image URL of the author'
+                }
+              },
+              description: 'Post author information (includes user ID)'
+            },
+            text: {
+              type: 'string',
+              example: 'Check out this amazing content!',
+              nullable: true,
+              description: 'Post text content (optional)'
+            },
+            files: {
+              type: 'array',
+              items: {
+                $ref: '#/components/schemas/PostFile'
+              },
+              description: 'Array of uploaded files (photos, videos, audio, documents, PDFs)'
+            },
+            originalPost: {
+              type: 'object',
+              nullable: true,
+              description: 'Original post if this is a reshare',
+              properties: {
+                id: {
+                  type: 'string',
+                  example: '507f1f77bcf86cd799439009'
+                },
+                author: {
+                  type: 'object',
+                  properties: {
+                    id: {
+                      type: 'string',
+                      example: '507f1f77bcf86cd799439008',
+                      description: 'User ID of the original post author'
+                    },
+                    name: {
+                      type: 'string',
+                      example: 'Original Author'
+                    },
+                    username: {
+                      type: 'string',
+                      example: 'originalauthor'
+                    },
+                    profileImage: {
+                      type: 'string',
+                      nullable: true,
+                      example: '/uploads/profiles/original.jpg'
+                    }
+                  },
+                  description: 'Original post author information (includes user ID)'
+                },
+                text: {
+                  type: 'string',
+                  nullable: true
+                },
+                files: {
+                  type: 'array',
+                  items: {
+                    $ref: '#/components/schemas/PostFile'
+                  }
+                }
+              }
+            },
+            reshareText: {
+              type: 'string',
+              example: 'I completely agree with this!',
+              nullable: true,
+              description: 'User opinion when resharing (optional)'
+            },
+            likes: {
+              type: 'array',
+              items: {
+                type: 'string',
+                example: '507f1f77bcf86cd799439010',
+                description: 'User ID of a user who liked this post'
+              },
+              description: 'Array of user IDs who liked this post',
+              example: ['507f1f77bcf86cd799439010', '507f1f77bcf86cd799439011']
+            },
+            likesCount: {
+              type: 'integer',
+              example: 42,
+              description: 'Total number of likes'
+            },
+            commentsCount: {
+              type: 'integer',
+              example: 15,
+              description: 'Total number of comments'
+            },
+            resharesCount: {
+              type: 'integer',
+              example: 8,
+              description: 'Total number of reshares'
+            },
+            isLiked: {
+              type: 'boolean',
+              example: true,
+              description: 'Whether the current user has liked this post (only if authenticated)'
+            },
+            createdAt: {
+              type: 'string',
+              format: 'date-time',
+              example: '2024-01-01T00:00:00.000Z'
+            },
+            updatedAt: {
+              type: 'string',
+              format: 'date-time',
+              example: '2024-01-01T00:00:00.000Z'
+            }
+          }
+        },
+        // Comment Schema
+        Comment: {
+          type: 'object',
+          properties: {
+            id: {
+              type: 'string',
+              example: '507f1f77bcf86cd799439013',
+              description: 'Comment ID'
+            },
+            post: {
+              type: 'string',
+              example: '507f1f77bcf86cd799439011',
+              description: 'Post ID this comment belongs to'
+            },
+            author: {
+              type: 'object',
+              required: ['id', 'name', 'username'],
+              properties: {
+                id: {
+                  type: 'string',
+                  example: '507f1f77bcf86cd799439010',
+                  description: '[REQUIRED] User ID of the comment author'
+                },
+                name: {
+                  type: 'string',
+                  example: 'Jane Doe',
+                  description: '[REQUIRED] Full name of the comment author'
+                },
+                username: {
+                  type: 'string',
+                  example: 'janedoe',
+                  description: '[REQUIRED] Username of the comment author'
+                },
+                profileImage: {
+                  type: 'string',
+                  example: '/uploads/profiles/user456.jpg',
+                  nullable: true,
+                  description: '[OPTIONAL] Profile image URL of the comment author'
+                }
+              },
+              description: 'Comment author information (includes user ID)'
+            },
+            text: {
+              type: 'string',
+              example: 'Great post! I agree completely.',
+              nullable: true,
+              description: 'Comment text content (optional)'
+            },
+            files: {
+              type: 'array',
+              items: {
+                $ref: '#/components/schemas/PostFile'
+              },
+              description: 'Array of uploaded files (photos, videos, audio, documents, PDFs)'
+            },
+            likes: {
+              type: 'array',
+              items: {
+                type: 'string',
+                example: '507f1f77bcf86cd799439010',
+                description: 'User ID of a user who liked this comment'
+              },
+              description: 'Array of user IDs who liked this comment',
+              example: ['507f1f77bcf86cd799439010', '507f1f77bcf86cd799439012']
+            },
+            likesCount: {
+              type: 'integer',
+              example: 5,
+              description: 'Total number of likes'
+            },
+            isLiked: {
+              type: 'boolean',
+              example: false,
+              description: 'Whether the current user has liked this comment (only if authenticated)'
+            },
+            createdAt: {
+              type: 'string',
+              format: 'date-time',
+              example: '2024-01-01T00:00:00.000Z'
+            },
+            updatedAt: {
+              type: 'string',
+              format: 'date-time',
+              example: '2024-01-01T00:00:00.000Z'
+            }
+          }
         }
       }
     },
@@ -285,7 +557,7 @@ All errors follow a consistent format:
       },
       {
         name: 'Panchangam',
-        description: 'Daily astronomical data and insights'
+        description: 'Hindu Panchangam (Hindu Calendar) API with comprehensive Vedic features. Provides Tithi, Nakshatra, Yoga, Karana, Vara calculations, sunrise/sunset times, auspicious/inauspicious times (Muhurta), planetary positions, Ekadashi dates, and daily insights. Uses Swiss Ephemeris for accurate astronomical calculations.'
       },
       {
         name: 'Simulation',
@@ -297,7 +569,7 @@ All errors follow a consistent format:
       },
       {
         name: 'Community',
-        description: 'Community posts, likes, and comments'
+        description: 'Community posts, likes, comments, and reshares with file upload support (photos, videos, audio, documents, PDFs). All endpoints require `user_id` in request body (for POST/PUT/DELETE) or query params (for GET). The user_id must exist in the database - this is validated before any operation. All responses include user IDs: author.id (user ID of post/comment creator), likes array (array of user IDs who liked), and originalPost.author.id (for reshares).'
       },
       {
         name: 'Kundali',
