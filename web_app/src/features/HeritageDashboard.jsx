@@ -6,62 +6,61 @@ import { SpotlightCard, WebCard } from "../components/ui/Shared";
 import { YANTRAS } from "../data/constants";
 
 // ----- Helper components (stable, defined outside the main component) -----
-const FullScreenModal = memo(({ selectedYantra, yantraSrcMap, goPrev, goNext, closeFullScreen }) => (
-  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm">
-    <div className="relative w-[90vw] h-[90vh] rounded-xl overflow-hidden bg-gray-900 shadow-lg">
-      <iframe src={yantraSrcMap[selectedYantra]} className="w-full h-full border-0" title="Yantra Fullscreen Viewer" />
+const ViewerArea = memo(({ selectedYantra, yantraSrcMap, yantraNames, yantraImages, openInNewTab, goPrev, goNext }) => (
+  <div className="relative flex flex-col rounded-xl overflow-hidden shadow-lg bg-black/30 border border-white/10 group">
+    {/* Header with Name and Image - Opaque to ensure visibility */}
+    <div className="absolute bottom-6 left-6 z-20 flex items-center gap-4 bg-[#050608]/90 backdrop-blur-md p-4 rounded-2xl border border-white/10 shadow-2xl max-w-md pointer-events-none transition-transform duration-300 hover:scale-105">
+      <div className="w-24 h-24 rounded-xl overflow-hidden border border-white/20 flex-shrink-0 shadow-inner">
+        <img
+          src={yantraImages[selectedYantra]}
+          alt={yantraNames[selectedYantra]}
+          className="w-full h-full object-cover"
+        />
+      </div>
+      <div>
+        <h3 className="text-2xl font-serif font-bold text-[#D4A574] leading-tight drop-shadow-md">
+          {yantraNames[selectedYantra]}
+        </h3>
+        <p className="text-xs text-white/60 uppercase tracking-wider mt-2 font-medium">Interactive 3D Simulation</p>
+      </div>
+    </div>
+
+    {/* 3D view area with Overlay */}
+    <div className="relative h-[500px] w-full bg-gray-900">
+      {/* The Iframe - pointer-events-none ensures the mouse sees the overlay instead */}
+      <iframe
+        src={yantraSrcMap[selectedYantra]}
+        className="w-full h-full border-0 opacity-80 transition-opacity duration-300 group-hover:opacity-100"
+        title="Yantra 3D Viewer"
+        style={{ pointerEvents: 'none' }}
+      />
+
+      {/* The Overlay - Fixes cursor issue and handles click */}
+      <div
+        className="absolute inset-0 z-10 cursor-pointer flex items-center justify-center bg-black/0 hover:bg-black/20 transition-all duration-300"
+        onClick={() => openInNewTab(selectedYantra)}
+      >
+        <div className="opacity-0 group-hover:opacity-100 transform scale-90 group-hover:scale-100 transition-all duration-300 bg-[#D4A574] text-[#2D3E5F] px-6 py-3 rounded-full font-bold shadow-xl flex items-center gap-2">
+          <Scan size={20} />
+          <span>Click to Launch Simulation</span>
+        </div>
+      </div>
+
+      {/* Navigation arrows - z-30 to sit above overlay */}
       <button
-        onClick={goPrev}
-        className="absolute left-2 top-1/2 -translate-y-1/2 bg-gray-800/70 text-white rounded-full p-2 hover:bg-gray-700"
+        onClick={(e) => { e.stopPropagation(); goPrev(); }}
+        className="absolute left-4 top-1/2 -translate-y-1/2 z-30 bg-black/50 backdrop-blur-sm text-white rounded-full p-3 hover:bg-[#D4A574] hover:text-[#2D3E5F] transition-all border border-white/10 hover:scale-110"
         aria-label="Previous yantra"
       >
         <ChevronLeft size={24} />
       </button>
       <button
-        onClick={goNext}
-        className="absolute right-2 top-1/2 -translate-y-1/2 bg-gray-800/70 text-white rounded-full p-2 hover:bg-gray-700"
+        onClick={(e) => { e.stopPropagation(); goNext(); }}
+        className="absolute right-4 top-1/2 -translate-y-1/2 z-30 bg-black/50 backdrop-blur-sm text-white rounded-full p-3 hover:bg-[#D4A574] hover:text-[#2D3E5F] transition-all border border-white/10 hover:scale-110"
         aria-label="Next yantra"
       >
         <ChevronRight size={24} />
       </button>
-      <button
-        onClick={closeFullScreen}
-        className="absolute top-2 right-2 bg-gray-800/70 text-white rounded-full p-2 hover:bg-gray-700"
-        aria-label="Close fullscreen"
-      >
-        <X size={24} />
-      </button>
-    </div>
-  </div>
-));
-
-const ViewerArea = memo(({ selectedYantra, yantraSrcMap, openFullScreen, goPrev, goNext }) => (
-  <div className="relative flex rounded-xl overflow-hidden shadow-lg bg-black/30">
-    {/* 3D view area */}
-    <div
-      className="flex-1 h-[500px] cursor-pointer"
-      onClick={() => openFullScreen(selectedYantra)}
-    >
-      <iframe src={yantraSrcMap[selectedYantra]} className="w-full h-full border-0" title="Yantra 3D Viewer" />
-    </div>
-    {/* Navigation arrows */}
-    <button
-      onClick={goPrev}
-      className="absolute left-2 top-1/2 -translate-y-1/2 bg-gray-800/70 text-white rounded-full p-2 hover:bg-gray-700"
-      aria-label="Previous yantra"
-    >
-      <ChevronLeft size={20} />
-    </button>
-    <button
-      onClick={goNext}
-      className="absolute right-2 top-1/2 -translate-y-1/2 bg-gray-800/70 text-white rounded-full p-2 hover:bg-gray-700"
-      aria-label="Next yantra"
-    >
-      <ChevronRight size={20} />
-    </button>
-    {/* Voice assistant placeholder */}
-    <div className="w-64 ml-4 flex items-center justify-center bg-gray-800/50 rounded-lg">
-      <span className="text-sm text-white/70">Voice Assistant Placeholder</span>
     </div>
   </div>
 ));
@@ -70,19 +69,34 @@ const ViewerArea = memo(({ selectedYantra, yantraSrcMap, openFullScreen, goPrev,
 export const HeritageDashboard = () => {
   const navigate = useNavigate();
   const [selectedYantra, setSelectedYantra] = useState("samrat");
-  const [isFullScreen, setIsFullScreen] = useState(false);
 
   const yantraSrcMap = {
     samrat: "/samrat_yantra_standalone.html",
     rama: "/rama_samrat_yantra.html",
     shanku: "/shanku_illustration.html",
+    nadivalaya: "/samrat_yantra_standalone.html", // Placeholder using Samrat for now
   };
 
-  const openFullScreen = (key) => {
-    setSelectedYantra(key);
-    setIsFullScreen(true);
+  const yantraNames = {
+    samrat: "Samrat Yantra (Supreme Instrument)",
+    rama: "Rama Yantra",
+    shanku: "Shanku Yantra",
+    nadivalaya: "Nadivalaya Yantra",
   };
-  const closeFullScreen = () => setIsFullScreen(false);
+
+  const yantraImages = {
+    samrat: "https://media.istockphoto.com/id/183806089/photo/dinner-mantar-jaipur.jpg?s=1024x1024&w=is&k=20&c=3dJPFDoTRHM2d4cWWRUfUeAXJnhI-M6BThQO5OxYTfI=",
+    rama: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTfVQG-N4b-TDoX3aBtdhSb2neFeLmLQS2jng&s",
+    shanku: "https://images.bhaskarassets.com/web2images/521/2021/09/23/orig_11220921shankuyantra-1_1632347155.jpg",
+    nadivalaya: "https://upload.wikimedia.org/wikipedia/commons/3/3d/Jantar_Mantar%2C_Jaipur_-_Narivalaya_Yantra.jpg",
+  };
+
+  const openInNewTab = (key) => {
+    const url = yantraSrcMap[key];
+    if (url) {
+      window.open(url, '_blank');
+    }
+  };
 
   const yantraKeys = Object.keys(yantraSrcMap);
   const goPrev = () => {
@@ -113,12 +127,14 @@ export const HeritageDashboard = () => {
         }
       />
       <div className="p-8 grid grid-cols-12 gap-8 max-w-[1600px] mx-auto animate-fade-in pb-24">
-        {/* 3D Yantra Viewer with voice assistant placeholder */}
+        {/* 3D Yantra Viewer */}
         <div className="col-span-12 mb-8">
           <ViewerArea
             selectedYantra={selectedYantra}
             yantraSrcMap={yantraSrcMap}
-            openFullScreen={openFullScreen}
+            yantraNames={yantraNames}
+            yantraImages={yantraImages}
+            openInNewTab={openInNewTab}
             goPrev={goPrev}
             goNext={goNext}
           />
@@ -168,16 +184,6 @@ export const HeritageDashboard = () => {
             <p className="relative z-10 text-xs opacity-80">Scientific impact on digestion &amp; focus.</p>
           </div>
         </div>
-        {/* Fullscreen modal if active */}
-        {isFullScreen && (
-          <FullScreenModal
-            selectedYantra={selectedYantra}
-            yantraSrcMap={yantraSrcMap}
-            goPrev={goPrev}
-            goNext={goNext}
-            closeFullScreen={closeFullScreen}
-          />
-        )}
       </div>
     </div>
   );
