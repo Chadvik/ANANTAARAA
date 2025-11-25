@@ -13,41 +13,284 @@ import {
   Star,
   Activity,
   Languages,
-  Loader2
+  Loader2,
+  X,
+  Sparkles,
 } from "lucide-react";
 import { Header } from "../components/layout/Header";
 import { SpotlightCard } from "../components/ui/Shared";
 
 // --- CONFIGURATION ---
-const API_KEY = "1A2mji3DwN1LvznrwnFOSTM3rDdW2Fca98PQgcc2"; // <--- REPLACE THIS WITH YOUR KEY
+const API_KEY = "1A2mji3DwN1LvznrwnFOSTM3rDdW2Fca98PQgcc2";
 const API_URL = "https://json.freeastrologyapi.com/complete-panchang";
+
+// --- NAKSHATRA DATA DATABASE (UPDATED FOR DAILY PREDICTION) ---
+const NAKSHATRA_INFO = {
+  Ashwini: {
+    deity: "Ashvini Kumaras",
+    ruler: "Ketu",
+    daily_vibe: "Fast, healing, and spontaneous.",
+    guide:
+      "An energetic day ideal for quick errands, starting medical treatments, or short travels. Things happen fast today; avoid long-term planning requiring patience.",
+  },
+  Bharani: {
+    deity: "Yama",
+    ruler: "Venus",
+    daily_vibe: "Intense, restrictive, and purging.",
+    guide:
+      "A heavy day suitable for decluttering, resolving harsh conflicts, or ending bad habits. Avoid starting romantic relationships or gentle negotiations today.",
+  },
+  Krittika: {
+    deity: "Agni",
+    ruler: "Sun",
+    daily_vibe: "Sharp, cutting, and critical.",
+    guide:
+      "The energy is piercing. Good for debates, cooking, or cutting ties. You may feel critical of others; channel this into solving complex problems rather than arguments.",
+  },
+  Rohini: {
+    deity: "Brahma",
+    ruler: "Moon",
+    daily_vibe: "Creative, growing, and romantic.",
+    guide:
+      "One of the most auspicious days. Excellent for planting seeds (literally or metaphorically), weddings, shopping for clothes, or creative arts. Avoid conflict.",
+  },
+  Mrigashirsha: {
+    deity: "Soma",
+    ruler: "Mars",
+    daily_vibe: "Searching, wandering, and curious.",
+    guide:
+      "You may feel restless. It is a great day for research, travel, or hunting for information. Physical activity is favored to burn off the nervous energy.",
+  },
+  Ardra: {
+    deity: "Rudra",
+    ruler: "Rahu",
+    daily_vibe: "Stormy, intense, and transformative.",
+    guide:
+      "Emotionally turbulent. Good for confronting deep-seated issues, breaking old patterns, or hard labor. Not a day for weddings or tactful diplomacy.",
+  },
+  Punarvasu: {
+    deity: "Aditi",
+    ruler: "Jupiter",
+    daily_vibe: "Renewing, nurturing, and hopeful.",
+    guide:
+      "A day of 'return of the light'. excellent for second attempts, reconciliation, or gardening. If you failed at something before, try again today.",
+  },
+  Pushya: {
+    deity: "Brihaspati",
+    ruler: "Saturn",
+    daily_vibe: "Nourishing, legal, and spiritual.",
+    guide:
+      "The 'Gold Star' day. Highly favorable for legal matters, starting a business, or spiritual initiation. Not ideal for romance, but great for stability.",
+  },
+  Ashlesha: {
+    deity: "Nagas",
+    ruler: "Mercury",
+    daily_vibe: "Hypnotic, intense, and clinging.",
+    guide:
+      "Psychological energy is high. Good for kundalini yoga, analyzing secrets, or dealing with poisons/medicines. Avoid trusting strangers or signing impulsive contracts.",
+  },
+  Magha: {
+    deity: "Pitris",
+    ruler: "Ketu",
+    daily_vibe: "Royal, ancestral, and authoritative.",
+    guide:
+      "You may feel a desire to lead. Good for public ceremonies, honoring ancestors, or taking charge of a situation. Avoid humility; step into your power today.",
+  },
+  "Purva Phalguni": {
+    deity: "Bhaga",
+    ruler: "Venus",
+    daily_vibe: "Relaxed, social, and luxurious.",
+    guide:
+      "A day for rest and pleasure. Excellent for dating, artistic pursuits, or vacationing. Productivity may be low; don't force hard work, just enjoy the flow.",
+  },
+  "Uttara Phalguni": {
+    deity: "Aryaman",
+    ruler: "Sun",
+    daily_vibe: "Supportive, contract-focused, and social.",
+    guide:
+      "Great for making long-term commitments, signing contracts, or helping a friend. It favors building foundations rather than quick fixes.",
+  },
+  Hasta: {
+    deity: "Savitr",
+    ruler: "Moon",
+    daily_vibe: "Dexterous, funny, and detailed.",
+    guide:
+      "Your hands are blessed today. Good for intricate craftwork, comedy, or detailed analysis. A light-hearted energy prevails; use it to organize your life.",
+  },
+  Chitra: {
+    deity: "Vishvakarma",
+    ruler: "Mars",
+    daily_vibe: "Architectural, shiny, and visual.",
+    guide:
+      "Focus on aesthetics. Good for design, buying jewelry, or fixing mechanical things. You might feel obsessed with perfection today.",
+  },
+  Swati: {
+    deity: "Vayu",
+    ruler: "Rahu",
+    daily_vibe: "Moving, independent, and scattered.",
+    guide:
+      "Energy is scattered like the wind. Good for travel, marketing, or business negotiations. Hard to focus on one thing, so multitask or brainstorm ideas.",
+  },
+  Vishakha: {
+    deity: "Indra-Agni",
+    ruler: "Jupiter",
+    daily_vibe: "Goal-oriented, fixated, and determined.",
+    guide:
+      "A day of 'forked branches'. You may face a choice. Good for determined focus to finish a hard task. Avoid jealousy or office politics.",
+  },
+  Anuradha: {
+    deity: "Mitra",
+    ruler: "Saturn",
+    daily_vibe: "Friendly, group-oriented, and devoted.",
+    guide:
+      "Excellent for group activities, socializing with friends, or travel. A gentle energy that favors collaboration over competition.",
+  },
+  Jyeshtha: {
+    deity: "Indra",
+    ruler: "Mercury",
+    daily_vibe: "Senior, protecting, and combating.",
+    guide:
+      "You may feel a need to assert dominance. Good for administrative decisions, policing, or occult study. Watch out for arrogance in conversations.",
+  },
+  Mula: {
+    deity: "Nirriti",
+    ruler: "Ketu",
+    daily_vibe: "Rooting, destructive, and investigating.",
+    guide:
+      "Good for getting to the 'root' of a problem. Research, gardening, or dismantling broken systems is favored. Avoid lending money.",
+  },
+  "Purva Ashadha": {
+    deity: "Apah",
+    ruler: "Venus",
+    daily_vibe: "Invincible, watery, and declaring.",
+    guide:
+      "A day of conviction. Good for declaring love or war, resolving to quit a habit, or water-related travel. You won't easily back down today.",
+  },
+  "Uttara Ashadha": {
+    deity: "Vishvedevas",
+    ruler: "Sun",
+    daily_vibe: "Stable, permanent, and dutiful.",
+    guide:
+      "Ideal for laying foundations for buildings or organizations. Good for dealing with government bodies. Actions taken today tend to last a long time.",
+  },
+  Shravana: {
+    deity: "Vishnu",
+    ruler: "Moon",
+    daily_vibe: "Listening, learning, and expanding.",
+    guide:
+      "The best day for learning or counseling. Listen more than you speak. Good for beginning studies, languages, or music.",
+  },
+  Dhanishta: {
+    deity: "Vasus",
+    ruler: "Mars",
+    daily_vibe: "Rhythmic, wealthy, and musical.",
+    guide:
+      "The atmosphere is vibrant. Excellent day for team activities, purchasing assets (especially gems/metals), or hosting events. Avoid routine or solitary work.",
+  },
+  Shatabhisha: {
+    deity: "Varuna",
+    ruler: "Rahu",
+    daily_vibe: "Healing, secretive, and observant.",
+    guide:
+      "Good for solitude, healing therapies, or solving puzzles. Not a good day for social parties; better for introspection and medicine.",
+  },
+  "Purva Bhadrapada": {
+    deity: "Aja Ekapada",
+    ruler: "Jupiter",
+    daily_vibe: "Transformative, fierce, and occult.",
+    guide:
+      "A heavy day good for penance or deep spiritual practices. Avoid ordinary material affairs. It favors cutting ties or intense meditation.",
+  },
+  "Uttara Bhadrapada": {
+    deity: "Ahir Budhnya",
+    ruler: "Saturn",
+    daily_vibe: "Still, deep, and rainy.",
+    guide:
+      "A day for stillness. Good for meditation, charity, and sleep. Highly favorable for stabilizing the mind and benevolent actions.",
+  },
+  Revati: {
+    deity: "Pushan",
+    ruler: "Mercury",
+    daily_vibe: "Nourishing, completing, and traveling.",
+    guide:
+      "The final star. Excellent for finishing projects, caring for animals, or starting a long journey. It supports safe travels and gentle endings.",
+  },
+};
 
 // --- LOCALIZATION STRINGS ---
 const LOCALIZATION = {
   en: {
     weekdays: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
-    months: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+    months: [
+      "January",
+      "February",
+      "March",
+      "April",
+      "May",
+      "June",
+      "July",
+      "August",
+      "September",
+      "October",
+      "November",
+      "December",
+    ],
     labels: {
-      tithi: "Tithi", nakshatra: "Nakshatra", yoga: "Yoga", karana: "Karana",
-      moonSign: "Chandra Rashi", sunSign: "Surya Rashi", samvat: "Samvat",
-      lunarMonth: "Lunar Month", sunrise: "Sunrise", sunset: "Sunset",
-      time: "Live Time", ayanamsa: "Ayanamsa", illumination: "Illumination",
-      phaseView: "Phase Visualization", simView: "Simulated View",
-      loading: "Fetching Exact Data...", error: "API Error"
-    }
+      tithi: "Tithi",
+      nakshatra: "Nakshatra",
+      yoga: "Yoga",
+      karana: "Karana",
+      moonSign: "Chandra Rashi",
+      sunSign: "Surya Rashi",
+      samvat: "Samvat",
+      lunarMonth: "Lunar Month",
+      sunrise: "Sunrise",
+      sunset: "Sunset",
+      time: "Live Time",
+      ayanamsa: "Ayanamsa",
+      illumination: "Illumination",
+      phaseView: "Phase Visualization",
+      simView: "Simulated View",
+      loading: "Fetching Exact Data...",
+      error: "API Error",
+    },
   },
   hi: {
     weekdays: ["रवि", "सोम", "मंगल", "बुध", "गुरु", "शुक्र", "शनि"],
-    months: ["जनवरी", "फरवरी", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अगस्त", "सितंबर", "अक्टूबर", "नवंबर", "दिसंबर"],
+    months: [
+      "जनवरी",
+      "फरवरी",
+      "मार्च",
+      "अप्रैल",
+      "मई",
+      "जून",
+      "जुलाई",
+      "अगस्त",
+      "सितंबर",
+      "अक्टूबर",
+      "नवंबर",
+      "दिसंबर",
+    ],
     labels: {
-      tithi: "तिथि", nakshatra: "नक्षत्र", yoga: "योग", karana: "करण",
-      moonSign: "चंद्र राशि", sunSign: "सूर्य राशि", samvat: "संवत",
-      lunarMonth: "माह", sunrise: "सूर्योदय", sunset: "सूर्यास्त",
-      time: "समय", ayanamsa: "अयनांश", illumination: "प्रकाश",
-      phaseView: "चंद्र दर्शन", simView: "सिमुलेशन",
-      loading: "डाटा लोड हो रहा है...", error: "त्रुटि"
-    }
-  }
+      tithi: "तिथि",
+      nakshatra: "नक्षत्र",
+      yoga: "योग",
+      karana: "करण",
+      moonSign: "चंद्र राशि",
+      sunSign: "सूर्य राशि",
+      samvat: "संवत",
+      lunarMonth: "माह",
+      sunrise: "सूर्योदय",
+      sunset: "सूर्यास्त",
+      time: "समय",
+      ayanamsa: "अयनांश",
+      illumination: "प्रकाश",
+      phaseView: "चंद्र दर्शन",
+      simView: "सिमुलेशन",
+      loading: "डाटा लोड हो रहा है...",
+      error: "त्रुटि",
+    },
+  },
 };
 
 // --- 1. THE 3D MOON COMPONENT ---
@@ -66,25 +309,29 @@ const RealisticMoon3D = ({ phaseAngle = 0 }) => {
     const scene = new THREE.Scene();
     const width = mount.clientWidth;
     const height = mount.clientHeight;
-    
+
     const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
-    camera.position.z = 17; 
+    camera.position.z = 17;
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setSize(width, height);
     renderer.setPixelRatio(window.devicePixelRatio);
-    renderer.physicallyCorrectLights = true; 
+    renderer.physicallyCorrectLights = true;
     mount.appendChild(renderer.domElement);
 
     const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enablePan = false;   
-    controls.enableZoom = false;  
-    controls.enableRotate = false; 
-    controls.autoRotate = false;   
+    controls.enablePan = false;
+    controls.enableZoom = false;
+    controls.enableRotate = false;
+    controls.autoRotate = false;
 
     const textureLoader = new THREE.TextureLoader();
-    const moonTexture = textureLoader.load('https://s3-us-west-2.amazonaws.com/s.cdpn.io/17271/lroc_color_poles_1k.jpg');
-    const moonDisplacement = textureLoader.load('https://s3-us-west-2.amazonaws.com/s.cdpn.io/17271/ldem_3_8bit.jpg');
+    const moonTexture = textureLoader.load(
+      "https://s3-us-west-2.amazonaws.com/s.cdpn.io/17271/lroc_color_poles_1k.jpg"
+    );
+    const moonDisplacement = textureLoader.load(
+      "https://s3-us-west-2.amazonaws.com/s.cdpn.io/17271/ldem_3_8bit.jpg"
+    );
 
     const geometry = new THREE.SphereGeometry(5, 64, 64);
     const material = new THREE.MeshStandardMaterial({
@@ -95,7 +342,7 @@ const RealisticMoon3D = ({ phaseAngle = 0 }) => {
       metalness: 0.1,
     });
     const moonMesh = new THREE.Mesh(geometry, material);
-    moonMesh.rotation.y = -Math.PI / 2; 
+    moonMesh.rotation.y = -Math.PI / 2;
     scene.add(moonMesh);
 
     const sunLight = new THREE.DirectionalLight(0xffffff, 4.0);
@@ -121,13 +368,13 @@ const RealisticMoon3D = ({ phaseAngle = 0 }) => {
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
     };
-    window.addEventListener('resize', handleResize);
+    window.addEventListener("resize", handleResize);
 
     return () => {
-      window.removeEventListener('resize', handleResize);
+      window.removeEventListener("resize", handleResize);
       cancelAnimationFrame(animationId);
       if (mount && renderer.domElement && mount.contains(renderer.domElement)) {
-          mount.removeChild(renderer.domElement);
+        mount.removeChild(renderer.domElement);
       }
       geometry.dispose();
       material.dispose();
@@ -138,59 +385,116 @@ const RealisticMoon3D = ({ phaseAngle = 0 }) => {
 
   useEffect(() => {
     if (lightRef.current) {
-        const rad = THREE.MathUtils.degToRad(phaseAngle);
-        const radius = 25;
-        lightRef.current.position.set(
-            Math.sin(rad) * radius, 
-            0, 
-            -Math.cos(rad) * radius
-        );
+      const rad = THREE.MathUtils.degToRad(phaseAngle);
+      const radius = 25;
+      lightRef.current.position.set(
+        Math.sin(rad) * radius,
+        0,
+        -Math.cos(rad) * radius
+      );
     }
   }, [phaseAngle]);
 
-  return <div ref={mountRef} className="w-full h-[320px] pointer-events-none" />;
+  return (
+    <div ref={mountRef} className="w-full h-[320px] pointer-events-none" />
+  );
 };
 
 // --- 2. HELPERS ---
 
 const DEFAULT_LOCATION = { lat: 23.1793, lon: 75.7848, tzOffset: 5.5 };
 
-const DetailRow = ({ label, value, highlight = false, icon: Icon }) => (
-  <div className="flex justify-between items-center py-2.5 border-b border-white/5 last:border-0 group hover:bg-white/5 px-3 rounded-lg transition-all">
+const DetailRow = ({
+  label,
+  value,
+  highlight = false,
+  icon: Icon,
+  onClick,
+  isClickable,
+}) => (
+  <div
+    onClick={onClick}
+    className={`flex justify-between items-center py-2.5 border-b border-white/5 last:border-0 group px-3 rounded-lg transition-all ${
+      isClickable
+        ? "cursor-pointer hover:bg-white/10 hover:pl-4"
+        : "hover:bg-white/5"
+    }`}
+  >
     <div className="flex items-center gap-3">
-       {Icon && <Icon size={14} className="text-white/40" />}
-       <span className="text-xs text-white/60 font-medium">{label}</span>
+      {Icon && (
+        <Icon
+          size={14}
+          className={`text-white/40 ${
+            isClickable ? "group-hover:text-[#D4A574]" : ""
+          }`}
+        />
+      )}
+      <span
+        className={`text-xs font-medium ${
+          isClickable ? "text-white/80 group-hover:text-white" : "text-white/60"
+        }`}
+      >
+        {label}
+      </span>
+      {isClickable && (
+        <span className="px-1.5 py-0.5 rounded bg-[#D4A574]/20 text-[#D4A574] text-[8px] font-bold uppercase opacity-0 group-hover:opacity-100 transition-opacity">
+          Info
+        </span>
+      )}
     </div>
-    <span className={`text-xs font-bold tracking-wide text-right ${highlight ? "text-[#D4A574]" : "text-white"}`}>
+    <span
+      className={`text-xs font-bold tracking-wide text-right ${
+        highlight ? "text-[#D4A574]" : "text-white"
+      }`}
+    >
       {value}
     </span>
   </div>
 );
 
-// --- LOCAL MATH FOR GRID ONLY (Lightweight) ---
-// We use approximations for the calendar grid to avoid 30 API calls per month switch
+// --- LOCAL MATH FOR GRID ONLY ---
 const toRad = (d) => (d * Math.PI) / 180;
 const fixAngle = (a) => ((a % 360) + 360) % 360;
 
 function julianDateUTC(year, month, day) {
-  if (month <= 2) { year -= 1; month += 12; }
+  if (month <= 2) {
+    year -= 1;
+    month += 12;
+  }
   const A = Math.floor(year / 100);
   const B = 2 - A + Math.floor(A / 4);
-  return Math.floor(365.25 * (year + 4716)) + Math.floor(30.6001 * (month + 1)) + day + B - 1524.5;
+  return (
+    Math.floor(365.25 * (year + 4716)) +
+    Math.floor(30.6001 * (month + 1)) +
+    day +
+    B -
+    1524.5
+  );
 }
-function daysSinceJ2000(jd) { return jd - 2451545.0; }
+function daysSinceJ2000(jd) {
+  return jd - 2451545.0;
+}
 function sunEclipticLongitude(jd) {
   const n = daysSinceJ2000(jd);
-  const L = fixAngle(280.460 + 0.9856474 * n);
+  const L = fixAngle(280.46 + 0.9856474 * n);
   const g = fixAngle(357.528 + 0.9856003 * n);
-  return fixAngle(L + 1.915 * Math.sin(toRad(g)) + 0.020 * Math.sin(toRad(2 * g)));
+  return fixAngle(
+    L + 1.915 * Math.sin(toRad(g)) + 0.02 * Math.sin(toRad(2 * g))
+  );
 }
 function moonEclipticLongitude(jd) {
   const n = daysSinceJ2000(jd);
   const Lm = fixAngle(218.316 + 13.176396 * n);
   const Mm = fixAngle(134.963 + 13.064993 * n);
   const sunLon = sunEclipticLongitude(jd);
-  return fixAngle(Lm + 6.289 * Math.sin(toRad(Mm)) + 1.274 * Math.sin(toRad(2 * (Lm - sunLon) - Mm)) + 0.658 * Math.sin(toRad(2 * (Lm - sunLon))) + 0.214 * Math.sin(toRad(2 * Mm)) - 0.110 * Math.sin(toRad(Lm)));
+  return fixAngle(
+    Lm +
+      6.289 * Math.sin(toRad(Mm)) +
+      1.274 * Math.sin(toRad(2 * (Lm - sunLon) - Mm)) +
+      0.658 * Math.sin(toRad(2 * (Lm - sunLon))) +
+      0.214 * Math.sin(toRad(2 * Mm)) -
+      0.11 * Math.sin(toRad(Lm))
+  );
 }
 function computeTithiApprox(jd) {
   const sunLon = sunEclipticLongitude(jd);
@@ -198,14 +502,58 @@ function computeTithiApprox(jd) {
   const diff = fixAngle(moonLon - sunLon);
   const tithiIndex = Math.floor(diff / 12);
   const tithiNumber = (tithiIndex % 30) + 1;
-  const names = ["Pratipada","Dvitiya","Tritiya","Chaturthi","Panchami","Shashthi","Saptami","Ashtami","Navami","Dashami","Ekadashi","Dwadashi","Trayodashi","Chaturdashi","Purnima/Amavasya"];
-  const nameIndex = (tithiNumber - 1) % 15; 
+  const names = [
+    "Pratipada",
+    "Dvitiya",
+    "Tritiya",
+    "Chaturthi",
+    "Panchami",
+    "Shashthi",
+    "Saptami",
+    "Ashtami",
+    "Navami",
+    "Dashami",
+    "Ekadashi",
+    "Dwadashi",
+    "Trayodashi",
+    "Chaturdashi",
+    "Purnima/Amavasya",
+  ];
+  const nameIndex = (tithiNumber - 1) % 15;
   return { num: tithiNumber, name: names[nameIndex] };
 }
 function computeNakshatraApprox(jd) {
   const moonLon = moonEclipticLongitude(jd);
   const idx = Math.floor(moonLon / (360 / 27));
-  const names = ["Ashwini","Bharani","Krittika","Rohini","Mrigashirsha","Ardra","Punarvasu","Pushya","Ashlesha","Magha","Purva Phalguni","Uttara Phalguni","Hasta","Chitra","Swati","Vishakha","Anuradha","Jyeshtha","Mula","Purva Ashadha","Uttara Ashadha","Shravana","Dhanishta","Shatabhisha","Purva Bhadrapada","Uttara Bhadrapada","Revati"];
+  const names = [
+    "Ashwini",
+    "Bharani",
+    "Krittika",
+    "Rohini",
+    "Mrigashirsha",
+    "Ardra",
+    "Punarvasu",
+    "Pushya",
+    "Ashlesha",
+    "Magha",
+    "Purva Phalguni",
+    "Uttara Phalguni",
+    "Hasta",
+    "Chitra",
+    "Swati",
+    "Vishakha",
+    "Anuradha",
+    "Jyeshtha",
+    "Mula",
+    "Purva Ashadha",
+    "Uttara Ashadha",
+    "Shravana",
+    "Dhanishta",
+    "Shatabhisha",
+    "Purva Bhadrapada",
+    "Uttara Bhadrapada",
+    "Revati",
+  ];
   return names[idx % 27];
 }
 
@@ -215,13 +563,23 @@ function generateMonthGrid(year, month) {
   const prevDays = new Date(year, month, 0).getDate();
   const grid = [];
   for (let i = firstDay - 1; i >= 0; i--) {
-    grid.push({ date: new Date(year, month - 1, prevDays - i), inMonth: false });
+    grid.push({
+      date: new Date(year, month - 1, prevDays - i),
+      inMonth: false,
+    });
   }
   for (let d = 1; d <= daysInMonth; d++) {
     grid.push({ date: new Date(year, month, d), inMonth: true });
   }
   while (grid.length % 7 !== 0) {
-    grid.push({ date: new Date(year, month + 1, grid.length - (firstDay + daysInMonth) + 1), inMonth: false });
+    grid.push({
+      date: new Date(
+        year,
+        month + 1,
+        grid.length - (firstDay + daysInMonth) + 1
+      ),
+      inMonth: false,
+    });
   }
   return grid;
 }
@@ -232,14 +590,15 @@ export const HinduCalendar = ({ location = DEFAULT_LOCATION }) => {
     const now = new Date();
     return { year: now.getFullYear(), month: now.getMonth() };
   });
-  
+
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [currentTime, setCurrentTime] = useState(new Date());
-  const [lang, setLang] = useState('en');
+  const [lang, setLang] = useState("en");
   const [panchang, setPanchang] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [nakshatraModal, setNakshatraModal] = useState(null);
 
-  const T = LOCALIZATION[lang]; 
+  const T = LOCALIZATION[lang];
 
   // Live Clock
   useEffect(() => {
@@ -251,79 +610,54 @@ export const HinduCalendar = ({ location = DEFAULT_LOCATION }) => {
   const fetchPanchangData = async (date) => {
     setLoading(true);
     try {
-      // If using a real API, uncomment fetch logic below
-      /*
-      const response = await fetch(API_URL, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-api-key': API_KEY
-        },
-        body: JSON.stringify({
-          year: date.getFullYear(),
-          month: date.getMonth() + 1,
-          date: date.getDate(),
-          hours: currentTime.getHours(),
-          minutes: currentTime.getMinutes(),
-          seconds: 0,
-          latitude: location.lat,
-          longitude: location.lon,
-          timezone: location.tzOffset,
-          config: { observation_point: "topocentric", ayanamsha: "lahiri" }
-        })
-      });
-      const data = await response.json();
-      setPanchang(data);
-      */
-
-      // --- MOCK DATA FOR DEMO (Since API Key is placeholder) ---
-      // This simulates the structure of the Free Astrology API response
-      const mockJd = julianDateUTC(date.getFullYear(), date.getMonth() + 1, date.getDate());
+      // Mock Data
+      const mockJd = julianDateUTC(
+        date.getFullYear(),
+        date.getMonth() + 1,
+        date.getDate()
+      );
       const approxTithi = computeTithiApprox(mockJd);
-      
+
       setTimeout(() => {
         setPanchang({
-           sun_rise: "06:47:14",
-           sun_set: "17:39:22",
-           tithi: {
-              number: approxTithi.num,
-              name: approxTithi.name, 
-              paksha: approxTithi.num <= 15 ? "Shukla" : "Krishna",
-              left_precentage: 88.55
-           },
-           nakshatra: {
-              name: computeNakshatraApprox(mockJd),
-              left_percentage: 57.42
-           },
-           yoga: { 1: { name: "Dhriti" } },
-           karana: { 1: { name: "Taitula" } },
-           lunar_month: { lunar_month_name: "Margashirsha" },
-           year: { vikram_chaitradi_number: 2082, vikram_chaitradi_year_name: "Vishwavasu" }
+          sun_rise: "06:47:14",
+          sun_set: "17:39:22",
+          tithi: {
+            number: approxTithi.num,
+            name: approxTithi.name,
+            paksha: approxTithi.num <= 15 ? "Shukla" : "Krishna",
+            left_precentage: 88.55,
+          },
+          nakshatra: {
+            name: computeNakshatraApprox(mockJd),
+            left_percentage: 57.42,
+          },
+          yoga: { 1: { name: "Dhriti" } },
+          karana: { 1: { name: "Taitula" } },
+          lunar_month: { lunar_month_name: "Margashirsha" },
+          year: {
+            vikram_chaitradi_number: 2082,
+            vikram_chaitradi_year_name: "Vishwavasu",
+          },
         });
         setLoading(false);
-      }, 800); // Fake network delay
-
+      }, 800);
     } catch (error) {
       console.error("Panchang API Error:", error);
       setLoading(false);
     }
   };
 
-  // Trigger API fetch on date change
   useEffect(() => {
     fetchPanchangData(selectedDate);
   }, [selectedDate]);
 
   const grid = useMemo(() => generateMonthGrid(view.year, view.month), [view]);
 
-  // 3D Moon Phase Angle Calculation from Tithi Number (Exact Data)
-  // Tithi (1-30) * 12 degrees = 360 degrees
+  // 3D Moon Phase Angle Calculation
   const phaseAngle = panchang ? (panchang.tithi.number - 1) * 12 : 0;
-
-  // Header Month Label
   const monthLabel = T.months[view.month];
 
-  // Phase Label
   let phaseLabel = "";
   if (phaseAngle < 12) phaseLabel = "New Moon";
   else if (phaseAngle > 168 && phaseAngle < 192) phaseLabel = "Full Moon";
@@ -331,21 +665,38 @@ export const HinduCalendar = ({ location = DEFAULT_LOCATION }) => {
   else phaseLabel = "Waning";
 
   function toggleLang() {
-    setLang(prev => prev === 'en' ? 'hi' : 'en');
+    setLang((prev) => (prev === "en" ? "hi" : "en"));
   }
 
   function prevMonth() {
     setView((v) => {
       const m = v.month - 1;
-      return m < 0 ? { year: v.year - 1, month: 11 } : { year: v.year, month: m };
+      return m < 0
+        ? { year: v.year - 1, month: 11 }
+        : { year: v.year, month: m };
     });
   }
   function nextMonth() {
     setView((v) => {
       const m = v.month + 1;
-      return m > 11 ? { year: v.year + 1, month: 0 } : { year: v.year, month: m };
+      return m > 11
+        ? { year: v.year + 1, month: 0 }
+        : { year: v.year, month: m };
     });
   }
+
+  // Handle Nakshatra Click
+  const handleNakshatraClick = (name) => {
+    if (!name) return;
+    const info = NAKSHATRA_INFO[name] || {
+      deity: "Unknown",
+      ruler: "Unknown",
+      daily_vibe: "Mysterious",
+      guide:
+        "The effects of this star are veiled in mystery. Generally influences the subconscious mind.",
+    };
+    setNakshatraModal({ name, ...info });
+  };
 
   return (
     <div className="min-h-screen pl-64 text-white relative z-10 pb-20">
@@ -354,33 +705,35 @@ export const HinduCalendar = ({ location = DEFAULT_LOCATION }) => {
         subtitle="Vedic Calendar & Moon Phases"
         actions={
           <div className="flex items-center gap-4">
-             <button 
-               onClick={toggleLang} 
-               className="flex items-center gap-2 text-xs font-bold bg-white/10 px-3 py-1.5 rounded-full border border-white/20 hover:bg-white/20 transition-colors uppercase"
-             >
-               <Languages size={14} className="text-[#D4A574]" />
-               {lang === 'en' ? 'English' : 'हिंदी'}
-             </button>
-             <div className="flex items-center gap-2 text-xs text-[#D4A574] font-bold bg-[#D4A574]/10 px-4 py-2 rounded-full border border-[#D4A574]/20 shadow-[0_0_15px_rgba(212,165,116,0.1)]">
-                <MapPin size={14} /> Ujjain
-             </div>
+            <button
+              onClick={toggleLang}
+              className="flex items-center gap-2 text-xs font-bold bg-white/10 px-3 py-1.5 rounded-full border border-white/20 hover:bg-white/20 transition-colors uppercase"
+            >
+              <Languages size={14} className="text-[#D4A574]" />
+              {lang === "en" ? "English" : "हिंदी"}
+            </button>
+            <div className="flex items-center gap-2 text-xs text-[#D4A574] font-bold bg-[#D4A574]/10 px-4 py-2 rounded-full border border-[#D4A574]/20 shadow-[0_0_15px_rgba(212,165,116,0.1)]">
+              <MapPin size={14} /> Ujjain
+            </div>
           </div>
         }
       />
 
       <div className="p-8 grid grid-cols-12 gap-8 max-w-[1800px] mx-auto animate-fade-in">
-        
         {/* --- LEFT: SELECTED DATE INFO (FROM API) --- */}
         <div className="col-span-12 lg:col-span-4 space-y-6">
           <SpotlightCard className="bg-[#1E293B]/60 backdrop-blur-2xl border border-white/10 overflow-hidden shadow-2xl rounded-3xl p-0">
-            
             <div className="relative pt-6">
-                <RealisticMoon3D phaseAngle={phaseAngle} />
-                
-                <div className="absolute top-6 right-6 text-right pointer-events-none">
-                     <div className="text-[10px] uppercase tracking-widest text-white/40 font-bold mb-1">{T.labels.phaseView}</div>
-                     <div className="text-xs text-[#06B6D4] font-mono">{phaseLabel}</div>
+              <RealisticMoon3D phaseAngle={phaseAngle} />
+
+              <div className="absolute top-6 right-6 text-right pointer-events-none">
+                <div className="text-[10px] uppercase tracking-widest text-white/40 font-bold mb-1">
+                  {T.labels.phaseView}
                 </div>
+                <div className="text-xs text-[#06B6D4] font-mono">
+                  {phaseLabel}
+                </div>
+              </div>
             </div>
 
             <div className="p-8 relative z-10 bg-gradient-to-b from-transparent to-[#0B1120]/80">
@@ -389,12 +742,15 @@ export const HinduCalendar = ({ location = DEFAULT_LOCATION }) => {
                   {selectedDate.getDate()}
                 </h2>
                 <p className="text-xl text-white/60 font-light uppercase tracking-widest">
-                    {selectedDate.toLocaleString(lang === 'en' ? 'en-US' : 'hi-IN',{month:'long', year: 'numeric'})}
+                  {selectedDate.toLocaleString(
+                    lang === "en" ? "en-US" : "hi-IN",
+                    { month: "long", year: "numeric" }
+                  )}
                 </p>
-                
+
                 {panchang && (
                   <div className="mt-4 inline-block px-4 py-1.5 rounded-full bg-[#D4A574]/10 border border-[#D4A574]/20 text-[#D4A574] font-bold text-xs uppercase tracking-wider">
-                     {panchang.tithi.paksha}
+                    {panchang.tithi.paksha}
                   </div>
                 )}
               </div>
@@ -407,27 +763,67 @@ export const HinduCalendar = ({ location = DEFAULT_LOCATION }) => {
                   </div>
                 ) : panchang ? (
                   <>
-                    <DetailRow label={T.labels.tithi} value={`${panchang.tithi.name} (${panchang.tithi.number})`} highlight />
-                    <DetailRow label={T.labels.nakshatra} value={panchang.nakshatra.name} icon={Star} />
-                    <DetailRow label={T.labels.yoga} value={panchang.yoga["1"].name} icon={Activity} />
-                    <DetailRow label={T.labels.karana} value={panchang.karana["1"].name} />
-                    
-                    {/* Simulated data for fields API might typically provide but wasn't in snippet */}
-                    <DetailRow label={T.labels.moonSign} value="Dhanu (Sag)" icon={Moon} />
-                    <DetailRow label={T.labels.sunSign} value="Vrishchik (Sco)" icon={Sun} />
-                    
+                    <DetailRow
+                      label={T.labels.tithi}
+                      value={`${panchang.tithi.name} (${panchang.tithi.number})`}
+                      highlight
+                    />
+                    <DetailRow
+                      label={T.labels.nakshatra}
+                      value={panchang.nakshatra.name}
+                      icon={Star}
+                      isClickable={true}
+                      onClick={() =>
+                        handleNakshatraClick(panchang.nakshatra.name)
+                      }
+                    />
+                    <DetailRow
+                      label={T.labels.yoga}
+                      value={panchang.yoga["1"].name}
+                      icon={Activity}
+                    />
+                    <DetailRow
+                      label={T.labels.karana}
+                      value={panchang.karana["1"].name}
+                    />
+
+                    <DetailRow
+                      label={T.labels.moonSign}
+                      value="Dhanu (Sag)"
+                      icon={Moon}
+                    />
+                    <DetailRow
+                      label={T.labels.sunSign}
+                      value="Vrishchik (Sco)"
+                      icon={Sun}
+                    />
+
                     <div className="h-[1px] bg-white/10 my-2"></div>
-                    <DetailRow label={T.labels.samvat} value={`${panchang.year.vikram_chaitradi_number} ${panchang.year.vikram_chaitradi_year_name}`} />
-                    <DetailRow label={T.labels.lunarMonth} value={panchang.lunar_month.lunar_month_name} />
+                    <DetailRow
+                      label={T.labels.samvat}
+                      value={`${panchang.year.vikram_chaitradi_number} ${panchang.year.vikram_chaitradi_year_name}`}
+                    />
+                    <DetailRow
+                      label={T.labels.lunarMonth}
+                      value={panchang.lunar_month.lunar_month_name}
+                    />
                     <div className="grid grid-cols-2 gap-2 mt-2">
-                        <div className="bg-white/5 rounded p-2 text-center">
-                            <div className="text-[10px] text-white/40 uppercase">{T.labels.sunrise}</div>
-                            <div className="text-sm font-bold text-[#D4A574]">{panchang.sun_rise}</div>
+                      <div className="bg-white/5 rounded p-2 text-center">
+                        <div className="text-[10px] text-white/40 uppercase">
+                          {T.labels.sunrise}
                         </div>
-                        <div className="bg-white/5 rounded p-2 text-center">
-                            <div className="text-[10px] text-white/40 uppercase">{T.labels.sunset}</div>
-                            <div className="text-sm font-bold text-[#06B6D4]">{panchang.sun_set}</div>
+                        <div className="text-sm font-bold text-[#D4A574]">
+                          {panchang.sun_rise}
                         </div>
+                      </div>
+                      <div className="bg-white/5 rounded p-2 text-center">
+                        <div className="text-[10px] text-white/40 uppercase">
+                          {T.labels.sunset}
+                        </div>
+                        <div className="text-sm font-bold text-[#06B6D4]">
+                          {panchang.sun_set}
+                        </div>
+                      </div>
                     </div>
                   </>
                 ) : (
@@ -440,36 +836,52 @@ export const HinduCalendar = ({ location = DEFAULT_LOCATION }) => {
           </SpotlightCard>
 
           <div className="grid grid-cols-2 gap-4">
-             <div className="bg-[#1E293B]/60 border border-white/5 rounded-2xl p-5 flex flex-col items-center justify-center gap-2 hover:bg-[#1E293B] transition-colors group">
-                <Clock className="text-blue-400 group-hover:scale-110 transition-transform" size={24} />
-                <div className="text-center">
-                    <span className="text-[10px] uppercase text-white/40 font-bold tracking-wider">{T.labels.time}</span>
-                    <p className="font-mono text-lg font-bold">{currentTime.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}</p>
-                </div>
-             </div>
-             <div className="bg-[#1E293B]/60 border border-white/5 rounded-2xl p-5 flex flex-col items-center justify-center gap-2 hover:bg-[#1E293B] transition-colors group">
-                <Wind className="text-teal-400 group-hover:rotate-180 transition-transform duration-700" size={24} />
-                <div className="text-center">
-                    <span className="text-[10px] uppercase text-white/40 font-bold tracking-wider">{T.labels.ayanamsa}</span>
-                    <p className="font-mono text-lg font-bold">24° 11'</p>
-                </div>
-             </div>
+            <div className="bg-[#1E293B]/60 border border-white/5 rounded-2xl p-5 flex flex-col items-center justify-center gap-2 hover:bg-[#1E293B] transition-colors group">
+              <Clock
+                className="text-blue-400 group-hover:scale-110 transition-transform"
+                size={24}
+              />
+              <div className="text-center">
+                <span className="text-[10px] uppercase text-white/40 font-bold tracking-wider">
+                  {T.labels.time}
+                </span>
+                <p className="font-mono text-lg font-bold">
+                  {currentTime.toLocaleTimeString([], {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
+                </p>
+              </div>
+            </div>
+            <div className="bg-[#1E293B]/60 border border-white/5 rounded-2xl p-5 flex flex-col items-center justify-center gap-2 hover:bg-[#1E293B] transition-colors group">
+              <Wind
+                className="text-teal-400 group-hover:rotate-180 transition-transform duration-700"
+                size={24}
+              />
+              <div className="text-center">
+                <span className="text-[10px] uppercase text-white/40 font-bold tracking-wider">
+                  {T.labels.ayanamsa}
+                </span>
+                <p className="font-mono text-lg font-bold">24° 11'</p>
+              </div>
+            </div>
           </div>
         </div>
 
         {/* --- RIGHT: CALENDAR GRID --- */}
         <div className="col-span-12 lg:col-span-8">
           <div className="bg-[#1E293B]/60 backdrop-blur-xl rounded-[32px] border border-white/10 p-8 h-full flex flex-col shadow-2xl">
-            
             <div className="flex items-center justify-between mb-8">
               <div>
                 <h2 className="text-4xl font-serif font-bold text-white tracking-tight flex items-baseline gap-4">
                   {monthLabel}
-                  <span className="text-white/20 font-sans font-light text-2xl">{view.year}</span>
+                  <span className="text-white/20 font-sans font-light text-2xl">
+                    {view.year}
+                  </span>
                 </h2>
                 <p className="text-[#D4A574] text-xs font-bold uppercase tracking-widest mt-2 flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#D4A574] animate-pulse"></span>
-                    Exact API Data Mode
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#D4A574] animate-pulse"></span>
+                  Exact API Data Mode
                 </p>
               </div>
               <div className="flex gap-2">
@@ -480,43 +892,82 @@ export const HinduCalendar = ({ location = DEFAULT_LOCATION }) => {
 
             <div className="grid grid-cols-7 mb-4 text-center bg-black/20 rounded-2xl py-4 border border-white/5">
               {T.weekdays.map((d, i) => (
-                <div key={i} className="text-xs font-bold uppercase tracking-widest text-[#D4A574]">{d}</div>
+                <div
+                  key={i}
+                  className="text-xs font-bold uppercase tracking-widest text-[#D4A574]"
+                >
+                  {d}
+                </div>
               ))}
             </div>
 
             <div className="grid grid-cols-7 gap-3 flex-1 auto-rows-fr">
               {grid.map((cell, idx) => {
                 const dt = cell.date;
-                // For grid, we use approximate calculation to avoid 30 API calls
-                const cellJd = julianDateUTC(dt.getFullYear(), dt.getMonth() + 1, dt.getDate());
+                const cellJd = julianDateUTC(
+                  dt.getFullYear(),
+                  dt.getMonth() + 1,
+                  dt.getDate()
+                );
                 const cellTithiData = computeTithiApprox(cellJd);
-                
-                const isSelected = selectedDate.toDateString() === dt.toDateString();
+
+                const isSelected =
+                  selectedDate.toDateString() === dt.toDateString();
                 const isToday = new Date().toDateString() === dt.toDateString();
 
                 return (
-                  <div 
-                    key={idx} 
+                  <div
+                    key={idx}
                     onClick={() => cell.inMonth && setSelectedDate(dt)}
                     className={`
                         relative rounded-2xl border p-3 flex flex-col justify-between transition-all duration-200 group cursor-pointer
-                        ${cell.inMonth 
-                            ? isSelected 
-                                ? 'bg-[#D4A574] border-[#D4A574] shadow-[0_0_20px_rgba(212,165,116,0.3)] scale-[1.03] z-10'
-                                : 'bg-white/5 border-white/5 hover:bg-white/10 hover:border-[#D4A574]/30 hover:translate-y-[-2px]' 
-                            : 'bg-transparent border-transparent opacity-20 grayscale pointer-events-none'}
-                        ${isToday && !isSelected ? 'ring-1 ring-[#D4A574] bg-[#D4A574]/10' : ''}
+                        ${
+                          cell.inMonth
+                            ? isSelected
+                              ? "bg-[#D4A574] border-[#D4A574] shadow-[0_0_20px_rgba(212,165,116,0.3)] scale-[1.03] z-10"
+                              : "bg-white/5 border-white/5 hover:bg-white/10 hover:border-[#D4A574]/30 hover:translate-y-[-2px]"
+                            : "bg-transparent border-transparent opacity-20 grayscale pointer-events-none"
+                        }
+                        ${
+                          isToday && !isSelected
+                            ? "ring-1 ring-[#D4A574] bg-[#D4A574]/10"
+                            : ""
+                        }
                     `}
                   >
                     <div className="flex justify-between items-start">
-                        <span className={`text-lg font-bold font-serif ${isSelected ? 'text-[#2D3E5F]' : isToday ? 'text-[#D4A574]' : 'text-white'}`}>{dt.getDate()}</span>
-                        {cell.inMonth && <span className={`text-[10px] font-mono ${isSelected ? 'text-[#2D3E5F]/60' : 'text-white/30'}`}>{cellTithiData.num}</span>}
+                      <span
+                        className={`text-lg font-bold font-serif ${
+                          isSelected
+                            ? "text-[#2D3E5F]"
+                            : isToday
+                            ? "text-[#D4A574]"
+                            : "text-white"
+                        }`}
+                      >
+                        {dt.getDate()}
+                      </span>
+                      {cell.inMonth && (
+                        <span
+                          className={`text-[10px] font-mono ${
+                            isSelected ? "text-[#2D3E5F]/60" : "text-white/30"
+                          }`}
+                        >
+                          {cellTithiData.num}
+                        </span>
+                      )}
                     </div>
 
                     {cell.inMonth && (
-                    <div className="space-y-1 mt-2">
-                        <div className={`text-[10px] font-medium truncate ${isSelected ? 'text-[#2D3E5F]' : 'text-[#D4A574]/90'}`}>{cellTithiData.name}</div>
-                    </div>
+                      <div className="space-y-1 mt-2">
+                        <div
+                          className={`text-[10px] font-medium truncate ${
+                            isSelected ? "text-[#2D3E5F]" : "text-[#D4A574]/90"
+                          }`}
+                        >
+                          {cellTithiData.name}
+                        </div>
+                      </div>
                     )}
                   </div>
                 );
@@ -525,19 +976,94 @@ export const HinduCalendar = ({ location = DEFAULT_LOCATION }) => {
 
             <div className="mt-6 flex items-center gap-3 text-white/30 text-[11px] border-t border-white/5 pt-4">
               <Info size={14} />
-              <p>Note: Detailed Panchangam on the left is fetched from exact astronomical API.</p>
+              <p>
+                Note: Detailed Panchangam on the left is fetched from exact
+                astronomical API.
+              </p>
             </div>
           </div>
         </div>
       </div>
+
+      {/* --- NAKSHATRA INFO MODAL --- */}
+      {nakshatraModal && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-md animate-fade-in">
+          <div className="bg-[#1E293B] border border-[#D4A574]/50 rounded-3xl w-full max-w-md shadow-2xl relative overflow-hidden animate-slide-up">
+            <div className="absolute top-0 left-0 w-full h-1.5 bg-[#D4A574] shadow-[0_0_20px_#D4A574]"></div>
+            <button
+              onClick={() => setNakshatraModal(null)}
+              className="absolute top-4 right-4 p-2 rounded-full hover:bg-white/10 text-white/50 hover:text-white transition-all z-20"
+            >
+              <X size={20} />
+            </button>
+
+            <div className="relative p-8 text-center overflow-hidden">
+              {/* Background Effects */}
+              <div className="absolute top-0 left-1/2 -translate-x-1/2 w-32 h-32 bg-[#D4A574]/20 blur-[50px] rounded-full pointer-events-none"></div>
+
+              <div className="relative z-10 w-20 h-20 mx-auto bg-[#D4A574]/10 rounded-full flex items-center justify-center mb-6 text-[#D4A574] border border-[#D4A574]/20 shadow-lg">
+                <Star size={36} className="fill-[#D4A574]/20" />
+              </div>
+
+              <h3 className="relative z-10 text-3xl font-serif font-bold text-white mb-2">
+                {nakshatraModal.name}
+              </h3>
+
+              {/* Dynamic Vibe Badge */}
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-[10px] uppercase tracking-widest font-bold text-[#D4A574] mb-8">
+                <Sparkles size={10} />
+                {nakshatraModal.daily_vibe}
+              </div>
+
+              <div className="relative z-10 grid grid-cols-2 gap-3 mb-6">
+                <div className="bg-white/5 p-4 rounded-xl border border-white/5">
+                  <p className="text-[10px] text-white/40 uppercase font-bold mb-1">
+                    Ruling Deity
+                  </p>
+                  <p className="text-sm font-bold text-white">
+                    {nakshatraModal.deity}
+                  </p>
+                </div>
+                <div className="bg-white/5 p-4 rounded-xl border border-white/5">
+                  <p className="text-[10px] text-white/40 uppercase font-bold mb-1">
+                    Planetary Ruler
+                  </p>
+                  <p className="text-sm font-bold text-white">
+                    {nakshatraModal.ruler}
+                  </p>
+                </div>
+              </div>
+
+              <div className="relative z-10 bg-gradient-to-br from-white/5 to-transparent p-6 rounded-2xl border border-white/5 text-left">
+                <p className="text-[10px] text-white/40 uppercase font-bold mb-2">
+                  Today's Forecast
+                </p>
+                <p className="text-sm text-white/90 leading-relaxed font-light">
+                  "{nakshatraModal.guide}"
+                </p>
+              </div>
+
+              <button
+                onClick={() => setNakshatraModal(null)}
+                className="relative z-10 mt-8 w-full py-3.5 bg-[#D4A574] text-[#2D3E5F] font-bold rounded-xl hover:bg-[#c99a68] hover:scale-[1.02] transition-all shadow-lg active:scale-95"
+              >
+                Close Forecast
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
 
 const NavButton = ({ onClick, icon: Icon }) => (
-    <button onClick={onClick} className="w-10 h-10 rounded-full bg-white/5 hover:bg-white/10 transition-colors flex items-center justify-center border border-white/5 hover:border-white/20 text-white active:scale-95">
-        <Icon size={20} />
-    </button>
+  <button
+    onClick={onClick}
+    className="w-10 h-10 rounded-full bg-white/5 hover:bg-white/10 transition-colors flex items-center justify-center border border-white/5 hover:border-white/20 text-white active:scale-95"
+  >
+    <Icon size={20} />
+  </button>
 );
 
 export default HinduCalendar;
