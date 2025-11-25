@@ -140,7 +140,10 @@ export const HeritageDashboard = () => {
           />
         </div>
         {/* Interactive Tour image */}
-        <div className="col-span-8 relative h-[400px] rounded-[32px] overflow-hidden group cursor-pointer shadow-2xl border border-white/10 hover:border-[#D4A574]/50 transition-all duration-500">
+        <div
+          className="col-span-8 relative h-[400px] rounded-[32px] overflow-hidden group cursor-pointer shadow-2xl border border-white/10 hover:border-[#D4A574]/50 transition-all duration-500"
+          onClick={() => window.open("/panorama/index.html", "_blank")}
+        >
           <img src={samratImage} className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105 opacity-90 group-hover:opacity-100" alt="Jantar Mantar 360" />
           <div className="absolute inset-0 bg-gradient-to-t from-[#2D3E5F] via-transparent to-transparent" />
           <div className="absolute bottom-8 left-8">
