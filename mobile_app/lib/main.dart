@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:livekit_client/livekit_client.dart';
 import 'core/app_theme.dart';
 import 'view_models/app_view_model.dart';
 import 'screens/auth_screen.dart';
@@ -10,10 +12,14 @@ import 'screens/scientist_mode_screen.dart';
 import 'screens/community_screen.dart';
 import 'screens/yantra_detail_screen.dart';
 import 'screens/placeholder_screens.dart';
+import 'screens/voice_assistant_wrapper.dart';
+import 'screens/hindu_calendar_screen.dart';
+import 'screens/stellarium_screen.dart';
 import 'widgets/side_menu.dart';
 import 'widgets/nav_button.dart';
 import 'models/app_mode.dart';
 import 'models/user_model.dart';
+import 'screens/panorama_screen.dart';
 
 void main() {
   runApp(const AnantaraApp());
@@ -44,6 +50,8 @@ class MainScreen extends StatefulWidget {
 }
 
 class _MainScreenState extends State<MainScreen> {
+  bool _voiceAssistantInitialized = false;
+
   @override
   void initState() {
     super.initState();
@@ -124,6 +132,7 @@ class _MainScreenState extends State<MainScreen> {
         // Main app
         return Scaffold(
           backgroundColor: AppColors.deepNavy,
+          resizeToAvoidBottomInset: false,
           body: Stack(
             children: [
               // Content (rendered first, behind menu)
@@ -289,6 +298,12 @@ class _MainScreenState extends State<MainScreen> {
                     viewModel.navigateToScreen(AppScreen.profile);
                   } else if (tab == 'docs') {
                     viewModel.navigateToScreen(AppScreen.docs);
+                  } else if (tab == 'hinduCalendar') {
+                    viewModel.navigateToScreen(AppScreen.hinduCalendar);
+                  } else if (tab == 'panorama') {
+                    viewModel.navigateToScreen(AppScreen.panorama);
+                  } else if (tab == 'stellarium') {
+                    viewModel.navigateToScreen(AppScreen.skyMap);
                   }
                 },
               ),
@@ -339,6 +354,16 @@ class _MainScreenState extends State<MainScreen> {
         return const ProfileScreen();
       case AppScreen.docs:
         return const DocsScreen();
+      case AppScreen.hinduCalendar:
+        return const HinduCalendarScreen();
+      case AppScreen.panorama:
+        return PanoramaScreen(
+          onBack: () => viewModel.navigateToScreen(AppScreen.home),
+        );
+      case AppScreen.skyMap:
+        return StellariumScreen(
+          onBack: () => viewModel.navigateToScreen(AppScreen.home),
+        );
       default:
         return const SizedBox();
     }
@@ -388,34 +413,83 @@ class _MainScreenState extends State<MainScreen> {
           // Center Button
           Transform.translate(
             offset: const Offset(0, -16),
-            child: Container(
-              width: 56,
-              height: 56,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: viewModel.isHeritage
-                      ? [AppColors.gold, AppColors.copper]
-                      : [AppColors.gold, AppColors.cyan],
-                ),
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: AppColors.deepNavy,
-                  width: 3,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.4),
-                    blurRadius: 20,
-                    offset: const Offset(0, 8),
+            child: GestureDetector(
+              onTap: () async {
+                // Show loading indicator
+                showDialog(
+                  context: context,
+                  barrierDismissible: false,
+                  builder: (_) => const Center(
+                    child: CircularProgressIndicator(
+                      valueColor: AlwaysStoppedAnimation<Color>(AppColors.gold),
+                    ),
                   ),
-                ],
-              ),
-              child: Icon(
-                viewModel.isHeritage ? Icons.qr_code_scanner : Icons.air,
-                size: 24,
-                color: viewModel.isHeritage ? AppColors.deepNavy : Colors.white,
+                );
+
+                try {
+                  // Load ENV file only when voice button clicked
+                  await dotenv.load(fileName: ".env");
+                  
+                  if (!_voiceAssistantInitialized) {
+                    await LiveKitClient.initialize();
+                    _voiceAssistantInitialized = true;
+                  }
+                } catch (e) {
+                  // Remove loader
+                  if (context.mounted) {
+                    Navigator.pop(context);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text("Voice assistant initialization failed: $e"),
+                        backgroundColor: Colors.red,
+                      ),
+                    );
+                  }
+                  return;
+                }
+
+                // Remove loader
+                if (context.mounted) {
+                  Navigator.pop(context);
+                  
+                  // Navigate to Voice Assistant
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const VoiceAssistantWrapper(),
+                    ),
+                  );
+                }
+              },
+              child: Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: viewModel.isHeritage
+                        ? [AppColors.gold, AppColors.copper]
+                        : [AppColors.gold, AppColors.cyan],
+                  ),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: AppColors.deepNavy,
+                    width: 3,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.4),
+                      blurRadius: 20,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
+                ),
+                child: Icon(
+                  viewModel.isHeritage ? Icons.qr_code_scanner : Icons.air,
+                  size: 24,
+                  color: viewModel.isHeritage ? AppColors.deepNavy : Colors.white,
+                ),
               ),
             ),
           ),

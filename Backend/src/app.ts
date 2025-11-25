@@ -7,6 +7,8 @@ import mongoSanitize from 'express-mongo-sanitize';
 import xss from 'xss-clean';
 import rateLimit from 'express-rate-limit';
 import swaggerUi from 'swagger-ui-express';
+import path from 'path';
+import fs from 'fs';
 
 import { config } from './config';
 import { swaggerSpec } from './config/swagger';
@@ -22,20 +24,45 @@ import { apiRoutes } from './routes';
 export const createApp = (): Application => {
   const app = express();
 
-  // Security Middleware
-  app.use(helmet()); // Sets various HTTP headers for security
-  app.use(xss()); // Prevents XSS attacks
-  app.use(mongoSanitize()); // Prevents NoSQL injection attacks
+  // Security Middleware - Conditionally apply Helmet (skip for panorama routes)
+  // Panorama HTML files require inline scripts which CSP blocks
+  const helmetMiddleware = helmet({
+    contentSecurityPolicy: false,
+    crossOriginEmbedderPolicy: false,
+  });
+
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    if (req.path.startsWith('/panorama')) {
+      return next();
+    }
+    helmetMiddleware(req, res, next);
+  });
+
+  // Additional CSP removal middleware for panorama assets
+  app.use('/panorama', (_req: Request, res: Response, next: NextFunction) => {
+    const originalSetHeader = res.setHeader.bind(res);
+    res.setHeader = function (name: string, value: string | number | string[]) {
+      const lowerName = name.toLowerCase();
+      if (
+        lowerName === 'content-security-policy' ||
+        lowerName === 'content-security-policy-report-only'
+      ) {
+        return res;
+      }
+      return originalSetHeader(name, value);
+    };
+    next();
+  });
+
+  app.use(xss());
+  app.use(mongoSanitize());
 
   // CORS Configuration - Critical for Web and Mobile compatibility
   const corsOptions = {
     origin: (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => {
-      // Allow requests with no origin (mobile apps, Postman, etc.)
       if (!origin) {
         return callback(null, true);
       }
-
-      // Check if origin is in allowed list
       const allowedOrigins = config.cors.allowedOrigins;
       if (allowedOrigins.includes('*') || allowedOrigins.includes(origin)) {
         callback(null, true);
@@ -43,26 +70,69 @@ export const createApp = (): Application => {
         callback(new Error('Not allowed by CORS'));
       }
     },
-    credentials: true, // Allow cookies/auth headers
+    credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'X-Device-Type', 'X-Platform'],
-    exposedHeaders: ['X-Total-Count', 'X-Page-Count']
+    exposedHeaders: ['X-Total-Count', 'X-Page-Count'],
   };
   app.use(cors(corsOptions));
 
-  // Body Parser Middleware
   app.use(express.json({ limit: '10mb' }));
   app.use(express.urlencoded({ extended: true, limit: '10mb' }));
-
-  // Compression Middleware
   app.use(compression());
 
-  // Logging Middleware
+  // Static File Serving - Panorama + uploads
+  const publicPath = path.join(process.cwd(), 'public');
+  const panoramaPath = path.join(publicPath, 'panorama');
+
+  if (config.nodeEnv !== 'production') {
+    console.log(`📁 Panorama files path: ${panoramaPath}`);
+    console.log(`📁 Panorama index.html exists: ${fs.existsSync(path.join(panoramaPath, 'index.html'))}`);
+  }
+
+  app.use(
+    '/panorama',
+    express.static(panoramaPath, {
+      maxAge: '1y',
+      etag: true,
+      lastModified: true,
+      setHeaders: (res, filePath) => {
+        res.removeHeader('Content-Security-Policy');
+        res.removeHeader('Content-Security-Policy-Report-Only');
+
+        if (filePath.endsWith('.xml')) {
+          res.setHeader('Content-Type', 'application/xml');
+        } else if (filePath.endsWith('.js')) {
+          res.setHeader('Content-Type', 'application/javascript');
+        } else if (filePath.endsWith('.css')) {
+          res.setHeader('Content-Type', 'text/css');
+        }
+      },
+    })
+  );
+
+  app.get('/panorama/index.html', (_req: Request, res: Response) => {
+    const indexPath = path.join(panoramaPath, 'index.html');
+    if (fs.existsSync(indexPath)) {
+      res.removeHeader('Content-Security-Policy');
+      res.removeHeader('Content-Security-Policy-Report-Only');
+      res.sendFile(indexPath);
+    } else {
+      res.status(404).json({
+        success: false,
+        message: 'Panorama index.html not found',
+        path: indexPath,
+      });
+    }
+  });
+
+  // Static uploads continue to be exposed for other features
+  app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));
+
   if (config.nodeEnv !== 'test') {
     app.use(morgan(config.nodeEnv === 'production' ? 'combined' : 'dev'));
   }
 
-  // Rate Limiting - Protect API from abuse
   const limiter = rateLimit({
     windowMs: config.rateLimit.windowMs,
     max: config.rateLimit.maxRequests,
@@ -72,29 +142,41 @@ export const createApp = (): Application => {
   });
   app.use('/api/', limiter);
 
-  // Device Detection Middleware - Detects if request is from Mobile or Web
   app.use(deviceDetection);
 
-  // Swagger API Documentation
-  // Available at: /api-docs
-  app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, {
-    customCss: '.swagger-ui .topbar { display: none }',
-    customSiteTitle: 'Anantara API Documentation',
-    swaggerOptions: {
-      persistAuthorization: true, // Persist auth token in Swagger UI
-      displayRequestDuration: true,
-      filter: true,
-      tryItOutEnabled: true
-    }
-  }));
+  app.use(
+    '/api-docs',
+    swaggerUi.serve,
+    swaggerUi.setup(swaggerSpec, {
+      customCss: '.swagger-ui .topbar { display: none }',
+      customSiteTitle: 'Anantara API Documentation',
+      swaggerOptions: {
+        persistAuthorization: true,
+        displayRequestDuration: true,
+        filter: true,
+        tryItOutEnabled: true,
+      },
+    })
+  );
 
-  // Swagger JSON endpoint
-  app.get('/api-docs.json', (req: Request, res: Response) => {
+  app.get('/api-docs.json', (_req: Request, res: Response) => {
     res.setHeader('Content-Type', 'application/json');
     res.send(swaggerSpec);
   });
 
-  // Health Check Endpoint (before API routes)
+  app.get('/panorama/test-headers', (_req: Request, res: Response) => {
+    const headers: Record<string, string> = {};
+    res.on('header', () => {
+      headers['Content-Security-Policy'] =
+        (res.getHeader('Content-Security-Policy') as string) || 'NOT SET';
+    });
+    res.json({
+      message: 'Check response headers in browser DevTools',
+      cspHeader: res.getHeader('Content-Security-Policy') || 'NOT SET',
+      note: 'If CSP is NOT SET, then CSP removal is working',
+    });
+  });
+
   /**
    * @swagger
    * /health:
@@ -126,41 +208,36 @@ export const createApp = (): Application => {
    *                   type: string
    *                   example: v1
    */
-  app.get('/health', (req: Request, res: Response) => {
+  app.get('/health', (_req: Request, res: Response) => {
     res.status(200).json({
       status: 'ok',
       timestamp: new Date().toISOString(),
       uptime: process.uptime(),
       environment: config.nodeEnv,
-      version: config.apiVersion
+      version: config.apiVersion,
     });
   });
 
-  // API Routes with Versioning
-  // Example: /api/v1/auth, /api/v1/users, etc.
   app.use(`${config.apiPrefix}/${config.apiVersion}`, apiRoutes);
 
-  // Root endpoint
-  app.get('/', (req: Request, res: Response) => {
+  app.get('/', (_req: Request, res: Response) => {
     res.json({
       message: 'Anantara API Server',
       version: config.apiVersion,
       documentation: '/api-docs',
       apiBase: `${config.apiPrefix}/${config.apiVersion}`,
-      health: '/health'
+      health: '/health',
     });
   });
 
-  // 404 Handler
-  app.use((req: Request, res: Response, next: NextFunction) => {
+  app.use((req: Request, res: Response, _next: NextFunction) => {
     res.status(404).json({
       success: false,
       message: `Route ${req.originalUrl} not found`,
-      availableVersions: [config.apiVersion]
+      availableVersions: [config.apiVersion],
     });
   });
 
-  // Global Error Handler (must be last)
   app.use(errorHandler);
 
   return app;

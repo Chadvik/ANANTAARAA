@@ -35,7 +35,11 @@ export class OtpService {
     }
 
     const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactValue);
-    const isPhone = /^\+?[1-9]\d{1,14}$/.test(contactValue.replace(/[\s-]/g, ''));
+    // Accept phone numbers with or without country code
+    // Can be: +919201910701, 919201910701, 9201910701, etc.
+    const cleanedPhone = contactValue.replace(/[\s-]/g, '');
+    const isPhone = /^\+?[1-9]\d{9,14}$/.test(cleanedPhone) || 
+                    /^[6-9]\d{9}$/.test(cleanedPhone); // Indian 10-digit format
 
     if (isPhone) {
       // Send via Twilio SMS
@@ -85,7 +89,11 @@ export class OtpService {
     }
 
     const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedContact);
-    const isPhone = /^\+?[1-9]\d{1,14}$/.test(trimmedContact.replace(/[\s-]/g, ''));
+    // Accept phone numbers with or without country code
+    // Can be: +919201910701, 919201910701, 9201910701, etc.
+    const cleanedPhone = trimmedContact.replace(/[\s-]/g, '');
+    const isPhone = /^\+?[1-9]\d{9,14}$/.test(cleanedPhone) || 
+                    /^[6-9]\d{9}$/.test(cleanedPhone); // Indian 10-digit format
 
     if (!isEmail && !isPhone) {
       throw new CustomError('Invalid contact value. Must be a valid email or phone number.', 400);

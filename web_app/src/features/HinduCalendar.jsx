@@ -254,6 +254,14 @@ const LOCALIZATION = {
       loading: "Fetching Exact Data...",
       error: "API Error",
     },
+      tithi: "Tithi", nakshatra: "Nakshatra", yoga: "Yoga", karana: "Karana",
+      moonSign: "Moon Sign", sunSign: "Sun Sign", samvat: "Shaka Samvat",
+      lunarMonth: "Lunar Month", sunrise: "Sunrise", sunset: "Sunset",
+      time: "Time", ayanamsa: "Ayanamsa", illumination: "Illumination",
+      phaseView: "Moon Phase", simView: "Simulation",
+      loading: "Calculating...", error: "Unavailable",
+      searchPlaceholder: "Search City...", festival: "Festival"
+    },
   },
   hi: {
     weekdays: ["रवि", "सोम", "मंगल", "बुध", "गुरु", "शुक्र", "शनि"],
@@ -291,6 +299,15 @@ const LOCALIZATION = {
       error: "त्रुटि",
     },
   },
+      tithi: "तिथि", nakshatra: "नक्षत्र", yoga: "योग", karana: "करण",
+      moonSign: "चंद्र राशि", sunSign: "सूर्य राशि", samvat: "शक संवत",
+      lunarMonth: "माह", sunrise: "सूर्योदय", sunset: "सूर्यास्त",
+      time: "समय", ayanamsa: "अयनांश", illumination: "प्रकाश",
+      phaseView: "चंद्र दर्शन", simView: "सिमुलेशन",
+      loading: "गणना...", error: "त्रुटि",
+      searchPlaceholder: "शहर खोजें...", festival: "त्योहार"
+    },
+  },
 };
 
 // --- 1. THE 3D MOON COMPONENT ---
@@ -317,6 +334,22 @@ const RealisticMoon3D = ({ phaseAngle = 0 }) => {
     renderer.setSize(width, height);
     renderer.setPixelRatio(window.devicePixelRatio);
     renderer.physicallyCorrectLights = true;
+    mount.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enablePan = false;
+    controls.enableZoom = false;
+    controls.enableRotate = false;
+    controls.autoRotate = false;
+
+    const textureLoader = new THREE.TextureLoader();
+    const moonTexture = textureLoader.load(
+      "https://s3-us-west-2.amazonaws.com/s.cdpn.io/17271/lroc_color_poles_1k.jpg"
+    );
+    const moonDisplacement = textureLoader.load(
+      "https://s3-us-west-2.amazonaws.com/s.cdpn.io/17271/ldem_3_8bit.jpg"
+    );
+
     mount.appendChild(renderer.domElement);
 
     const controls = new OrbitControls(camera, renderer.domElement);
@@ -381,6 +414,21 @@ const RealisticMoon3D = ({ phaseAngle = 0 }) => {
       renderer.dispose();
       controls.dispose();
     };
+    window.addEventListener("resize", handleResize);
+
+    return () => {
+      window.removeEventListener("resize", handleResize);
+      cancelAnimationFrame(animationId);
+      if (mount && renderer.domElement && mount.contains(renderer.domElement)) {
+        mount.removeChild(renderer.domElement);
+      }
+      geometry.dispose();
+      material.dispose();
+      renderer.dispose();
+      controls.dispose();
+    };
+    window.addEventListener('resize', handleResize);
+    return () => { window.removeEventListener('resize', handleResize); if(mount) mount.innerHTML = ''; };
   }, []);
 
   useEffect(() => {
@@ -392,6 +440,8 @@ const RealisticMoon3D = ({ phaseAngle = 0 }) => {
         0,
         -Math.cos(rad) * radius
       );
+        const rad = THREE.MathUtils.degToRad(phaseAngle);
+        lightRef.current.position.set(Math.sin(rad) * 25, 0, -Math.cos(rad) * 25);
     }
   }, [phaseAngle]);
 
@@ -591,6 +641,179 @@ export const HinduCalendar = ({ location = DEFAULT_LOCATION }) => {
     return { year: now.getFullYear(), month: now.getMonth() };
   });
 
+const DetailRow = ({ label, value, highlight = false, icon: Icon }) => (
+  <div className="flex justify-between items-center py-2.5 border-b border-white/5 last:border-0 group hover:bg-white/5 px-4 rounded-lg transition-all">
+    <div className="flex items-center gap-3">
+      {Icon && (
+        <Icon
+          size={14}
+          className={`text-white/40 ${
+            isClickable ? "group-hover:text-[#D4A574]" : ""
+          }`}
+        />
+      )}
+      <span
+        className={`text-xs font-medium ${
+          isClickable ? "text-white/80 group-hover:text-white" : "text-white/60"
+        }`}
+      >
+        {label}
+      </span>
+      {isClickable && (
+        <span className="px-1.5 py-0.5 rounded bg-[#D4A574]/20 text-[#D4A574] text-[8px] font-bold uppercase opacity-0 group-hover:opacity-100 transition-opacity">
+          Info
+        </span>
+      )}
+    </div>
+    <span
+      className={`text-xs font-bold tracking-wide text-right ${
+        highlight ? "text-[#D4A574]" : "text-white"
+      }`}
+    >
+      {value}
+    </span>
+  </div>
+);
+
+// --- LOCAL MATH FOR GRID ONLY ---
+const toRad = (d) => (d * Math.PI) / 180;
+const fixAngle = (a) => ((a % 360) + 360) % 360;
+
+function julianDateUTC(year, month, day) {
+  if (month <= 2) {
+    year -= 1;
+    month += 12;
+  }
+  const A = Math.floor(year / 100);
+  const B = 2 - A + Math.floor(A / 4);
+  return (
+    Math.floor(365.25 * (year + 4716)) +
+    Math.floor(30.6001 * (month + 1)) +
+    day +
+    B -
+    1524.5
+  );
+}
+function daysSinceJ2000(jd) {
+  return jd - 2451545.0;
+}
+function sunEclipticLongitude(jd) {
+  const n = daysSinceJ2000(jd);
+  const L = fixAngle(280.46 + 0.9856474 * n);
+  const g = fixAngle(357.528 + 0.9856003 * n);
+  return fixAngle(
+    L + 1.915 * Math.sin(toRad(g)) + 0.02 * Math.sin(toRad(2 * g))
+  );
+}
+function moonEclipticLongitude(jd) {
+  const n = daysSinceJ2000(jd);
+  const Lm = fixAngle(218.316 + 13.176396 * n);
+  const Mm = fixAngle(134.963 + 13.064993 * n);
+  const sunLon = sunEclipticLongitude(jd);
+  return fixAngle(
+    Lm +
+      6.289 * Math.sin(toRad(Mm)) +
+      1.274 * Math.sin(toRad(2 * (Lm - sunLon) - Mm)) +
+      0.658 * Math.sin(toRad(2 * (Lm - sunLon))) +
+      0.214 * Math.sin(toRad(2 * Mm)) -
+      0.11 * Math.sin(toRad(Lm))
+  );
+}
+function computeTithiApprox(jd) {
+  const sunLon = sunEclipticLongitude(jd);
+  const moonLon = moonEclipticLongitude(jd);
+  const diff = fixAngle(moonLon - sunLon);
+  const tithiIndex = Math.floor(diff / 12);
+  const tithiNumber = (tithiIndex % 30) + 1;
+  const names = [
+    "Pratipada",
+    "Dvitiya",
+    "Tritiya",
+    "Chaturthi",
+    "Panchami",
+    "Shashthi",
+    "Saptami",
+    "Ashtami",
+    "Navami",
+    "Dashami",
+    "Ekadashi",
+    "Dwadashi",
+    "Trayodashi",
+    "Chaturdashi",
+    "Purnima/Amavasya",
+  ];
+  const nameIndex = (tithiNumber - 1) % 15;
+  return { num: tithiNumber, name: names[nameIndex] };
+}
+function computeNakshatraApprox(jd) {
+  const moonLon = moonEclipticLongitude(jd);
+  const idx = Math.floor(moonLon / (360 / 27));
+  const names = [
+    "Ashwini",
+    "Bharani",
+    "Krittika",
+    "Rohini",
+    "Mrigashirsha",
+    "Ardra",
+    "Punarvasu",
+    "Pushya",
+    "Ashlesha",
+    "Magha",
+    "Purva Phalguni",
+    "Uttara Phalguni",
+    "Hasta",
+    "Chitra",
+    "Swati",
+    "Vishakha",
+    "Anuradha",
+    "Jyeshtha",
+    "Mula",
+    "Purva Ashadha",
+    "Uttara Ashadha",
+    "Shravana",
+    "Dhanishta",
+    "Shatabhisha",
+    "Purva Bhadrapada",
+    "Uttara Bhadrapada",
+    "Revati",
+  ];
+  return names[idx % 27];
+}
+
+function generateMonthGrid(year, month) {
+  const firstDay = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const prevDays = new Date(year, month, 0).getDate();
+  const grid = [];
+  for (let i = firstDay - 1; i >= 0; i--) {
+    grid.push({
+      date: new Date(year, month - 1, prevDays - i),
+      inMonth: false,
+    });
+  }
+  for (let d = 1; d <= daysInMonth; d++) {
+    grid.push({ date: new Date(year, month, d), inMonth: true });
+  }
+  while (grid.length % 7 !== 0) {
+    grid.push({
+      date: new Date(
+        year,
+        month + 1,
+        grid.length - (firstDay + daysInMonth) + 1
+      ),
+      inMonth: false,
+    });
+  }
+  return grid;
+}
+
+// --- MAIN COMPONENT ---
+export const HinduCalendar = ({ location = DEFAULT_LOCATION }) => {
+  const [view, setView] = useState(() => {
+    const now = new Date();
+    return { year: now.getFullYear(), month: now.getMonth() };
+  });
+
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [currentTime, setCurrentTime] = useState(new Date());
   const [lang, setLang] = useState("en");
@@ -599,6 +822,14 @@ export const HinduCalendar = ({ location = DEFAULT_LOCATION }) => {
   const [nakshatraModal, setNakshatraModal] = useState(null);
 
   const T = LOCALIZATION[lang];
+  const [userLocation, setUserLocation] = useState({ lat: 26.8467, lon: 80.9462, tz: 5.5 });
+  const [locationName, setLocationName] = useState("Lucknow");
+  const [isLocating, setIsLocating] = useState(false);
+  const [showSearch, setShowSearch] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [citySuggestions, setCitySuggestions] = useState([]);
+
+  const T = DATA[lang]; 
 
   // Live Clock
   useEffect(() => {
@@ -618,6 +849,42 @@ export const HinduCalendar = ({ location = DEFAULT_LOCATION }) => {
       );
       const approxTithi = computeTithiApprox(mockJd);
 
+      setTimeout(() => {
+        setPanchang({
+          sun_rise: "06:47:14",
+          sun_set: "17:39:22",
+          tithi: {
+            number: approxTithi.num,
+            name: approxTithi.name,
+            paksha: approxTithi.num <= 15 ? "Shukla" : "Krishna",
+            left_precentage: 88.55,
+          },
+          nakshatra: {
+            name: computeNakshatraApprox(mockJd),
+            left_percentage: 57.42,
+          },
+          yoga: { 1: { name: "Dhriti" } },
+          karana: { 1: { name: "Taitula" } },
+          lunar_month: { lunar_month_name: "Margashirsha" },
+          year: {
+            vikram_chaitradi_number: 2082,
+            vikram_chaitradi_year_name: "Vishwavasu",
+          },
+        });
+        setLoading(false);
+      }, 800);
+    } catch (error) {
+      console.error("Panchang API Error:", error);
+      setLoading(false);
+    }
+      const params = calculatePanchangParams(date, userLocation.lat, userLocation.lon);
+      const vikramSamvat = date.getFullYear() + 57;
+
+      // Localized Tithi Name
+      const tithiRefIndex = DATA.en.tithis.indexOf(params.tithiName);
+      const displayTithiName = tithiRefIndex > -1 ? T.tithis[tithiRefIndex] : params.tithiName;
+      const displayPaksha = T.paksha[params.pakshaIdx];
+      
       setTimeout(() => {
         setPanchang({
           sun_rise: "06:47:14",
@@ -684,6 +951,69 @@ export const HinduCalendar = ({ location = DEFAULT_LOCATION }) => {
         : { year: v.year, month: m };
     });
   }
+  }, [selectedDate, userLocation, lang]);
+
+  const handleLocateMe = () => {
+    if (!navigator.geolocation) return alert("Geolocation not supported");
+    setIsLocating(true); setSearchQuery(""); setShowSearch(false); setLocationName("Detecting...");
+    navigator.geolocation.getCurrentPosition(async (pos) => {
+      const { latitude, longitude } = pos.coords;
+      const tz = -new Date().getTimezoneOffset() / 60;
+      setUserLocation({ lat: latitude, lon: longitude, tz });
+      try {
+        const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`);
+        const data = await res.json();
+        setLocationName(data.address.city || data.address.town || "My Location");
+      } catch (e) { setLocationName(`${latitude.toFixed(2)}, ${longitude.toFixed(2)}`); }
+      setIsLocating(false);
+    }, () => { setIsLocating(false); alert("Location Access Denied"); });
+  };
+
+  const grid = useMemo(() => generateMonthGrid(view.year, view.month), [view]);
+
+  // 3D Moon Phase Angle Calculation
+  const phaseAngle = panchang ? (panchang.tithi.number - 1) * 12 : 0;
+  const monthLabel = T.months[view.month];
+
+  let phaseLabel = "";
+  if (phaseAngle < 12) phaseLabel = "New Moon";
+  else if (phaseAngle > 168 && phaseAngle < 192) phaseLabel = "Full Moon";
+  else if (phaseAngle < 180) phaseLabel = "Waxing";
+  else phaseLabel = "Waning";
+
+  function toggleLang() {
+    setLang((prev) => (prev === "en" ? "hi" : "en"));
+  }
+
+  function prevMonth() {
+    setView((v) => {
+      const m = v.month - 1;
+      return m < 0
+        ? { year: v.year - 1, month: 11 }
+        : { year: v.year, month: m };
+    });
+  }
+  function nextMonth() {
+    setView((v) => {
+      const m = v.month + 1;
+      return m > 11
+        ? { year: v.year + 1, month: 0 }
+        : { year: v.year, month: m };
+    });
+  }
+
+  // Handle Nakshatra Click
+  const handleNakshatraClick = (name) => {
+    if (!name) return;
+    const info = NAKSHATRA_INFO[name] || {
+      deity: "Unknown",
+      ruler: "Unknown",
+      daily_vibe: "Mysterious",
+      guide:
+        "The effects of this star are veiled in mystery. Generally influences the subconscious mind.",
+    };
+    setNakshatraModal({ name, ...info });
+  };
 
   // Handle Nakshatra Click
   const handleNakshatraClick = (name) => {
@@ -715,6 +1045,45 @@ export const HinduCalendar = ({ location = DEFAULT_LOCATION }) => {
             <div className="flex items-center gap-2 text-xs text-[#D4A574] font-bold bg-[#D4A574]/10 px-4 py-2 rounded-full border border-[#D4A574]/20 shadow-[0_0_15px_rgba(212,165,116,0.1)]">
               <MapPin size={14} /> Ujjain
             </div>
+          <div className="flex items-center gap-3">
+             <button onClick={() => setLang(l => l==='en'?'hi':'en')} className="flex items-center gap-2 text-xs font-bold bg-white/10 px-4 py-2 rounded-full border border-white/20 hover:bg-white/20 uppercase transition-all hover:border-[#D4A574]/50">
+               <Languages size={14} className="text-[#D4A574]" /> {lang === 'en' ? 'EN' : 'HI'}
+             </button>
+             
+             <div className="relative flex items-center z-50">
+                {showSearch ? (
+                    <div className="relative">
+                        <div className="flex items-center bg-[#1E293B] border border-[#D4A574] rounded-full px-1 pl-3 h-9 animate-width-expand w-72 shadow-xl">
+                            <Search size={14} className="text-[#D4A574] mr-2" />
+                            <input 
+                                type="text" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)}
+                                placeholder={T.labels.searchPlaceholder}
+                                className="bg-transparent border-none outline-none text-xs text-white w-full placeholder-white/30 font-mono" autoFocus
+                            />
+                            <button type="button" onClick={() => {setShowSearch(false); setCitySuggestions([]);}} className="p-1.5 text-white/50 hover:text-white hover:bg-white/10 rounded-full transition-colors"><X size={14} /></button>
+                        </div>
+                        {citySuggestions.length > 0 && (
+                            <div className="absolute top-12 left-0 w-72 bg-[#1E293B] border border-white/10 rounded-xl shadow-2xl overflow-hidden max-h-60 overflow-y-auto backdrop-blur-xl">
+                                {citySuggestions.map((city, i) => (
+                                    <div key={i} onClick={() => handleSelectCity(city)} className="px-4 py-3 text-xs text-white/80 hover:bg-[#D4A574]/10 hover:text-[#D4A574] cursor-pointer border-b border-white/5 last:border-0 flex items-center gap-3 transition-colors">
+                                        <MapPin size={14} className="text-[#D4A574]" /> <span className="truncate font-medium">{city.display_name}</span>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                ) : (
+                    <>
+                        <button onClick={handleLocateMe} className="flex items-center gap-2 text-xs text-[#D4A574] font-bold bg-[#D4A574]/10 px-5 py-2 rounded-l-full border border-[#D4A574]/20 hover:bg-[#D4A574]/20 transition-all border-r-0 group h-9">
+                            {isLocating ? <Loader2 size={14} className="animate-spin" /> : <LocateFixed size={14} className="group-hover:scale-110 transition-transform" />} 
+                            <span className="max-w-[120px] truncate">{locationName}</span>
+                        </button>
+                        <button onClick={() => setShowSearch(true)} className="flex items-center justify-center w-10 h-9 bg-[#D4A574]/10 border border-[#D4A574]/20 border-l border-white/10 rounded-r-full hover:bg-[#D4A574] hover:text-[#1E293B] transition-all text-[#D4A574]">
+                            <Search size={14} />
+             </button>
+                    </>
+                )}
+             </div>
           </div>
         }
       />

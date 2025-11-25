@@ -14,8 +14,50 @@ class AppViewModel extends ChangeNotifier {
   AppMode _mode = AppMode.heritage;
   bool _isLoading = false;
   YantraModel? _selectedYantra;
-  List<CommunityPost> _posts = CommunityPost.getInitialPosts();
+  List<CommunityPost> _posts = [];
   bool _menuOpen = false;
+
+  AppViewModel() {
+    // Initialize posts - they already have isReshare set via default parameter
+    _posts = CommunityPost.getInitialPosts();
+    // Load posts from API
+    _loadPosts();
+  }
+
+  /// Load posts from API
+  Future<void> _loadPosts({int page = 1, bool append = false}) async {
+    try {
+      _isLoading = true;
+      notifyListeners();
+
+      final userId = _user?.uid;
+      final posts = await ApiManager().communityRepository.getPosts(
+        page: page,
+        limit: 20,
+        userId: userId,
+      );
+
+      if (append) {
+        _posts = [..._posts, ...posts];
+      } else {
+        _posts = posts;
+      }
+    } catch (e) {
+      // On error, keep existing posts (fallback to initial posts if empty)
+      if (_posts.isEmpty) {
+        _posts = CommunityPost.getInitialPosts();
+      }
+      print('Error loading posts: $e');
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  /// Refresh posts
+  Future<void> refreshPosts() async {
+    await _loadPosts(page: 1, append: false);
+  }
 
   UserModel? get user => _user;
   bool get isAuthReady => _isAuthReady;
@@ -71,17 +113,307 @@ class AppViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  void toggleLike(int postId) {
+  Future<void> toggleLike(String postId, String userId) async {
+    try {
+      // Call API to toggle like
+      final result = await ApiManager().communityRepository.likePost(
+        postId: postId,
+        userId: userId,
+      );
+
+      // Update local state with API response
+      _posts = _posts.map((post) {
+        if (post.id == postId) {
+          final newLikedBy = result['isLiked'] as bool
+              ? [...post.likedBy, userId]
+              : post.likedBy.where((id) => id != userId).toList();
+          
+          return post.copyWith(
+            isLiked: result['isLiked'] as bool,
+            likes: result['newLikeCount'] as int,
+            likedBy: newLikedBy,
+          );
+        }
+        return post;
+      }).toList();
+      notifyListeners();
+    } catch (e) {
+      // On error, revert to optimistic update
+      _posts = _posts.map((post) {
+        if (post.id == postId) {
+          final isLiked = post.likedBy.contains(userId);
+          final newLikedBy = isLiked
+              ? post.likedBy.where((id) => id != userId).toList()
+              : [...post.likedBy, userId];
+          
+          return post.copyWith(
+            isLiked: !isLiked,
+            likes: isLiked ? post.likes - 1 : post.likes + 1,
+            likedBy: newLikedBy,
+          );
+        }
+        return post;
+      }).toList();
+      notifyListeners();
+      throw Exception('Failed to like/unlike post: ${e.toString()}');
+    }
+  }
+
+  void incrementCommentCount(String postId) {
     _posts = _posts.map((post) {
       if (post.id == postId) {
         return post.copyWith(
-          liked: !post.liked,
-          likes: post.liked ? post.likes - 1 : post.likes + 1,
+          commentsCount: post.commentsCount + 1,
         );
       }
       return post;
     }).toList();
     notifyListeners();
+  }
+
+  /// Get comments for a post
+  Future<List<PostComment>> getComments({
+    required String postId,
+    int page = 1,
+    int limit = 20,
+  }) async {
+    try {
+      final userId = _user?.uid;
+      return await ApiManager().communityRepository.getComments(
+        postId: postId,
+        page: page,
+        limit: limit,
+        userId: userId,
+      );
+    } catch (e) {
+      throw Exception('Failed to fetch comments: ${e.toString()}');
+    }
+  }
+
+  /// Add a comment to a post
+  Future<PostComment> addComment({
+    required String postId,
+    required String text,
+    List<PostMedia>? media,
+  }) async {
+    if (_user == null || _user!.isAnonymous) {
+      throw Exception('User must be logged in to add comments');
+    }
+
+    try {
+      final comment = await ApiManager().communityRepository.addComment(
+        postId: postId,
+        userId: _user!.uid,
+        text: text,
+        media: media,
+      );
+
+      // Increment comment count
+      incrementCommentCount(postId);
+
+      return comment;
+    } catch (e) {
+      throw Exception('Failed to add comment: ${e.toString()}');
+    }
+  }
+
+  /// Update a comment
+  Future<PostComment> updateComment({
+    required String commentId,
+    required String text,
+    List<PostMedia>? media,
+  }) async {
+    if (_user == null || _user!.isAnonymous) {
+      throw Exception('User must be logged in to update comments');
+    }
+
+    try {
+      return await ApiManager().communityRepository.updateComment(
+        commentId: commentId,
+        userId: _user!.uid,
+        text: text,
+        additionalMedia: media,
+      );
+    } catch (e) {
+      throw Exception('Failed to update comment: ${e.toString()}');
+    }
+  }
+
+  /// Delete a comment
+  Future<void> deleteComment({
+    required String commentId,
+    required String postId,
+  }) async {
+    if (_user == null || _user!.isAnonymous) {
+      throw Exception('User must be logged in to delete comments');
+    }
+
+    try {
+      await ApiManager().communityRepository.deleteComment(
+        commentId: commentId,
+        userId: _user!.uid,
+      );
+
+      // Decrement comment count
+      _posts = _posts.map((post) {
+        if (post.id == postId) {
+          return post.copyWith(
+            commentsCount: post.commentsCount > 0 ? post.commentsCount - 1 : 0,
+          );
+        }
+        return post;
+      }).toList();
+      notifyListeners();
+    } catch (e) {
+      throw Exception('Failed to delete comment: ${e.toString()}');
+    }
+  }
+
+  /// Like or unlike a comment
+  Future<void> toggleCommentLike({
+    required String commentId,
+    required String userId,
+  }) async {
+    try {
+      final result = await ApiManager().communityRepository.likeComment(
+        commentId: commentId,
+        userId: userId,
+      );
+
+      // Note: Comment likes are managed in the comments list, not in posts
+      // This method is available for use in comment widgets
+      // The result contains newLikeCount and isLiked
+      return;
+    } catch (e) {
+      throw Exception('Failed to like/unlike comment: ${e.toString()}');
+    }
+  }
+
+  /// Get attachment/file by path
+  Future<List<int>> getAttachment(String path) async {
+    try {
+      return await ApiManager().communityRepository.getAttachment(path);
+    } catch (e) {
+      throw Exception('Failed to get attachment: ${e.toString()}');
+    }
+  }
+
+  Future<void> resharePost(String postId, String userId, String? thought) async {
+    if (_user == null || _user!.isAnonymous) {
+      throw Exception('User must be logged in to reshare posts');
+    }
+
+    try {
+      _isLoading = true;
+      notifyListeners();
+
+      // Call API to reshare post
+      final resharePost = await ApiManager().communityRepository.resharePost(
+        postId: postId,
+        userId: userId,
+        reshareText: thought,
+        text: null,
+        media: null,
+      );
+
+      // Add to beginning of posts list
+      _posts = [resharePost, ..._posts];
+    } catch (e) {
+      throw Exception('Failed to reshare post: ${e.toString()}');
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> createPost(String content, List<PostMedia> media) async {
+    if (_user == null || _user!.isAnonymous) {
+      throw Exception('User must be logged in to create posts');
+    }
+
+    try {
+      _isLoading = true;
+      notifyListeners();
+
+      // Create post via API
+      final newPost = await ApiManager().communityRepository.createPost(
+        userId: _user!.uid,
+        text: content.isNotEmpty ? content : null,
+        media: media.isNotEmpty ? media : null,
+      );
+
+      // Add to beginning of posts list
+      _posts = [newPost, ..._posts];
+    } catch (e) {
+      // Re-throw error to be handled by UI
+      throw Exception('Failed to create post: ${e.toString()}');
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  /// Update a post
+  Future<void> updatePost({
+    required String postId,
+    String? text,
+    List<PostMedia>? additionalMedia,
+  }) async {
+    if (_user == null || _user!.isAnonymous) {
+      throw Exception('User must be logged in to update posts');
+    }
+
+    try {
+      _isLoading = true;
+      notifyListeners();
+
+      // Update post via API
+      final updatedPost = await ApiManager().communityRepository.updatePost(
+        postId: postId,
+        userId: _user!.uid,
+        text: text,
+        additionalMedia: additionalMedia,
+      );
+
+      // Update the post in the list
+      _posts = _posts.map((post) {
+        if (post.id == postId) {
+          return updatedPost;
+        }
+        return post;
+      }).toList();
+    } catch (e) {
+      throw Exception('Failed to update post: ${e.toString()}');
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  /// Delete a post
+  Future<void> deletePost(String postId) async {
+    if (_user == null || _user!.isAnonymous) {
+      throw Exception('User must be logged in to delete posts');
+    }
+
+    try {
+      _isLoading = true;
+      notifyListeners();
+
+      // Delete post via API
+      await ApiManager().communityRepository.deletePost(
+        postId: postId,
+        userId: _user!.uid,
+      );
+
+      // Remove from posts list
+      _posts = _posts.where((post) => post.id != postId).toList();
+    } catch (e) {
+      throw Exception('Failed to delete post: ${e.toString()}');
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
   }
 
   void toggleMenu() {

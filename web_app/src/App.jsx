@@ -11,6 +11,8 @@ import { HeritageDashboard } from "./features/HeritageDashboard";
 import HinduCalendar from "./features/HinduCalendar";
 import Stellarium from "./features/Stellarium";
 import { KundaliGenerator } from "./features/KundaliGenerator";
+// Import the new component
+import { PlanetaryMotion } from "./features/PlanetaryMotion";
 import { YantraDetailPage } from "./features/YantraDetailPage";
 
 // UI
@@ -51,7 +53,6 @@ export default function App() {
     }
   }, [location]);
 
-  // Determine if we are on the landing page to hide/show Sidebar
   const isLanding = location.pathname === "/";
 
   // Load session from localStorage on mount
@@ -113,10 +114,8 @@ export default function App() {
       {/* --- CUSTOM CURSOR --- */}
       <SmoothFollower />
 
-      {/* --- DYNAMIC BACKGROUND --- */}
       {isDay ? <DayBackground /> : <StarField />}
 
-      {/* --- SIDEBAR (Hidden on Landing Page) --- */}
       {!isLanding && (
         <>
           <Sidebar
@@ -158,11 +157,13 @@ export default function App() {
   );
 }
 
-// Helper component for "Coming Soon" pages
 const PlaceholderPage = ({ title, icon: Icon }) => (
   <div className="h-screen flex items-center justify-center text-white px-6">
     <div className="text-center">
-      <Icon size={64} className="mx-auto text-[#D4A574] mb-4 opacity-50 animate-float" />
+      <Icon
+        size={64}
+        className="mx-auto text-[#D4A574] mb-4 opacity-50 animate-float"
+      />
       <h2 className="text-2xl font-bold">{title}</h2>
       <p className="text-white/50">Coming Soon in Prototype</p>
     </div>

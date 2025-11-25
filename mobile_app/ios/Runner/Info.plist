@@ -45,5 +45,16 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<!-- Permissions for media access -->
+	<key>NSCameraUsageDescription</key>
+	<string>We need access to your camera to take photos and videos for your posts.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>We need access to your photo library to select images and videos for your posts.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>We need access to save photos to your library.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>We need access to your microphone to record videos for your posts.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>We use your location to align Stellarium with your real sky.</string>
 </dict>
 </plist>
