@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rama Yantra - Heritage Explorer</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/dat-gui/0.7.7/dat.gui.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        :root {
+            /* Anantaaraa Theme Colors */
+            --bg-dark: #1a2b4b;
+            /* Main Dashboard Blue */
+            --panel-bg: #2a3b5b;
+            /* Card/Sidebar Blue */
+            --accent-gold: #e0a458;
+            /* The distinctive gold/orange */
+            --text-main: #ffffff;
+            --text-muted: #b0c0d0;
+            --border-color: rgba(255, 255, 255, 0.1);
+            --glass-bg: rgba(30, 45, 75, 0.85);
+        }
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: 'Segoe UI', sans-serif;
+            background-color: #0f172a;
+            color: var(--text-main);
+        }
+
+        body.embedded {
+            overflow: hidden;
+        }
+
+        body.embedded #sidebar,
+        body.embedded #toggle-sidebar-btn,
+        body.embedded #ai-panel {
+            display: none !important;
+        }
+
+        body.embedded #container,
+        body.embedded #canvas-container {
+            width: 100vw;
+            height: 100vh;
+        }
+
+        /* --- Sidebar (Heritage Explorer Style) --- */
+        #sidebar {
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 100%;
+            width: 400px;
+            background: var(--bg-dark);
+            /* Solid dark blue */
+            border-right: 1px solid var(--border-color);
+            transform: translateX(0);
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 4px 0 20px rgba(0, 0, 0, 0.4);
+        }
+
+        #sidebar.collapsed {
+            transform: translateX(-100%);
+        }
+
+        .sidebar-header {
+            padding: 25px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.1);
+        }
+
+        .sidebar-header h1 {
+            margin: 0;
+            font-size: 1.2em;
+            color: var(--text-main);
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .sub-header {
+            font-size: 0.75em;
+            color: var(--accent-gold);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 5px;
+            display: block;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 1.5em;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+
+        .close-btn:hover {
+            color: var(--accent-gold);
+        }
+
+        .sidebar-content {
+            padding: 25px;
+            overflow-y: auto;
+            flex-grow: 1;
+        }
+
+        /* Toggle Button (Floating Pill Style) */
+        #toggle-sidebar-btn {
+            position: absolute;
+            top: 25px;
+            left: 25px;
+            background: var(--accent-gold);
+            color: #1a2b4b;
+            /* Dark text on gold */
+            border: none;
+            padding: 10px 20px;
+            border-radius: 50px;
+            /* Pill shape */
+            cursor: pointer;
+            z-index: 50;
+            font-weight: 700;
+            font-size: 0.9em;
+            display: none;
+            box-shadow: 0 4px 12px rgba(224, 164, 88, 0.3);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        #toggle-sidebar-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 15px rgba(224, 164, 88, 0.4);
+        }
+
+        /* Card Styling inside Sidebar */
+        .info-card {
+            background: var(--panel-bg);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid var(--border-color);
+        }
+
+        h2 {
+            font-size: 1em;
+            color: var(--accent-gold);
+            margin: 0 0 15px 0;
+            font-weight: 600;
+        }
+
+        p,
+        li {
+            color: var(--text-muted);
+            font-size: 0.9em;
+            line-height: 1.6;
+        }
+
+        .highlight {
+            color: #fff;
+            font-weight: 600;
+        }
+
+        /* Dashboard Readout */
+        .readout-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .metric-box {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .metric-label {
+            font-size: 0.75em;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        .metric-val {
+            font-size: 1.2em;
+            font-weight: 700;
+            color: #fff;
+            font-family: monospace;
+            margin-top: 4px;
+        }
+
+        .status-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .status-badge {
+            font-size: 0.75em;
+            padding: 4px 8px;
+            border-radius: 4px;
+            background: #152036;
+            color: #666;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .status-badge.active {
+            background: rgba(224, 164, 88, 0.2);
+            /* Gold tint */
+            color: var(--accent-gold);
+            border: 1px solid rgba(224, 164, 88, 0.3);
+        }
+
+        /* AI Panel (Styled like "Daily Panchangam") */
+        #ai-panel {
+            position: absolute;
+            bottom: 25px;
+            right: 25px;
+            width: 360px;
+            background: var(--panel-bg);
+            border-radius: 16px;
+            display: flex;
+            flex-direction: column;
+            z-index: 90;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            border: 1px solid var(--border-color);
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transform: translateY(calc(100% - 60px));
+            /* Start minimized */
+            overflow: hidden;
+        }
+
+        #ai-header {
+            padding: 18px 20px;
+            background: var(--panel-bg);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+        }
+
+        #ai-title {
+            font-weight: 700;
+            color: var(--accent-gold);
+            font-size: 1em;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        #chat-container {
+            height: 350px;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            background: #1e2d4a;
+            /* Slightly darker inner bg */
+        }
+
+        .message {
+            padding: 12px 16px;
+            border-radius: 12px;
+            font-size: 0.9em;
+            line-height: 1.5;
+            max-width: 85%;
+        }
+
+        .message.user {
+            align-self: flex-end;
+            background: var(--accent-gold);
+            color: #1a2b4b;
+            border-bottom-right-radius: 2px;
+            font-weight: 500;
+        }
+
+        .message.ai {
+            align-self: flex-start;
+            background: #2a3b5b;
+            color: #eef;
+            border: 1px solid var(--border-color);
+            border-bottom-left-radius: 2px;
+        }
+
+        .ai-actions {
+            padding: 15px;
+            background: var(--panel-bg);
+            border-top: 1px solid var(--border-color);
+        }
+
+        .btn-ai {
+            width: 100%;
+            background: transparent;
+            border: 1px solid var(--accent-gold);
+            color: var(--accent-gold);
+            padding: 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+            text-transform: uppercase;
+            font-size: 0.8em;
+            letter-spacing: 1px;
+        }
+
+        .btn-ai:hover {
+            background: var(--accent-gold);
+            color: #1a2b4b;
+        }
+
+        /* dat.gui Tweaks to match theme */
+        .dg.main .close-button {
+            background-color: var(--panel-bg) !important;
+        }
+
+        .dg .c {
+            background-color: #1a2b4b !important;
+        }
+
+        .dg .cr.function:hover,
+        .dg .cr.boolean:hover {
+            background: #2a3b5b !important;
+        }
+    </style>
+</head>
+
+<body>
+    <script>
+        (function () {
+            const params = new URLSearchParams(window.location.search);
+            if (params.get('embed') === '1') {
+                document.body.classList.add('embedded');
+            }
+        })();
+    </script>
+
+    <!-- Floating Toggle Button -->
+    <button id="toggle-sidebar-btn" onclick="toggleSidebar()" style="display: block;">
+        <span style="margin-right:8px;">◫</span> INFO PANEL
+    </button>
+
+    <!-- Sidebar (Dashboard Style) -->
+    <div id="sidebar" class="collapsed">
+        <div class="sidebar-header">
+            <div>
+                <span class="sub-header">Jantar Mantar, Delhi</span>
+                <h1>RAMA YANTRA</h1>
+            </div>
+            <button class="close-btn" onclick="toggleSidebar()">×</button>
+        </div>
+
+        <div class="sidebar-content">
+
+            <!-- Instrument Data Card -->
+            <div class="info-card">
+                <h2>Live Telemetry</h2>
+                <div class="readout-grid">
+                    <div class="metric-box">
+                        <div class="metric-label">Azimuth</div>
+                        <div class="metric-val" id="az-val">---</div>
+                    </div>
+                    <div class="metric-box">
+                        <div class="metric-label">Altitude</div>
+                        <div class="metric-val" id="alt-val">---</div>
+                    </div>
+                </div>
+
+                <div style="margin-top: 20px;">
+                    <div class="metric-label" style="margin-bottom:8px;">Active Instrument</div>
+                    <div class="status-row">
+                        <span style="font-size:0.9em; color:#fff;">Yantra A (18° Walls)</span>
+                        <span class="status-badge" id="status-a">STANDBY</span>
+                    </div>
+                    <div class="status-row" style="border:none;">
+                        <span style="font-size:0.9em; color:#fff;">Yantra B (12° Walls)</span>
+                        <span class="status-badge" id="status-b">STANDBY</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Educational Info Card -->
+            <div class="info-card">
+                <h2>Architectural Logic</h2>
+                <p>The observatory uses a split-design to allow observers to walk inside the instrument.</p>
+                <ul style="padding-left:15px; margin:0;">
+                    <li><span class="highlight">Yantra A:</span> Has broad 18° pillars. The shadow lingers here for 72
+                        minutes.</li>
+                    <li><span class="highlight">Yantra B:</span> Has narrow 12° pillars. The shadow lingers here for 48
+                        minutes.</li>
+                </ul>
+                <p style="margin-top:15px; font-size:0.85em; color:var(--accent-gold);">
+                    Combined, they capture the full 360° movement of the sun.
+                </p>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- AI Assistant (Bot Style) -->
+    <div id="ai-panel">
+        <div id="ai-header" onclick="toggleAI()">
+            <div id="ai-title">
+                <span style="font-size:1.2em;">✦</span> Royal Astronomer AI
+            </div>
+            <span style="font-size: 1.2em; color:#666;">▴</span>
+        </div>
+        <div id="chat-container">
+            <div class="message ai">Namaste. I am the Royal Astronomer. Adjust the sun's path and ask me to interpret
+                the shadows.</div>
+        </div>
+        <div class="ai-actions">
+            <button class="btn-ai" onclick="analyzeReading()">Analyze Alignment</button>
+        </div>
+    </div>
+
+    <script>
+        // --- UI Logic ---
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const btn = document.getElementById('toggle-sidebar-btn');
+
+            if (sidebar.classList.contains('collapsed')) {
+                sidebar.classList.remove('collapsed');
+                btn.style.display = 'none';
+            } else {
+                sidebar.classList.add('collapsed');
+                btn.style.display = 'block';
+            }
+        }
+
+        // --- Configuration ---
+        const CONFIG = {
+            sunPath: 90,
+            sunAzimuth: 180,
+            sunAltitude: 60,
+
+            // Visuals
+            radius: 12,
+            pillarRadius: 1.6,
+            wallHeight: 12,
+            floorHeight: 1.5,
+            wallThickness: 2.0,
+
+            spacing: 60, // Increased spacing from 40 to 60
+
+            // Theme Colors passed to 3D
+            sectorColor: 0xD68A74,
+            plasterColor: 0xE0E0E0,
+            groundColor: 0x5C8C45, // Bright green for grass
+            pathColor: 0x1a2b4b,
+            skyTop: 0x87CEEB,      // Bright day sky
+            skyBottom: 0xB0E0E6,   // Lighter horizon
+        };
+
+        // --- Three.js Setup ---
+        const scene = new THREE.Scene();
+        // Bright Day Theme Background
+        scene.background = new THREE.Color(CONFIG.skyTop);
+        scene.fog = new THREE.Fog(CONFIG.skyTop, 60, 250); // Adjusted fog for daytime
+
+        const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 45, 70);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        document.body.appendChild(renderer.domElement);
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.maxPolarAngle = Math.PI / 2 - 0.02;
+
+        // --- Lighting ---
+        // Increased ambient light for bright day
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
+        scene.add(ambientLight);
+
+        // Increased sun intensity
+        const sunLight = new THREE.DirectionalLight(0xffffff, 1.5);
+        sunLight.castShadow = true;
+        sunLight.shadow.mapSize.width = 4096;
+        sunLight.shadow.mapSize.height = 4096;
+        const d = 80;
+        sunLight.shadow.camera.left = -d;
+        sunLight.shadow.camera.right = d;
+        sunLight.shadow.camera.top = d;
+        sunLight.shadow.camera.bottom = -d;
+        scene.add(sunLight);
+
+        // --- Texture Generation ---
+        function createGrassTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+            // Base green color - Darker
+            ctx.fillStyle = '#2a5a1a';
+            ctx.fillRect(0, 0, 512, 512);
+            // Add some noise/texture - Darker variations
+            for (let i = 0; i < 5000; i++) {
+                ctx.fillStyle = Math.random() > 0.5 ? '#3c7a2a' : '#1e4a0e';
+                ctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+            }
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(10, 10);
+            return tex;
+        }
+
+        function createWallTexture(numAzimuthSegments) {
+            const width = 1024;
+            const height = 1024;
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = '#F5F5F5'; // Slightly off-white for realism
+            ctx.fillRect(0, 0, width, height);
+
+            // Vertical Grid
+            const colWidth = width / numAzimuthSegments;
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 2;
+
+            for (let i = 0; i <= numAzimuthSegments; i++) {
+                const x = i * colWidth;
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke();
+            }
+
+            // Altitude Lines
+            ctx.lineWidth = 2;
+            ctx.font = 'bold 30px Segoe UI';
+            ctx.fillStyle = '#333';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
+            for (let deg = 0; deg <= 45; deg++) {
+                const rad = (deg * Math.PI) / 180;
+                const tanVal = Math.tan(rad);
+                const normalizedH = 1 - tanVal;
+
+                if (normalizedH >= 0 && normalizedH <= 1) {
+                    const y = (1 - normalizedH) * height;
+                    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y);
+                    if (deg % 5 === 0) {
+                        ctx.lineWidth = 4; ctx.stroke(); ctx.lineWidth = 2;
+                        if (deg !== 45) ctx.fillText(deg + "°", width / 2, y - 5);
+                    } else {
+                        ctx.strokeStyle = '#aaa'; ctx.stroke(); ctx.strokeStyle = '#333';
+                    }
+                }
+            }
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        function createFloorTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = '#F5F5F5';
+            ctx.fillRect(0, 0, 512, 512);
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 3;
+            ctx.fillStyle = '#333';
+            ctx.font = 'bold 40px Segoe UI';
+            ctx.textAlign = 'center';
+
+            for (let deg = 80; deg >= 50; deg -= 10) {
+                const v = (deg - 45) / 45;
+                const y = 512 - (v * 512);
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke();
+                ctx.fillText(deg.toString(), 256, y - 10);
+            }
+            ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(10, 512); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(502, 0); ctx.lineTo(502, 512); ctx.stroke();
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        const grassTex = createGrassTexture();
+        const wallTexA = createWallTexture(18);
+        const wallTexB = createWallTexture(12);
+        const floorTex = createFloorTexture();
+
+        // --- Materials ---
+        const stoneMat = new THREE.MeshStandardMaterial({ color: CONFIG.sectorColor, roughness: 0.9 });
+        const wallScaleMatA = new THREE.MeshStandardMaterial({ map: wallTexA, roughness: 0.6, color: 0xffffff });
+        const wallScaleMatB = new THREE.MeshStandardMaterial({ map: wallTexB, roughness: 0.6, color: 0xffffff });
+        const floorScaleMat = new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.6, color: 0xffffff });
+
+        // New Grass Material
+        const groundMat = new THREE.MeshStandardMaterial({
+            map: grassTex,
+            color: CONFIG.groundColor,
+            roughness: 0.8
+        });
+        const foundationMat = new THREE.MeshStandardMaterial({ color: CONFIG.pathColor, roughness: 1 });
+
+        // --- Geometry Construction Helpers ---
+        function createSolidSector(innerR, outerR, startAngle, endAngle, height, material, isWall) {
+            const shape = new THREE.Shape();
+            const pts = [];
+            const segments = 12;
+            for (let i = 0; i <= segments; i++) {
+                const th = startAngle + (endAngle - startAngle) * (i / segments);
+                pts.push(new THREE.Vector2(Math.cos(th) * innerR, Math.sin(th) * innerR));
+            }
+            for (let i = segments; i >= 0; i--) {
+                const th = startAngle + (endAngle - startAngle) * (i / segments);
+                pts.push(new THREE.Vector2(Math.cos(th) * outerR, Math.sin(th) * outerR));
+            }
+            shape.setFromPoints(pts);
+            const settings = { depth: height, bevelEnabled: false };
+            const geo = new THREE.ExtrudeGeometry(shape, settings);
+            geo.rotateX(-Math.PI / 2);
+            if (!isWall) geo.translate(0, height, 0);
+            const mesh = new THREE.Mesh(geo, material);
+            mesh.castShadow = true; mesh.receiveShadow = true;
+            return mesh;
+        }
+
+        // New Function: Create Stairs
+        function createStairs(width, height, depth, steps) {
+            const stepHeight = height / steps;
+            const stepDepth = depth / steps;
+            const group = new THREE.Group();
+
+            // Create ramp/base
+            const rampGeo = new THREE.BufferGeometry();
+            // Simplified ramp geometry or just individual steps
+            // Let's use individual steps for crisp look
+            const stepMat = stoneMat;
+
+            for (let i = 0; i < steps; i++) {
+                const h = (i + 1) * stepHeight;
+                const geo = new THREE.BoxGeometry(width, stepHeight, stepDepth);
+                const mesh = new THREE.Mesh(geo, stepMat);
+                // Position: 
+                // y: sits on previous step height roughly? No, stack them.
+                // Z: moves forward
+                mesh.position.y = h - (stepHeight / 2);
+                mesh.position.z = i * stepDepth;
+                mesh.castShadow = true;
+                mesh.receiveShadow = true;
+                group.add(mesh);
+            }
+
+            return group;
+        }
+
+        function buildYantra(offsetX, offsetZ, isTypeA) {
+            const group = new THREE.Group();
+            group.position.set(offsetX, 0, offsetZ);
+
+            const pillarGeo = new THREE.CylinderGeometry(CONFIG.pillarRadius, CONFIG.pillarRadius, CONFIG.wallHeight, 48);
+            const pillar = new THREE.Mesh(pillarGeo, new THREE.MeshStandardMaterial({ color: 0xe0e0e0 }));
+            pillar.position.y = CONFIG.wallHeight / 2;
+            pillar.castShadow = true; pillar.receiveShadow = true;
+            group.add(pillar);
+
+            const cap = new THREE.Mesh(new THREE.CylinderGeometry(CONFIG.pillarRadius, CONFIG.pillarRadius, 0.4, 48), stoneMat);
+            cap.position.y = CONFIG.wallHeight + 0.2;
+            group.add(cap);
+
+            // Foundation (Pit/Base) - Widened slightly for stairs landing
+            const foundationRadius = CONFIG.radius + CONFIG.wallThickness + 2;
+            const pitGeo = new THREE.CylinderGeometry(foundationRadius, foundationRadius, 0.4, 64);
+            const pit = new THREE.Mesh(pitGeo, foundationMat);
+            pit.position.y = -0.2;
+            pit.receiveShadow = true;
+            group.add(pit);
+
+            // --- Add Stairs ---
+            // Place stairs leading up to the floor height (1.5)
+            // Position them pointing towards the center path or outside
+            // In the image, stairs are often at the cardinal directions. 
+            // We'll place one set of stairs for visual reference.
+            const stairs = createStairs(3, CONFIG.floorHeight, 4, 6); // 3 wide, up to floor, 4 deep, 6 steps
+
+            // Orient stairs: Rotate to face outward
+            // Position: At the edge of the radius, leading down to foundation
+            // If we place them at angle 0 (East) or 180 (West)
+
+            // Place stairs at -Z (North) for A and +Z (South) for B to look good? 
+            // Or towards the connecting path?
+            // Let's place them at 90 deg (facing the connection path) for visual flow
+
+            // For simulation, let's place them at -90 deg (facing viewer/right)
+            stairs.rotation.y = Math.PI / 2;
+            stairs.position.set(CONFIG.radius + 1, -0.2, 0); // Start at ground, move out
+            // Actually, stairs go UP to the floor. 
+            // Base of stairs should be at ground (-0.2). Top should align with Floor (1.5).
+            // So we simply place them.
+
+            // Adjust position to be just outside the wall radius
+            stairs.position.x = CONFIG.radius + CONFIG.wallThickness;
+            stairs.position.y = -0.2;
+
+            // Rotate to point inward? createStairs builds in +Z. 
+            // We want to walk UP (+Y) as we go IN (-X?).
+            // Let's just place a static stair block for visuals.
+            stairs.rotation.y = -Math.PI / 2; // Face Left
+            stairs.position.set(CONFIG.radius + 2, -0.2, 0);
+
+            // We need to align it with a gap. 
+            // Yantra A (18 deg walls) -> Gaps are 12 deg.
+            // Yantra B (12 deg walls) -> Gaps are 18 deg.
+            // Let's just add it to the group; it might clip a wall but looks "connected" like the image.
+            group.add(stairs);
+
+            const numPairs = 12;
+            const unitAngle = THREE.Math.degToRad(30);
+            const solidWidthDeg = isTypeA ? 18 : 12;
+            const solidWidthRad = THREE.Math.degToRad(solidWidthDeg);
+            const startOffsetRad = isTypeA ? 0 : THREE.Math.degToRad(18);
+            const currentWallMat = isTypeA ? wallScaleMatA : wallScaleMatB;
+
+            for (let i = 0; i < numPairs; i++) {
+                const unitStart = i * unitAngle;
+                const startAngle = unitStart + startOffsetRad;
+                const endAngle = startAngle + solidWidthRad;
+
+                const floorMesh = createSolidSector(CONFIG.pillarRadius + 0.1, CONFIG.radius, startAngle, endAngle, CONFIG.floorHeight, stoneMat, false);
+                group.add(floorMesh);
+
+                const floorScaleGeo = new THREE.RingGeometry(CONFIG.pillarRadius + 0.1, CONFIG.radius, 10, 1, startAngle, solidWidthRad);
+                const pos = floorScaleGeo.attributes.position;
+                const uvs = floorScaleGeo.attributes.uv;
+                for (let j = 0; j < uvs.count; j++) {
+                    const x = pos.getX(j); const y = pos.getY(j);
+                    const len = Math.sqrt(x * x + y * y);
+                    const v = (len - (CONFIG.pillarRadius + 0.1)) / (CONFIG.radius - (CONFIG.pillarRadius + 0.1));
+                    uvs.setXY(j, 0.5, 1 - v);
+                }
+                const scaleMesh = new THREE.Mesh(floorScaleGeo, floorScaleMat);
+                scaleMesh.rotation.x = -Math.PI / 2;
+                scaleMesh.position.y = CONFIG.floorHeight + 0.02;
+                scaleMesh.receiveShadow = true;
+                group.add(scaleMesh);
+
+                const wallMesh = createSolidSector(CONFIG.radius, CONFIG.radius + CONFIG.wallThickness, startAngle, endAngle, CONFIG.wallHeight, stoneMat, true);
+                group.add(wallMesh);
+
+                const wallScaleGeo = new THREE.CylinderGeometry(CONFIG.radius - 0.1, CONFIG.radius - 0.1, CONFIG.wallHeight, 16, 1, true, startAngle, solidWidthRad);
+                const wallScale = new THREE.Mesh(wallScaleGeo, currentWallMat);
+                wallScale.position.y = CONFIG.wallHeight / 2;
+                wallScale.material.side = THREE.DoubleSide;
+                group.add(wallScale);
+            }
+            scene.add(group);
+            return group;
+        }
+
+        // Use half of the new spacing value for offset
+        const yantraA = buildYantra(-CONFIG.spacing / 2, 0, true);
+        const yantraB = buildYantra(CONFIG.spacing / 2, 0, false);
+
+        const groundGeo = new THREE.PlaneGeometry(300, 300);
+        const ground = new THREE.Mesh(groundGeo, groundMat);
+        ground.rotation.x = -Math.PI / 2;
+        ground.position.y = -0.4;
+        ground.receiveShadow = true;
+        scene.add(ground);
+
+        // --- Connecting Path ---
+        const pathWidth = 5;
+        const foundationRad = CONFIG.radius + CONFIG.wallThickness + 2;
+        const distBetweenFoundations = CONFIG.spacing - (foundationRad * 2);
+
+        // Make the path slightly overlap the foundations
+        const pathLength = distBetweenFoundations + 2;
+
+        const pathGeo = new THREE.PlaneGeometry(pathLength, pathWidth);
+        const pathMesh = new THREE.Mesh(pathGeo, foundationMat);
+        pathMesh.rotation.x = -Math.PI / 2;
+        pathMesh.position.set(0, -0.19, 0); // Same height as foundation top (-0.2 base + 0.4 height = 0.2 top? No, foundation is centered at -0.2 with height 0.4, so top is 0.0)
+        // Foundation y=-0.2, height 0.4. Top is 0. 
+        // Let's put path at y=0.01 to be flush/visible
+        pathMesh.position.y = 0.01;
+        pathMesh.receiveShadow = true;
+        scene.add(pathMesh);
+
+        // --- Shadows ---
+        const markerA = new THREE.Mesh(new THREE.SphereGeometry(0.8), new THREE.MeshBasicMaterial({ color: 0xFF8C00 }));
+        const markerB = new THREE.Mesh(new THREE.SphereGeometry(0.8), new THREE.MeshBasicMaterial({ color: 0xFF8C00 }));
+        scene.add(markerA);
+        scene.add(markerB);
+        const raycaster = new THREE.Raycaster();
+
+        function updateSun() {
+            // Logic: Sun Path Slider 0-180
+            const path = CONFIG.sunPath;
+            const calculatedAlt = 90 - Math.abs(90 - path); // 0 -> 90 -> 0
+            CONFIG.sunAltitude = calculatedAlt;
+            CONFIG.sunAzimuth = 90 + path; // East(90) -> South(180) -> West(270)
+
+            // Update DOM
+            document.getElementById('az-val').innerText = Math.round(CONFIG.sunAzimuth) + "°";
+            document.getElementById('alt-val').innerText = Math.round(CONFIG.sunAltitude) + "°";
+
+            const r = 100;
+            const phi = THREE.Math.degToRad(90 - CONFIG.sunAltitude);
+            const theta = THREE.Math.degToRad(CONFIG.sunAzimuth - 180);
+
+            sunLight.position.set(r * Math.sin(phi) * Math.sin(theta), r * Math.cos(phi), r * Math.sin(phi) * Math.cos(theta));
+            const dir = new THREE.Vector3().subVectors(new THREE.Vector3(0, 0, 0), sunLight.position).normalize();
+
+            // Check A - Use new offset
+            const originA = new THREE.Vector3(-CONFIG.spacing / 2, CONFIG.wallHeight, 0);
+            raycaster.set(originA, dir);
+            const hitsA = raycaster.intersectObjects(yantraA.children, true);
+            let validA = false;
+            for (let hit of hitsA) {
+                if ((hit.object.geometry.type === 'RingGeometry' || hit.object.geometry.type === 'CylinderGeometry') && hit.distance > 1) {
+                    markerA.position.copy(hit.point); markerA.visible = true; validA = true; break;
+                }
+            }
+            if (!validA) markerA.visible = false;
+
+            // Check B - Use new offset
+            const originB = new THREE.Vector3(CONFIG.spacing / 2, CONFIG.wallHeight, 0);
+            raycaster.set(originB, dir);
+            const hitsB = raycaster.intersectObjects(yantraB.children, true);
+            let validB = false;
+            for (let hit of hitsB) {
+                if ((hit.object.geometry.type === 'RingGeometry' || hit.object.geometry.type === 'CylinderGeometry') && hit.distance > 1) {
+                    markerB.position.copy(hit.point); markerB.visible = true; validB = true; break;
+                }
+            }
+            if (!validB) markerB.visible = false;
+
+            // Status Indicators
+            const statusA = document.getElementById('status-a');
+            const statusB = document.getElementById('status-b');
+
+            if (validA) { statusA.innerText = "ACTIVE"; statusA.className = "status-badge active"; }
+            else { statusA.innerText = "STANDBY"; statusA.className = "status-badge"; }
+
+            if (validB) { statusB.innerText = "ACTIVE"; statusB.className = "status-badge active"; }
+            else { statusB.innerText = "STANDBY"; statusB.className = "status-badge"; }
+        }
+
+        // --- GEMINI AI INTEGRATION ---
+        const apiKey = "AIzaSyBPS7Dit919Uie8ZwL7w6ZIk4pT-mm6YxY"; // Runtime provided
+
+        function toggleAI() {
+            const panel = document.getElementById('ai-panel');
+            if (!panel.style.transform || panel.style.transform.includes('100%')) {
+                panel.style.transform = 'translateY(0%)'; // Show
+            } else {
+                panel.style.transform = 'translateY(calc(100% - 60px))'; // Hide
+            }
+        }
+
+        function appendMessage(role, text) {
+            const container = document.getElementById('chat-container');
+            const div = document.createElement('div');
+            div.className = `message ${role}`;
+            div.innerHTML = marked.parse(text);
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        async function callGemini(prompt, systemInstruction) {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }],
+                systemInstruction: { parts: [{ text: systemInstruction }] }
+            };
+
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await response.json();
+                return data.candidates[0].content.parts[0].text;
+            } catch (e) {
+                return "Connection error.";
+            }
+        }
+
+        async function analyzeReading() {
+            // Ensure panel is open
+            const panel = document.getElementById('ai-panel');
+            panel.style.transform = 'translateY(0%)';
+
+            appendMessage('user', `Analyze Reading: Alt ${Math.round(CONFIG.sunAltitude)}°, Az ${Math.round(CONFIG.sunAzimuth)}°`);
+
+            const activeYantra = document.getElementById('status-a').innerText === "ACTIVE" ? "Yantra A (18°)" : "Yantra B (12°)";
+
+            const prompt = `
+            Context: Rama Yantra at Jantar Mantar.
+            Data: Altitude ${Math.round(CONFIG.sunAltitude)}°, Azimuth ${Math.round(CONFIG.sunAzimuth)}°.
+            Active Instrument: ${activeYantra}.
+            
+            As the Royal Astronomer, interpret this specific reading. 
+            Explain the sun's position (morning/afternoon) based on the azimuth and why the shadow falls on the ${activeYantra}.
+            Give all the points in single line bulletpoints.
+            The word limit should be less than 100 words do not exceed the word limit.
+        `;
+
+            const loadingDiv = document.createElement('div');
+            loadingDiv.className = 'message ai';
+            loadingDiv.innerText = "Observing...";
+            document.getElementById('chat-container').appendChild(loadingDiv);
+
+            const response = await callGemini(prompt, "You are a wise 18th-century astronomer.");
+            loadingDiv.remove();
+            appendMessage('ai', response);
+        }
+
+        // --- GUI ---
+        const gui = new dat.GUI();
+        gui.add(CONFIG, 'sunPath', 0, 180).name('Sun Path').onChange(updateSun);
+
+        // Close GUI by default (collapsed)
+        gui.close();
+
+        // Listen for messages from parent window (for external controls)
+        window.addEventListener('message', (event) => {
+            if (event.data && event.data.type === 'updateParams') {
+                if (event.data.sunPath !== undefined) {
+                    CONFIG.sunPath = event.data.sunPath;
+                    updateSun();
+                    // Update GUI display
+                    gui.__controllers.forEach(controller => {
+                        if (controller.property === 'sunPath') {
+                            controller.updateDisplay();
+                        }
+                    });
+                }
+            }
+            // Also support setSunPath for compatibility
+            if (event.data && event.data.type === 'setSunPath') {
+                if (event.data.sunPath !== undefined) {
+                    CONFIG.sunPath = event.data.sunPath;
+                    updateSun();
+                    gui.__controllers.forEach(controller => {
+                        if (controller.property === 'sunPath') {
+                            controller.updateDisplay();
+                        }
+                    });
+                }
+            }
+        });
+
+        updateSun();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        animate();
+
+    </script>
+</body>
+
+</html>

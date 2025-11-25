@@ -12,7 +12,8 @@ import {
   Settings,
   Calendar,
   LogOut,
-  User
+  User,
+  ChevronLeft
 } from "lucide-react";
 import { MagneticButton, Levitating } from "../ui/Shared";
 import { COLORS } from "../../data/constants";
@@ -40,32 +41,58 @@ const SidebarItem = ({ icon: Icon, label, active, onClick, color = COLORS.gold }
   </MagneticButton>
 );
 
-export const Sidebar = ({ isDay, toggleTime, user, onLogout }) => {
+export const Sidebar = ({
+  isDay,
+  toggleTime,
+  user,
+  onLogout,
+  isCollapsed,
+  onToggleCollapse,
+}) => {
   const navigate = useNavigate();
   const location = useLocation();
   
   const isActive = (path) => location.pathname === path;
 
   return (
-    <div className="w-64 h-screen fixed left-0 top-0 flex flex-col border-r border-white/5 z-50 bg-[#1E293B]">
+    <div
+      className={`w-64 h-screen fixed left-0 top-0 flex flex-col border-r border-white/5 z-50 bg-[#1E293B] transition-transform duration-500 ${
+        isCollapsed ? "-translate-x-full" : "translate-x-0"
+      }`}
+    >
       {/* Header Logo */}
-      <div
-        className="p-6 flex items-center gap-3 cursor-pointer border-b border-white/5 hover:bg-white/5 transition-colors group"
-        onClick={() => navigate("/")}
-      >
-        <Levitating delay={0.5}>
-          <div className="relative w-8 h-8 flex items-center justify-center animate-float">
-            <Triangle
-              className="text-[#D4A574] rotate-180 absolute inset-0 m-auto fill-[#D4A574]/20 transition-transform duration-700 group-hover:rotate-[540deg]"
-              size={32}
-              strokeWidth={2}
-            />
+      <div className="relative border-b border-white/5">
+        <div
+          className="p-6 flex items-center gap-3 cursor-pointer hover:bg-white/5 transition-colors group"
+          onClick={() => navigate("/")}
+        >
+          <Levitating delay={0.5}>
+            <div className="relative w-8 h-8 flex items-center justify-center animate-float">
+              <Triangle
+                className="text-[#D4A574] rotate-180 absolute inset-0 m-auto fill-[#D4A574]/20 transition-transform duration-700 group-hover:rotate-[540deg]"
+                size={32}
+                strokeWidth={2}
+              />
+            </div>
+          </Levitating>
+          <div>
+            <h1 className="font-serif font-bold text-lg text-white tracking-wider">
+              ANANTAARAA
+            </h1>
+            <p className="text-[9px] text-[#D4A574] uppercase tracking-widest">
+              Web Platform
+            </p>
           </div>
-        </Levitating>
-        <div>
-          <h1 className="font-serif font-bold text-lg text-white tracking-wider">ANANTAARAA</h1>
-          <p className="text-[9px] text-[#D4A574] uppercase tracking-widest">Web Platform</p>
         </div>
+        {!isCollapsed && (
+          <button
+            onClick={onToggleCollapse}
+            className="absolute -right-3 top-8 bg-[#D4A574] text-[#1E293B] w-6 h-6 rounded-full flex items-center justify-center shadow-lg hover:scale-105 transition-transform"
+            aria-label="Collapse sidebar"
+          >
+            <ChevronLeft size={16} />
+          </button>
+        )}
       </div>
 
       {/* Navigation Items */}
