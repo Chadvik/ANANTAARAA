@@ -15,7 +15,7 @@ import { YantraDetailPage } from "./features/YantraDetailPage";
 
 // UI
 import { DayBackground, StarField } from "./components/ui/Backgrounds";
-import { useMousePosition } from "./hooks/useMousePosition";
+import SmoothFollower from "./components/ui/SmoothFollower";
 
 // Session utilities
 import {
@@ -31,9 +31,25 @@ export default function App() {
   const [isLoadingSession, setIsLoadingSession] = useState(true); // Loading state for session check
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
-  const mouse = useMousePosition();
+
   const location = useLocation();
+
+  // Auto‑collapse sidebar on initial load of Scientist or Heritage pages
+  useEffect(() => {
+    if (location.pathname.startsWith('/scientist') || location.pathname.startsWith('/heritage')) {
+      setIsSidebarCollapsed(true);
+    } else {
+      setIsSidebarCollapsed(false);
+    }
+  }, [location]);
   const navigate = useNavigate();
+
+  // Auto‑collapse sidebar when a yantra detail page is opened
+  useEffect(() => {
+    if (location.pathname.startsWith('/scientist/') && !isSidebarCollapsed) {
+      setIsSidebarCollapsed(true);
+    }
+  }, [location]);
 
   // Determine if we are on the landing page to hide/show Sidebar
   const isLanding = location.pathname === "/";
@@ -91,45 +107,11 @@ export default function App() {
       </div>
     );
   }
-
-  // If not logged in, show Auth Screen
-  if (!user) {
-    return (
-      <div className="font-sans selection:bg-[#D4A574] selection:text-[#2D3E5F] cursor-none">
-        <div
-            className="fixed w-8 h-8 border border-[#D4A574] rounded-full pointer-events-none z-[9999] transition-transform duration-75 ease-out flex items-center justify-center mix-blend-difference"
-            style={{ left: mouse.x, top: mouse.y, transform: "translate(-50%, -50%)" }}
-        >
-            <div className="w-1 h-1 bg-[#D4A574] rounded-full"></div>
-        </div>
-        <AuthScreen onLogin={handleLogin} />
-      </div>
-    );
-  }
-
-  // Main App Logic
   return (
     <div className="font-sans selection:bg-[#D4A574] selection:text-[#2D3E5F] bg-[#2D3E5F] cursor-none overflow-hidden min-h-screen relative">
-      
+
       {/* --- CUSTOM CURSOR --- */}
-      <div
-        className="fixed w-8 h-8 border border-[#D4A574] rounded-full pointer-events-none z-[9999] transition-transform duration-75 ease-out flex items-center justify-center mix-blend-difference"
-        style={{
-          left: mouse.x,
-          top: mouse.y,
-          transform: "translate(-50%, -50%)",
-        }}
-      >
-        <div className="w-1 h-1 bg-[#D4A574] rounded-full"></div>
-      </div>
-      <div
-        className="fixed w-96 h-96 bg-[#06B6D4] rounded-full pointer-events-none z-[1] blur-[150px] opacity-10 transition-transform duration-500 ease-out"
-        style={{
-          left: mouse.x,
-          top: mouse.y,
-          transform: "translate(-50%, -50%)",
-        }}
-      ></div>
+      <SmoothFollower />
 
       {/* --- DYNAMIC BACKGROUND --- */}
       {isDay ? <DayBackground /> : <StarField />}
@@ -167,7 +149,7 @@ export default function App() {
           <Route path="/calendar" element={<HinduCalendar />} />
           <Route path="/stellarium" element={<Stellarium />} />
           <Route path="/kundali" element={<KundaliGenerator />} />
-          
+
           {/* Placeholder Routes */}
           <Route path="/community" element={<PlaceholderPage title="Community Forum" icon={Users} />} />
         </Routes>
