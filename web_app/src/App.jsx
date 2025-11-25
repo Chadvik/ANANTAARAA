@@ -1,15 +1,16 @@
 import React, { useState, useEffect } from "react";
-import { Routes, Route, useLocation } from "react-router-dom";
+import { Routes, Route, useLocation, useNavigate } from "react-router-dom";
 import { Users, Star as StarIcon, Globe } from "lucide-react";
 
 // Components
 import { Sidebar } from "./components/layout/Sidebar";
+import { AuthScreen } from "./features/AuthScreen"; // Import Auth
 import { LandingPage } from "./features/LandingPage";
 import { ScientistDashboard } from "./features/ScientistDashboard";
 import { HeritageDashboard } from "./features/HeritageDashboard";
 import HinduCalendar from "./features/HinduCalendar";
 import Stellarium from "./features/Stellarium";
-import { KundaliGenerator } from "./features/KundaliGenerator"; // FIXED IMPORT
+import { KundaliGenerator } from "./features/KundaliGenerator";
 
 // UI
 import { DayBackground, StarField } from "./components/ui/Backgrounds";
@@ -17,8 +18,11 @@ import { useMousePosition } from "./hooks/useMousePosition";
 
 export default function App() {
   const [isDay, setIsDay] = useState(true);
+  const [user, setUser] = useState(null); // User Authentication State
+
   const mouse = useMousePosition();
-  const location = useLocation(); // Get current URL path
+  const location = useLocation();
+  const navigate = useNavigate();
 
   // Determine if we are on the landing page to hide/show Sidebar
   const isLanding = location.pathname === "/";
@@ -28,6 +32,33 @@ export default function App() {
     setIsDay(hour > 6 && hour < 18);
   }, []);
 
+  // --- Handlers ---
+  const handleLogin = (userData) => {
+    setUser(userData);
+    navigate("/"); // Go to landing page after login
+  };
+
+  const handleLogout = () => {
+    setUser(null);
+    navigate("/");
+  };
+
+  // If not logged in, show Auth Screen immediately
+  if (!user) {
+    return (
+      <div className="font-sans selection:bg-[#D4A574] selection:text-[#2D3E5F] cursor-none">
+        <div
+            className="fixed w-8 h-8 border border-[#D4A574] rounded-full pointer-events-none z-[9999] transition-transform duration-75 ease-out flex items-center justify-center mix-blend-difference"
+            style={{ left: mouse.x, top: mouse.y, transform: "translate(-50%, -50%)" }}
+        >
+            <div className="w-1 h-1 bg-[#D4A574] rounded-full"></div>
+        </div>
+        <AuthScreen onLogin={handleLogin} />
+      </div>
+    );
+  }
+
+  // Main App Logic
   return (
     <div className="font-sans selection:bg-[#D4A574] selection:text-[#2D3E5F] bg-[#2D3E5F] cursor-none overflow-hidden min-h-screen relative">
       
@@ -59,6 +90,8 @@ export default function App() {
         <Sidebar
           isDay={isDay}
           toggleTime={() => setIsDay(!isDay)}
+          user={user} // Pass user info
+          onLogout={handleLogout} // Pass logout handler
         />
       )}
 
