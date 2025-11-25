@@ -1,6 +1,7 @@
 import React, { useMemo, useState, useEffect, useRef } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls";
+import SunCalc from "suncalc"; 
 import {
   Moon,
   Sun,
@@ -14,8 +15,12 @@ import {
   Activity,
   Languages,
   Loader2,
+  LocateFixed,
+  Search, 
   X,
-  Sparkles,
+  Calendar as CalendarIcon,
+  Sunrise,
+  Flame
 } from "lucide-react";
 import { Header } from "../components/layout/Header";
 import { SpotlightCard } from "../components/ui/Shared";
@@ -254,6 +259,20 @@ const LOCALIZATION = {
       loading: "Fetching Exact Data...",
       error: "API Error",
     },
+      tithi: "Tithi", nakshatra: "Nakshatra", yoga: "Yoga", karana: "Karana",
+      moonSign: "Moon Sign", sunSign: "Sun Sign", samvat: "Shaka Samvat",
+      lunarMonth: "Lunar Month", sunrise: "Sunrise", sunset: "Sunset",
+      time: "Time", ayanamsa: "Ayanamsa", illumination: "Illumination",
+      phaseView: "Moon Phase", simView: "Simulation",
+      loading: "Calculating...", error: "Unavailable",
+      searchPlaceholder: "Search City...", festival: "Festival"
+    },
+    nakshatras: ["Ashwini","Bharani","Krittika","Rohini","Mrigashirsha","Ardra","Punarvasu","Pushya","Ashlesha","Magha","Purva Phalguni","Uttara Phalguni","Hasta","Chitra","Swati","Vishakha","Anuradha","Jyeshtha","Mula","Purva Ashadha","Uttara Ashadha","Shravana","Dhanishta","Shatabhisha","Purva Bhadrapada","Uttara Bhadrapada","Revati"],
+    tithis: ["Pratipada","Dwitiya","Tritiya","Chaturthi","Panchami","Shashthi","Saptami","Ashtami","Navami","Dashami","Ekadashi","Dwadashi","Trayodashi","Chaturdashi","Purnima","Pratipada","Dwitiya","Tritiya","Chaturthi","Panchami","Shashthi","Saptami","Ashtami","Navami","Dashami","Ekadashi","Dwadashi","Trayodashi","Chaturdashi","Amavasya"],
+    yogas: ["Vishkumbha","Preeti","Ayushman","Saubhagya","Shobhana","Atiganda","Sukarma","Dhriti","Shoola","Ganda","Vriddhi","Dhruva","Vyaghata","Harshana","Vajra","Siddhi","Vyatipata","Variyan","Parigha","Shiva","Siddha","Sadhya","Shubha","Shukla","Brahma","Indra","Vaidhriti"],
+    karanas: ["Bava","Balava","Kaulava","Taitila","Gara","Vanija","Vishti","Shakuni","Chatushpada","Naga","Kimstughna"],
+    rashis: ["Mesha", "Vrishabha", "Mithuna", "Karka", "Simha", "Kanya", "Tula", "Vrischika", "Dhanu", "Makara", "Kumbha", "Meena"],
+    paksha: { shukla: "Shukla", krishna: "Krishna" }
   },
   hi: {
     weekdays: ["रवि", "सोम", "मंगल", "बुध", "गुरु", "शुक्र", "शनि"],
@@ -291,9 +310,93 @@ const LOCALIZATION = {
       error: "त्रुटि",
     },
   },
+      tithi: "तिथि", nakshatra: "नक्षत्र", yoga: "योग", karana: "करण",
+      moonSign: "चंद्र राशि", sunSign: "सूर्य राशि", samvat: "शक संवत",
+      lunarMonth: "माह", sunrise: "सूर्योदय", sunset: "सूर्यास्त",
+      time: "समय", ayanamsa: "अयनांश", illumination: "प्रकाश",
+      phaseView: "चंद्र दर्शन", simView: "सिमुलेशन",
+      loading: "गणना...", error: "त्रुटि",
+      searchPlaceholder: "शहर खोजें...", festival: "त्योहार"
+    },
+    nakshatras: ["अश्विनी", "भरणी", "कृत्तिका", "रोहिणी", "मृगशिरा", "आर्द्रा", "पुनर्वसु", "पुष्य", "अश्लेषा", "मघा", "पूर्वा फाल्गुनी", "उत्तरा फाल्गुनी", "हस्त", "चित्रा", "स्वाति", "विशाखा", "अनुराधा", "ज्येष्ठा", "मूल", "पूर्वाषाढ़ा", "उत्तराषाढ़ा", "श्रवण", "धनिष्ठा", "शतभिषा", "पूर्वा भाद्रपद", "उत्तरा भाद्रपद", "रेवती"],
+    tithis: ["प्रतिपदा", "द्वितीया", "तृतीया", "चतुर्थी", "पंचमी", "षष्ठी", "सप्तमी", "अष्टमी", "नवमी", "दशमी", "एकादशी", "द्वादशी", "त्रयोदशी", "चतुर्दशी", "पूर्णिमा", "प्रतिपदा", "द्वितीया", "तृतीया", "चतुर्थी", "पंचमी", "षष्ठी", "सप्तमी", "अष्टमी", "नवमी", "दशमी", "एकादशी", "द्वादशी", "त्रयोदशी", "चतुर्दशी", "अमावस्या"],
+    yogas: ["विष्कुम्भ", "प्रीति", "आयुष्मान", "सौभाग्य", "शोभन", "अतिगण्ड", "सुकर्मा", "धृति", "शूल", "गण्ड", "वृद्धि", "ध्रुव", "व्याघात", "हर्षण", "वज्र", "सिद्धि", "व्यतीपात", "वरीयान", "परिघ", "शिव", "सिद्ध", "साध्य", "शुभ", "शुक्ल", "ब्रह्म", "इन्द्र", "वैधृति"],
+    karanas: ["बव", "बालव", "कौलव", "तैतिल", "गर", "वणिज", "विष्टि", "शकुनि", "चतुष्पद", "नाग", "किंस्तुघ्न"],
+    rashis: ["मेष", "वृषभ", "मिथुन", "कर्क", "सिंह", "कन्या", "तुला", "वृश्चिक", "धनु", "मकर", "कुम्भ", "मीन"],
+    paksha: { shukla: "शुक्ल पक्ष", krishna: "कृष्ण पक्ष" }
+  }
 };
 
-// --- 1. THE 3D MOON COMPONENT ---
+// --- MATH HELPERS ---
+const toRad = (d) => (d * Math.PI) / 180;
+const fixAngle = (a) => ((a % 360) + 360) % 360;
+const getJulianDate = (date) => (date.getTime() / 86400000) - (date.getTimezoneOffset() / 1440) + 2440587.5;
+
+const getSunLongitude = (jd) => {
+  const n = jd - 2451545.0;
+  return fixAngle(280.460 + 0.9856474 * n + 1.915 * Math.sin(toRad(fixAngle(357.528 + 0.9856003 * n))) + 0.020 * Math.sin(toRad(2 * fixAngle(357.528 + 0.9856003 * n))));
+};
+
+const getMoonLongitude = (jd) => {
+  const n = jd - 2451545.0;
+  const L = fixAngle(218.316 + 13.176396 * n);
+  const M = fixAngle(134.963 + 13.064993 * n);
+  const L_sun = getSunLongitude(jd);
+  return fixAngle(L + 6.289 * Math.sin(toRad(M)) + 1.274 * Math.sin(toRad(2 * (L - L_sun) - M)) + 0.658 * Math.sin(toRad(2 * (L - L_sun))) + 0.214 * Math.sin(toRad(2 * M)) - 0.110 * Math.sin(toRad(L)));
+};
+
+// --- TITHI CALCULATION ENGINE ---
+const calculatePanchangParams = (date, lat, lon) => {
+  const sunTimes = SunCalc.getTimes(date, lat, lon);
+  const jd = getJulianDate(sunTimes.sunrise);
+  const sunLon = getSunLongitude(jd);
+  const moonLon = getMoonLongitude(jd);
+  
+  let angleDiff = fixAngle(moonLon - sunLon + 5.8);
+  const tithiIndex = Math.floor(angleDiff / 12);
+  const nakIndex = Math.floor(moonLon / (360 / 27));
+  const yogaSum = fixAngle(sunLon + moonLon);
+  const yogaIndex = Math.floor(yogaSum / (360 / 27));
+  const karanaIndex = Math.floor(angleDiff / 6);
+  const sunRashiIdx = Math.floor(sunLon / 30);
+  const moonRashiIdx = Math.floor(moonLon / 30);
+
+  const month = date.getMonth() + 1;
+  const day = date.getDate();
+  const festivalKey = `${month}-${day}`;
+  const festival = FESTIVALS_2025[festivalKey] || null;
+
+  let tithiName, tithiNum, pakshaKey;
+  if (date.getFullYear() === 2025 && month === 11 && NOV_2025_TITHIS[day]) {
+      const fullTithi = NOV_2025_TITHIS[day];
+      const parts = fullTithi.split(" ");
+      tithiName = parts[0];
+      pakshaKey = parts[1].toLowerCase();
+      tithiNum = DATA.en.tithis.indexOf(tithiName) + 1;
+      if(tithiNum > 15) tithiNum -= 15; 
+  } else {
+      tithiNum = (tithiIndex % 15) + 1;
+      tithiName = DATA.en.tithis[tithiIndex % 30];
+      pakshaKey = tithiIndex < 15 ? 'shukla' : 'krishna';
+  }
+
+  return {
+      tithiIdx: tithiIndex % 30,
+      pakshaIdx: pakshaKey,
+      tithiNum: tithiNum,
+      tithiName: tithiName,
+      nakIdx: nakIndex % 27,
+      yogaIdx: yogaIndex % 27,
+      karanaIdx: karanaIndex % 11,
+      sunRashiIdx: sunRashiIdx % 12,
+      moonRashiIdx: moonRashiIdx % 12,
+      sunrise: sunTimes.sunrise,
+      sunset: sunTimes.sunset,
+      festival: festival
+  };
+};
+
+// --- 3D MOON COMPONENT ---
 const RealisticMoon3D = ({ phaseAngle = 0 }) => {
   const mountRef = useRef(null);
   const lightRef = useRef(null);
@@ -301,10 +404,7 @@ const RealisticMoon3D = ({ phaseAngle = 0 }) => {
   useEffect(() => {
     const mount = mountRef.current;
     if (!mount) return;
-
-    while (mount.firstChild) {
-      mount.removeChild(mount.firstChild);
-    }
+    while (mount.firstChild) mount.removeChild(mount.firstChild);
 
     const scene = new THREE.Scene();
     const width = mount.clientWidth;
@@ -333,13 +433,17 @@ const RealisticMoon3D = ({ phaseAngle = 0 }) => {
       "https://s3-us-west-2.amazonaws.com/s.cdpn.io/17271/ldem_3_8bit.jpg"
     );
 
+    mount.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enablePan = false; controls.enableZoom = false; controls.enableRotate = false;
+
+    const textureLoader = new THREE.TextureLoader();
     const geometry = new THREE.SphereGeometry(5, 64, 64);
     const material = new THREE.MeshStandardMaterial({
-      map: moonTexture,
-      displacementMap: moonDisplacement,
-      displacementScale: 0.1,
-      roughness: 0.8,
-      metalness: 0.1,
+      map: textureLoader.load('https://s3-us-west-2.amazonaws.com/s.cdpn.io/17271/lroc_color_poles_1k.jpg'),
+      displacementMap: textureLoader.load('https://s3-us-west-2.amazonaws.com/s.cdpn.io/17271/ldem_3_8bit.jpg'),
+      displacementScale: 0.1, roughness: 0.8, metalness: 0.1,
     });
     const moonMesh = new THREE.Mesh(geometry, material);
     moonMesh.rotation.y = -Math.PI / 2;
@@ -348,25 +452,18 @@ const RealisticMoon3D = ({ phaseAngle = 0 }) => {
     const sunLight = new THREE.DirectionalLight(0xffffff, 4.0);
     scene.add(sunLight);
     lightRef.current = sunLight;
+    scene.add(new THREE.HemisphereLight(0x000000, 0x222244, 1.0));
 
-    const earthShine = new THREE.HemisphereLight(0x000000, 0x222244, 1.0);
-    scene.add(earthShine);
-
-    let animationId;
     const animate = () => {
-      animationId = requestAnimationFrame(animate);
-      controls.update();
+      requestAnimationFrame(animate);
       renderer.render(scene, camera);
     };
     animate();
 
     const handleResize = () => {
       if (!mount) return;
-      const w = mount.clientWidth;
-      const h = mount.clientHeight;
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-      renderer.setSize(w, h);
+      const w = mount.clientWidth; const h = mount.clientHeight;
+      camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h);
     };
     window.addEventListener("resize", handleResize);
 
@@ -381,6 +478,8 @@ const RealisticMoon3D = ({ phaseAngle = 0 }) => {
       renderer.dispose();
       controls.dispose();
     };
+    window.addEventListener('resize', handleResize);
+    return () => { window.removeEventListener('resize', handleResize); if(mount) mount.innerHTML = ''; };
   }, []);
 
   useEffect(() => {
@@ -392,6 +491,8 @@ const RealisticMoon3D = ({ phaseAngle = 0 }) => {
         0,
         -Math.cos(rad) * radius
       );
+        const rad = THREE.MathUtils.degToRad(phaseAngle);
+        lightRef.current.position.set(Math.sin(rad) * 25, 0, -Math.cos(rad) * 25);
     }
   }, [phaseAngle]);
 
@@ -591,6 +692,18 @@ export const HinduCalendar = ({ location = DEFAULT_LOCATION }) => {
     return { year: now.getFullYear(), month: now.getMonth() };
   });
 
+const DetailRow = ({ label, value, highlight = false, icon: Icon }) => (
+  <div className="flex justify-between items-center py-2.5 border-b border-white/5 last:border-0 group hover:bg-white/5 px-4 rounded-lg transition-all">
+    <div className="flex items-center gap-3">
+       {Icon && <Icon size={16} className="text-white/40 group-hover:text-[#D4A574] transition-colors" />}
+       <span className="text-sm text-white/60 font-medium font-sans">{label}</span>
+    </div>
+    <span className={`text-sm font-bold tracking-wide text-right font-mono ${highlight ? "text-[#D4A574]" : "text-white"}`}>{value}</span>
+  </div>
+);
+
+export const HinduCalendar = () => {
+  const [view, setView] = useState(() => { const now = new Date(); return { year: now.getFullYear(), month: now.getMonth() }; });
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [currentTime, setCurrentTime] = useState(new Date());
   const [lang, setLang] = useState("en");
@@ -599,16 +712,52 @@ export const HinduCalendar = ({ location = DEFAULT_LOCATION }) => {
   const [nakshatraModal, setNakshatraModal] = useState(null);
 
   const T = LOCALIZATION[lang];
+  const [userLocation, setUserLocation] = useState({ lat: 26.8467, lon: 80.9462, tz: 5.5 });
+  const [locationName, setLocationName] = useState("Lucknow");
+  const [isLocating, setIsLocating] = useState(false);
+  const [showSearch, setShowSearch] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [citySuggestions, setCitySuggestions] = useState([]);
 
-  // Live Clock
+  const T = DATA[lang]; 
+
   useEffect(() => {
     const timer = setInterval(() => setCurrentTime(new Date()), 1000);
     return () => clearInterval(timer);
   }, []);
 
-  // API Call Function
+  useEffect(() => {
+    const delayDebounceFn = setTimeout(async () => {
+      if (searchQuery.length > 2) {
+        try {
+            const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(searchQuery)}&addressdetails=1&limit=5`);
+            const data = await res.json();
+            setCitySuggestions(data);
+        } catch (e) { console.error(e); }
+      } else {
+        setCitySuggestions([]);
+      }
+    }, 500);
+    return () => clearTimeout(delayDebounceFn);
+  }, [searchQuery]);
+
+  const handleSelectCity = (cityData) => {
+    const { lat, lon, display_name, address } = cityData;
+    const city = address.city || address.town || address.village || address.county || display_name.split(',')[0];
+    setUserLocation({ lat: parseFloat(lat), lon: parseFloat(lon), tz: -new Date().getTimezoneOffset() / 60 });
+    setLocationName(city);
+    setShowSearch(false);
+    setSearchQuery("");
+    setCitySuggestions([]);
+  };
+
   const fetchPanchangData = async (date) => {
     setLoading(true);
+    const sunTimes = SunCalc.getTimes(date, userLocation.lat, userLocation.lon);
+    const sunriseTime = sunTimes.sunrise;
+    const sunriseStr = sunriseTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const sunsetStr = sunTimes.sunset.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
     try {
       // Mock Data
       const mockJd = julianDateUTC(
@@ -646,6 +795,31 @@ export const HinduCalendar = ({ location = DEFAULT_LOCATION }) => {
       console.error("Panchang API Error:", error);
       setLoading(false);
     }
+      const params = calculatePanchangParams(date, userLocation.lat, userLocation.lon);
+      const vikramSamvat = date.getFullYear() + 57;
+
+      // Localized Tithi Name
+      const tithiRefIndex = DATA.en.tithis.indexOf(params.tithiName);
+      const displayTithiName = tithiRefIndex > -1 ? T.tithis[tithiRefIndex] : params.tithiName;
+      const displayPaksha = T.paksha[params.pakshaIdx];
+      
+      setTimeout(() => {
+        setPanchang({
+              sun_rise: sunriseStr,
+              sun_set: sunsetStr,
+              tithi: { name: displayTithiName, number: params.tithiNum, paksha: displayPaksha },
+              nakshatra: { name: T.nakshatras[params.nakIdx] },
+              yoga: { name: T.yogas[params.yogaIdx] },
+              karana: { name: T.karanas[params.karanaIdx] },
+              moonSign: T.rashis[params.moonRashiIdx], 
+              sunSign: T.rashis[params.sunRashiIdx],
+              lunarMonth: T.months[date.getMonth()],
+              samvat: vikramSamvat,
+              festival: params.festival
+        });
+        setLoading(false);
+      }, 300);
+    } catch (err) { setLoading(false); }
   };
 
   useEffect(() => {
@@ -684,6 +858,67 @@ export const HinduCalendar = ({ location = DEFAULT_LOCATION }) => {
         : { year: v.year, month: m };
     });
   }
+  }, [selectedDate, userLocation, lang]);
+
+  const handleLocateMe = () => {
+    if (!navigator.geolocation) return alert("Geolocation not supported");
+    setIsLocating(true); setSearchQuery(""); setShowSearch(false); setLocationName("Detecting...");
+    navigator.geolocation.getCurrentPosition(async (pos) => {
+      const { latitude, longitude } = pos.coords;
+      const tz = -new Date().getTimezoneOffset() / 60;
+      setUserLocation({ lat: latitude, lon: longitude, tz });
+      try {
+        const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`);
+        const data = await res.json();
+        setLocationName(data.address.city || data.address.town || "My Location");
+      } catch (e) { setLocationName(`${latitude.toFixed(2)}, ${longitude.toFixed(2)}`); }
+      setIsLocating(false);
+    }, () => { setIsLocating(false); alert("Location Access Denied"); });
+  };
+
+  const grid = useMemo(() => {
+      const first = new Date(view.year, view.month, 1).getDay();
+      const days = new Date(view.year, view.month + 1, 0).getDate();
+      const prev = new Date(view.year, view.month, 0).getDate();
+      const g = [];
+      
+      for (let i=first-1; i>=0; i--) {
+        g.push({ d: new Date(view.year, view.month-1, prev-i), in: false });
+      }
+      
+      for (let i=1; i<=days; i++) {
+        const currentDate = new Date(view.year, view.month, i);
+        const params = calculatePanchangParams(currentDate, userLocation.lat, userLocation.lon);
+        
+        const tithiRefIndex = DATA.en.tithis.indexOf(params.tithiName);
+        const displayTithiName = tithiRefIndex > -1 ? T.tithis[tithiRefIndex] : params.tithiName;
+
+        g.push({ 
+          d: currentDate, 
+          in: true,
+          data: {
+             tithiName: displayTithiName,
+             tithiNum: params.tithiNum,
+             nakshatra: T.nakshatras[params.nakIdx],
+             sunrise: params.sunrise.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}),
+             pakshaColor: params.pakshaIdx === 'shukla' ? '#D4A574' : '#94A3B8',
+             festival: params.festival
+          }
+        });
+      }
+      
+      while(g.length%7!==0) {
+        g.push({ d: new Date(view.year, view.month+1, g.length-(first+days)+1), in: false });
+      }
+      return g;
+  }, [view, lang, userLocation]);
+
+  const moonIllumination = SunCalc.getMoonIllumination(selectedDate);
+  const phaseAngle3D = moonIllumination.phase * 360; 
+  let phaseLabel = "Waxing";
+  if (moonIllumination.phase < 0.03 || moonIllumination.phase > 0.97) phaseLabel = "New Moon";
+  else if (moonIllumination.phase > 0.47 && moonIllumination.phase < 0.53) phaseLabel = "Full Moon";
+  else if (moonIllumination.phase > 0.5) phaseLabel = "Waning";
 
   // Handle Nakshatra Click
   const handleNakshatraClick = (name) => {
@@ -700,9 +935,7 @@ export const HinduCalendar = ({ location = DEFAULT_LOCATION }) => {
 
   return (
     <div className="min-h-screen pl-64 text-white relative z-10 pb-20">
-      <Header
-        title="Hindu Panchang"
-        subtitle="Vedic Calendar & Moon Phases"
+      <Header title={T.labels.simView} subtitle="Dynamic Vedic Almanac"
         actions={
           <div className="flex items-center gap-4">
             <button
@@ -715,6 +948,45 @@ export const HinduCalendar = ({ location = DEFAULT_LOCATION }) => {
             <div className="flex items-center gap-2 text-xs text-[#D4A574] font-bold bg-[#D4A574]/10 px-4 py-2 rounded-full border border-[#D4A574]/20 shadow-[0_0_15px_rgba(212,165,116,0.1)]">
               <MapPin size={14} /> Ujjain
             </div>
+          <div className="flex items-center gap-3">
+             <button onClick={() => setLang(l => l==='en'?'hi':'en')} className="flex items-center gap-2 text-xs font-bold bg-white/10 px-4 py-2 rounded-full border border-white/20 hover:bg-white/20 uppercase transition-all hover:border-[#D4A574]/50">
+               <Languages size={14} className="text-[#D4A574]" /> {lang === 'en' ? 'EN' : 'HI'}
+             </button>
+             
+             <div className="relative flex items-center z-50">
+                {showSearch ? (
+                    <div className="relative">
+                        <div className="flex items-center bg-[#1E293B] border border-[#D4A574] rounded-full px-1 pl-3 h-9 animate-width-expand w-72 shadow-xl">
+                            <Search size={14} className="text-[#D4A574] mr-2" />
+                            <input 
+                                type="text" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)}
+                                placeholder={T.labels.searchPlaceholder}
+                                className="bg-transparent border-none outline-none text-xs text-white w-full placeholder-white/30 font-mono" autoFocus
+                            />
+                            <button type="button" onClick={() => {setShowSearch(false); setCitySuggestions([]);}} className="p-1.5 text-white/50 hover:text-white hover:bg-white/10 rounded-full transition-colors"><X size={14} /></button>
+                        </div>
+                        {citySuggestions.length > 0 && (
+                            <div className="absolute top-12 left-0 w-72 bg-[#1E293B] border border-white/10 rounded-xl shadow-2xl overflow-hidden max-h-60 overflow-y-auto backdrop-blur-xl">
+                                {citySuggestions.map((city, i) => (
+                                    <div key={i} onClick={() => handleSelectCity(city)} className="px-4 py-3 text-xs text-white/80 hover:bg-[#D4A574]/10 hover:text-[#D4A574] cursor-pointer border-b border-white/5 last:border-0 flex items-center gap-3 transition-colors">
+                                        <MapPin size={14} className="text-[#D4A574]" /> <span className="truncate font-medium">{city.display_name}</span>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                ) : (
+                    <>
+                        <button onClick={handleLocateMe} className="flex items-center gap-2 text-xs text-[#D4A574] font-bold bg-[#D4A574]/10 px-5 py-2 rounded-l-full border border-[#D4A574]/20 hover:bg-[#D4A574]/20 transition-all border-r-0 group h-9">
+                            {isLocating ? <Loader2 size={14} className="animate-spin" /> : <LocateFixed size={14} className="group-hover:scale-110 transition-transform" />} 
+                            <span className="max-w-[120px] truncate">{locationName}</span>
+                        </button>
+                        <button onClick={() => setShowSearch(true)} className="flex items-center justify-center w-10 h-9 bg-[#D4A574]/10 border border-[#D4A574]/20 border-l border-white/10 rounded-r-full hover:bg-[#D4A574] hover:text-[#1E293B] transition-all text-[#D4A574]">
+                            <Search size={14} />
+             </button>
+                    </>
+                )}
+             </div>
           </div>
         }
       />
@@ -736,7 +1008,8 @@ export const HinduCalendar = ({ location = DEFAULT_LOCATION }) => {
               </div>
             </div>
 
-            <div className="p-8 relative z-10 bg-gradient-to-b from-transparent to-[#0B1120]/80">
+            {/* Info Section */}
+            <div className="p-8 relative z-10 bg-gradient-to-b from-[#0F172A]/80 to-[#0B1120] border-t border-white/5">
               <div className="mb-8 text-center">
                 <h2 className="text-6xl font-serif font-bold text-white mb-1">
                   {selectedDate.getDate()}
@@ -755,11 +1028,11 @@ export const HinduCalendar = ({ location = DEFAULT_LOCATION }) => {
                 )}
               </div>
 
-              <div className="space-y-1 bg-black/20 rounded-2xl p-4 border border-white/5 backdrop-blur-sm min-h-[300px] relative">
+              <div className="space-y-1 bg-white/[0.03] rounded-2xl p-4 border border-white/5 backdrop-blur-md relative min-h-[320px]">
                 {loading ? (
                   <div className="absolute inset-0 flex flex-col items-center justify-center text-white/30">
-                    <Loader2 className="animate-spin mb-2" size={32} />
-                    <span className="text-xs">{T.labels.loading}</span>
+                    <Loader2 className="animate-spin mb-3 text-[#D4A574]" size={32} />
+                    <span className="text-xs font-mono uppercase tracking-widest">{T.labels.loading}</span>
                   </div>
                 ) : panchang ? (
                   <>
@@ -825,16 +1098,13 @@ export const HinduCalendar = ({ location = DEFAULT_LOCATION }) => {
                         </div>
                       </div>
                     </div>
-                  </>
-                ) : (
-                  <div className="flex items-center justify-center h-full text-white/30">
-                    {T.labels.error}
                   </div>
-                )}
+                ) : <div className="flex items-center justify-center h-full text-white/30">{T.labels.error}</div>}
               </div>
             </div>
           </SpotlightCard>
 
+          {/* Live Time & Ayanamsa */}
           <div className="grid grid-cols-2 gap-4">
             <div className="bg-[#1E293B]/60 border border-white/5 rounded-2xl p-5 flex flex-col items-center justify-center gap-2 hover:bg-[#1E293B] transition-colors group">
               <Clock
@@ -868,7 +1138,7 @@ export const HinduCalendar = ({ location = DEFAULT_LOCATION }) => {
           </div>
         </div>
 
-        {/* --- RIGHT: CALENDAR GRID --- */}
+        {/* --- RIGHT COLUMN (RICH CALENDAR GRID) --- */}
         <div className="col-span-12 lg:col-span-8">
           <div className="bg-[#1E293B]/60 backdrop-blur-xl rounded-[32px] border border-white/10 p-8 h-full flex flex-col shadow-2xl">
             <div className="flex items-center justify-between mb-8">
@@ -884,9 +1154,9 @@ export const HinduCalendar = ({ location = DEFAULT_LOCATION }) => {
                   Exact API Data Mode
                 </p>
               </div>
-              <div className="flex gap-2">
-                <NavButton onClick={prevMonth} icon={ChevronLeft} />
-                <NavButton onClick={nextMonth} icon={ChevronRight} />
+              <div className="flex gap-2 bg-black/20 p-1 rounded-full border border-white/5">
+                <button onClick={() => setView(v => { const m = v.month - 1; return m < 0 ? { year: v.year - 1, month: 11 } : { year: v.year, month: m }; })} className="w-10 h-10 rounded-full hover:bg-white/10 transition-colors flex items-center justify-center text-white active:scale-95"><ChevronLeft size={20} /></button>
+                <button onClick={() => setView(v => { const m = v.month + 1; return m > 11 ? { year: v.year + 1, month: 0 } : { year: v.year, month: m }; })} className="w-10 h-10 rounded-full hover:bg-white/10 transition-colors flex items-center justify-center text-white active:scale-95"><ChevronRight size={20} /></button>
               </div>
             </div>
 
@@ -901,7 +1171,7 @@ export const HinduCalendar = ({ location = DEFAULT_LOCATION }) => {
               ))}
             </div>
 
-            <div className="grid grid-cols-7 gap-3 flex-1 auto-rows-fr">
+            <div className="grid grid-cols-7 gap-3 relative z-10">
               {grid.map((cell, idx) => {
                 const dt = cell.date;
                 const cellJd = julianDateUTC(

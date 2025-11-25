@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Fetch Panorama XML</title>
+</head>
+<body>
+    <h1>Fetch XML Configuration Files</h1>
+    <p>Open browser console (F12) and run these commands, or click the buttons below:</p>
+    
+    <button onclick="fetchXML()">Fetch index_vr.xml</button>
+    <button onclick="fetchSWF()">Fetch index.swf (if needed)</button>
+    
+    <div id="result"></div>
+    
+    <script>
+        async function fetchXML() {
+            const url = 'https://www.jantarmantar.org/Tours/Ujjain/indexdata/index_vr.xml';
+            try {
+                const response = await fetch(url);
+                const text = await response.text();
+                const blob = new Blob([text], { type: 'text/xml' });
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(blob);
+                link.download = 'index_vr.xml';
+                link.click();
+                document.getElementById('result').innerHTML = '<p style="color:green">✓ XML file downloaded! Save it to: public/panorama/indexdata/index_vr.xml</p>';
+            } catch (error) {
+                document.getElementById('result').innerHTML = '<p style="color:red">✗ Error: ' + error.message + '</p><p>Try manually: Right-click <a href="' + url + '" target="_blank">this link</a> and "Save As"</p>';
+            }
+        }
+        
+        async function fetchSWF() {
+            const url = 'https://www.jantarmantar.org/Tours/Ujjain/indexdata/index.swf';
+            try {
+                const response = await fetch(url);
+                const blob = await response.blob();
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(blob);
+                link.download = 'index.swf';
+                link.click();
+                document.getElementById('result').innerHTML = '<p style="color:green">✓ SWF file downloaded! Save it to: public/panorama/indexdata/index.swf</p>';
+            } catch (error) {
+                document.getElementById('result').innerHTML = '<p style="color:red">✗ Error: ' + error.message + '</p><p>SWF may not be needed for HTML5 mode</p>';
+            }
+        }
+    </script>
+</body>
+</html>
+
