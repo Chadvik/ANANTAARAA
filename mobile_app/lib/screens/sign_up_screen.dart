@@ -11,11 +11,13 @@ import '../api/api_manager.dart';
 
 class SignUpScreen extends StatefulWidget {
   final Function(UserModel, {String? authToken}) onLogin;
+  final Function(UserModel, {String? authToken}) onGuest;
   final VoidCallback? onSwitchToSignIn;
 
   const SignUpScreen({
     super.key,
     required this.onLogin,
+    required this.onGuest,
     this.onSwitchToSignIn,
   });
 
@@ -145,6 +147,12 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   ),
                 ),
               ),
+              if (viewModel.step == SignUpStep.inputPhone) ...[
+                SizedBox(height: AuthSpacing.lg + 4),
+                const AuthDivider(),
+                SizedBox(height: AuthSpacing.lg + 4),
+                _buildGuestButton(context, viewModel),
+              ],
               SizedBox(height: AuthSpacing.md + 4),
               if (widget.onSwitchToSignIn != null)
                 _buildModeSwitchButton(context),
@@ -492,6 +500,44 @@ class _SignUpScreenState extends State<SignUpScreen> {
     );
   }
 
+  Widget _buildGuestButton(BuildContext context, SignUpViewModel viewModel) {
+    return Container(
+      height: AuthSpacing.inputHeight,
+      child: OutlinedButton(
+        onPressed: viewModel.isLoading
+            ? null
+            : () => _handleGuestLogin(context, viewModel),
+        style: OutlinedButton.styleFrom(
+          side: BorderSide(
+            color: Colors.white.withOpacity(0.2),
+            width: 1.5,
+          ),
+          backgroundColor: Colors.white.withOpacity(0.05),
+          foregroundColor: Colors.white,
+          padding: EdgeInsets.zero,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.person_outline, size: 20),
+            const SizedBox(width: AuthSpacing.sm),
+            Text(
+              viewModel.isLoading ? 'GUEST LOADING...' : 'CONTINUE AS GUEST',
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 1.5,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildModeSwitchButton(BuildContext context) {
     return TextButton(
       onPressed: widget.onSwitchToSignIn,
@@ -547,6 +593,15 @@ class _SignUpScreenState extends State<SignUpScreen> {
           _hasAttemptedSubmit = false;
         }
         break;
+    }
+  }
+
+  Future<void> _handleGuestLogin(
+      BuildContext context, SignUpViewModel viewModel) async {
+    final user = await viewModel.signInAsGuest();
+    if (user != null) {
+      // Guest users don't require API authentication - pass null token
+      widget.onGuest(user, authToken: null);
     }
   }
 

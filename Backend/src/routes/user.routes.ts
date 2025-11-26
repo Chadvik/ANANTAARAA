@@ -4,14 +4,94 @@ import { authenticate } from '../middlewares/auth';
 
 /**
  * User Routes
- * Protected routes that require authentication
- * Example endpoints for user management
+ * User management endpoints
  */
 
 const router = Router();
 const userController = new UserController();
 
-// All routes require authentication
+/**
+ * @swagger
+ * /users:
+ *   get:
+ *     summary: Get all users
+ *     description: |
+ *       Retrieves a paginated list of all users. Supports optional search by name, username, or email.
+ *       This endpoint is public and does not require authentication.
+ *     tags: [Users]
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *         description: "[OPTIONAL] Page number for pagination (default: 1)"
+ *         example: 1
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 100
+ *           default: 20
+ *         description: "[OPTIONAL] Number of users per page (default: 20, max: 100)"
+ *         example: 20
+ *       - in: query
+ *         name: search
+ *         schema:
+ *           type: string
+ *         description: "[OPTIONAL] Search term to filter users by name, username, or email (case-insensitive)"
+ *         example: "john"
+ *     responses:
+ *       200:
+ *         description: Users retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     users:
+ *                       type: array
+ *                       items:
+ *                         $ref: '#/components/schemas/User'
+ *                       description: Array of user objects
+ *                     total:
+ *                       type: integer
+ *                       example: 150
+ *                       description: Total number of users
+ *                     page:
+ *                       type: integer
+ *                       example: 1
+ *                       description: Current page number
+ *                     totalPages:
+ *                       type: integer
+ *                       example: 8
+ *                       description: Total number of pages
+ *             example:
+ *               success: true
+ *               data:
+ *                 users:
+ *                   - id: "507f1f77bcf86cd799439010"
+ *                     name: "John Doe"
+ *                     username: "johndoe"
+ *                     email: "john@example.com"
+ *                     profileImage: "/uploads/profiles/user123.jpg"
+ *                     createdAt: "2024-01-01T00:00:00.000Z"
+ *                     updatedAt: "2024-01-01T00:00:00.000Z"
+ *                 total: 150
+ *                 page: 1
+ *                 totalPages: 8
+ */
+router.get('/', userController.getAllUsers);
+
+// Protected routes require authentication
 router.use(authenticate);
 
 /**
@@ -66,8 +146,10 @@ router.get('/me', userController.getCurrentUser);
  *             properties:
  *               name:
  *                 type: string
- *                 example: John Doe Updated
- *                 description: Updated user name
+ *                 example: "John Doe Updated"
+ *                 description: |
+ *                   [OPTIONAL] Updated user name.
+ *                   If not provided, name will remain unchanged.
  *           example:
  *             name: John Doe Updated
  *     responses:
@@ -120,10 +202,16 @@ router.get('/me', userController.getCurrentUser);
  *             properties:
  *               name:
  *                 type: string
- *                 example: John Doe Updated
+ *                 example: "John Doe Updated"
+ *                 description: |
+ *                   [OPTIONAL] Updated user name.
+ *                   If not provided, name will remain unchanged.
  *               username:
  *                 type: string
- *                 example: johndoe_new
+ *                 example: "johndoe_new"
+ *                 description: |
+ *                   [OPTIONAL] Updated username.
+ *                   Must be unique if provided. If not provided, username will remain unchanged.
  *           example:
  *             name: John Doe Updated
  *             username: johndoe_new
@@ -159,8 +247,8 @@ router.put('/me', userController.updateCurrentUser);
  *         required: true
  *         schema:
  *           type: string
- *         description: User ID
- *         example: 507f1f77bcf86cd799439011
+ *         description: "[REQUIRED] User ID to retrieve"
+ *         example: "507f1f77bcf86cd799439011"
  *     responses:
  *       200:
  *         description: User retrieved successfully

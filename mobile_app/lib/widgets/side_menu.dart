@@ -196,6 +196,32 @@ class SideMenu extends StatelessWidget {
                             },
                           ),
                           _MenuItem(
+                            icon: Icons.travel_explore,
+                            label: 'Stellarium Lab',
+                            onTap: () {
+                              onNavigate('stellarium');
+                              onClose();
+                            },
+                          ),
+                          // Hindu Calendar - only in Heritage mode
+                          if (mode == AppMode.heritage)
+                            _MenuItem(
+                              icon: Icons.calendar_today,
+                              label: 'Hindu Calendar',
+                              onTap: () {
+                                onNavigate('hinduCalendar');
+                                onClose();
+                              },
+                            ),
+                          _MenuItem(
+                            icon: Icons.panorama_photosphere,
+                            label: 'Observatory Panorama',
+                            onTap: () {
+                              onNavigate('panorama');
+                              onClose();
+                            },
+                          ),
+                          _MenuItem(
                             icon: Icons.settings,
                             label: 'Settings',
                             onTap: () {},

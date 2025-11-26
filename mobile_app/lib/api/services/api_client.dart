@@ -116,6 +116,81 @@ class ApiClient {
     }
   }
 
+  /// Post with multipart/form-data for file uploads
+  Future<Response> postMultipart(
+    String path, {
+    required FormData formData,
+    Map<String, dynamic>? queryParameters,
+    Options? options,
+  }) async {
+    try {
+      // Dio automatically sets Content-Type for FormData, but we can override if needed
+      final requestOptions = options ?? Options();
+      requestOptions.headers ??= {};
+      // Remove Content-Type header to let Dio set it automatically with boundary
+      requestOptions.headers!.remove(ApiConstants.headerContentType);
+      
+      return await _dio.post(
+        path,
+        data: formData,
+        queryParameters: queryParameters,
+        options: requestOptions,
+      );
+    } catch (e) {
+      throw _handleError(e);
+    }
+  }
+
+  /// Put with multipart/form-data for file uploads
+  Future<Response> putMultipart(
+    String path, {
+    required FormData formData,
+    Map<String, dynamic>? queryParameters,
+    Options? options,
+  }) async {
+    try {
+      // Dio automatically sets Content-Type for FormData, but we can override if needed
+      final requestOptions = options ?? Options();
+      requestOptions.headers ??= {};
+      // Remove Content-Type header to let Dio set it automatically with boundary
+      requestOptions.headers!.remove(ApiConstants.headerContentType);
+      
+      return await _dio.put(
+        path,
+        data: formData,
+        queryParameters: queryParameters,
+        options: requestOptions,
+      );
+    } catch (e) {
+      throw _handleError(e);
+    }
+  }
+
+  /// Download file (for attachments)
+  Future<Response> downloadFile(
+    String path, {
+    String? savePath,
+    ProgressCallback? onReceiveProgress,
+    Options? options,
+  }) async {
+    try {
+      return await _dio.get(
+        path,
+        options: options ??
+            Options(
+              responseType: ResponseType.bytes,
+              followRedirects: false,
+              validateStatus: (status) {
+                return status! < 500;
+              },
+            ),
+        onReceiveProgress: onReceiveProgress,
+      );
+    } catch (e) {
+      throw _handleError(e);
+    }
+  }
+
   ApiException _handleError(dynamic error) {
     if (error is DioException) {
       switch (error.type) {
