@@ -112,7 +112,7 @@ export const WebCard = ({ yantra, active, onClick, variant = "vertical" }) => {
           className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[#1E293B] to-transparent opacity-90"></div>
-        <div className="absolute top-3 right-3 bg-black/40 backdrop-blur-md px-2 py-1 rounded-lg text-white text-[10px] font-bold flex items-center border border-white/10">
+        <div className="absolute bottom-3 left-3 bg-black/40 backdrop-blur-md px-2 py-1 rounded-lg text-white text-[10px] font-bold flex items-center border border-white/10">
           <Clock size={10} className="mr-1" /> {yantra.time}
         </div>
       </div>
