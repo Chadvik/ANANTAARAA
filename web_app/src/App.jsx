@@ -3,29 +3,41 @@ import { Routes, Route, useLocation, useNavigate } from "react-router-dom";
 import { Users, Star as StarIcon, Globe, Menu } from "lucide-react";
 
 // Components
-import { Sidebar } from "./components/layout/Sidebar";
-import { AuthScreen } from "./features/AuthScreen"; // Import Auth
-import { LandingPage } from "./features/LandingPage";
-import { ScientistDashboard } from "./features/ScientistDashboard";
-import { HeritageDashboard } from "./features/HeritageDashboard";
-import HinduCalendar from "./features/HinduCalendar";
-import Stellarium from "./features/Stellarium";
-import { KundaliGenerator } from "./features/KundaliGenerator";
+import { Sidebar } from "./components/layout/Sidebar.jsx";
+import { AuthScreen } from "./features/AuthScreen.jsx"; // Import Auth
+import { LandingPage } from "./features/LandingPage.jsx";
+import { ScientistDashboard } from "./features/ScientistDashboard.jsx";
+import { HeritageDashboard } from "./features/HeritageDashboard.jsx";
+import HinduCalendar from "./features/HinduCalendar.jsx";
+import Stellarium from "./features/Stellarium.jsx";
+import { KundaliGenerator } from "./features/KundaliGenerator.jsx";
+import { YantraDetailPage } from "./features/YantraDetailPage.jsx";
 // Import the new component
 import { PlanetaryMotion } from "./features/PlanetaryMotion";
 import { YantraDetailPage } from "./features/YantraDetailPage";
 
 // UI
-import { DayBackground, StarField } from "./components/ui/Backgrounds";
-import SmoothFollower from "./components/ui/SmoothFollower";
+import { DayBackground, StarField } from "./components/ui/Backgrounds.jsx";
+import SmoothFollower from "./components/ui/SmoothFollower.jsx";
 
-// Session utilities
+// Session utilities (Assumed to be defined elsewhere)
 import {
   saveSession,
   loadSession,
   clearSession,
   refreshSession,
-} from "./utils/sessionStorage";
+} from "./utils/sessionStorage.js";
+
+// Helper component for "Coming Soon" pages
+const PlaceholderPage = ({ title, icon: Icon }) => (
+  <div className="h-screen flex items-center justify-center text-white px-6">
+    <div className="text-center">
+      <Icon size={64} className="mx-auto text-[#D4A574] mb-4 opacity-50 animate-float" />
+      <h2 className="text-2xl font-bold">{title}</h2>
+      <p className="text-white/50">Coming Soon in Prototype</p>
+    </div>
+  </div>
+);
 
 export default function App() {
   const [isDay, setIsDay] = useState(true);
@@ -33,20 +45,22 @@ export default function App() {
   const [isLoadingSession, setIsLoadingSession] = useState(true); // Loading state for session check
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
-
   const location = useLocation();
+  const navigate = useNavigate();
 
-  // Auto‑collapse sidebar on initial load of Scientist or Heritage pages
+  // Auto-collapse sidebar on initial load of Scientist or Heritage pages
   useEffect(() => {
     if (location.pathname.startsWith('/scientist') || location.pathname.startsWith('/heritage')) {
       setIsSidebarCollapsed(true);
     } else {
-      setIsSidebarCollapsed(false);
+      // Only set to false if not on a specific detail page that forces collapse
+      if (!location.pathname.startsWith('/scientist/')) {
+        setIsSidebarCollapsed(false);
+      }
     }
   }, [location]);
-  const navigate = useNavigate();
 
-  // Auto‑collapse sidebar when a yantra detail page is opened
+  // Auto-collapse sidebar when a yantra detail page is opened
   useEffect(() => {
     if (location.pathname.startsWith('/scientist/') && !isSidebarCollapsed) {
       setIsSidebarCollapsed(true);
@@ -77,6 +91,7 @@ export default function App() {
     return () => clearInterval(interval);
   }, [user]);
 
+  // Set initial Day/Night based on time of day
   useEffect(() => {
     const hour = new Date().getHours();
     setIsDay(hour > 6 && hour < 18);
@@ -108,6 +123,7 @@ export default function App() {
       </div>
     );
   }
+
   return (
     <div className="font-sans selection:bg-[#D4A574] selection:text-[#2D3E5F] bg-[#2D3E5F] cursor-none overflow-hidden min-h-screen relative">
 
@@ -142,14 +158,18 @@ export default function App() {
       <main className={`bg-transparent min-h-screen transition-all duration-500 relative z-10 ${isLanding ? "" : isSidebarCollapsed ? "pl-20" : "pl-64"}`}>
         <Routes>
           <Route path="/" element={<LandingPage />} />
+          {/* Added AuthScreen route at /login */}
+          <Route path="/login" element={<AuthScreen onLogin={handleLogin} />} /> 
+
           <Route path="/heritage" element={<HeritageDashboard />} />
           <Route path="/scientist" element={<ScientistDashboard />} />
           <Route path="/scientist/:yantraId" element={<YantraDetailPage />} />
           <Route path="/calendar" element={<HinduCalendar />} />
           <Route path="/stellarium" element={<Stellarium />} />
           <Route path="/kundali" element={<KundaliGenerator />} />
-
-          {/* Placeholder Routes */}
+          
+          {/* Merged Routes */}
+          <Route path="/glossary" element={<Glossary />} />
           <Route path="/community" element={<PlaceholderPage title="Community Forum" icon={Users} />} />
         </Routes>
       </main>

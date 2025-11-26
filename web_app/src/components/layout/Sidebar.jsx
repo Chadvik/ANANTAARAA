@@ -13,7 +13,8 @@ import {
   Calendar,
   LogOut,
   User,
-  ChevronLeft
+  ChevronLeft,
+  BookOpen
 } from "lucide-react";
 import { MagneticButton, Levitating } from "../ui/Shared";
 import { COLORS } from "../../data/constants";
@@ -103,6 +104,7 @@ export const Sidebar = ({
           { path: "/calendar", icon: Calendar, label: "Hindu Calendar", color: "#F472B6" },
           { path: "/stellarium", icon: Globe, label: "Stellarium Sky", color: "#60A5FA" },
           { path: "/kundali", icon: Star, label: "Kundali Generator", color: "#A855F7" },
+          { path: "/glossary", icon: BookOpen, label: "Glossary", color: "#F59E0B" },
           { path: "/community", icon: Users, label: "Community Forum", color: "white" },
         ].map((item, i) => (
           <div key={item.path} className="animate-slide-up" style={{ animationDelay: `${i * 0.1}s` }}>
