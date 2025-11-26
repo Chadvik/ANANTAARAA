@@ -11,6 +11,7 @@ import { kundaliRoutes } from './kundali.routes';
 import { aiRoutes } from './ai.routes';
 import { stellariumRoutes } from './stellarium.routes';
 import { classroomRoutes } from './classroom.routes';
+import glossaryRoutes from './glossary.routes';
 
 /**
  * Main Router
@@ -191,6 +192,7 @@ router.use('/kundali', kundaliRoutes);
 router.use('/ai', aiRoutes);
 router.use('/stellarium', stellariumRoutes);
 router.use('/classroom', classroomRoutes);
+router.use('/glossary', glossaryRoutes);
 
 export { router as apiRoutes };
 

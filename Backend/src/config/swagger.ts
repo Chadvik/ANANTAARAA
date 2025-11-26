@@ -263,6 +263,65 @@ All errors follow a consistent format:
               description: 'Refresh token obtained from login/register'
             }
           }
+        },
+        // Glossary Term Schema
+        GlossaryTerm: {
+          type: 'object',
+          required: ['term', 'meaning'],
+          properties: {
+            _id: {
+              type: 'string',
+              example: '507f1f77bcf86cd799439011',
+              description: 'MongoDB ObjectId'
+            },
+            term: {
+              type: 'string',
+              example: 'Sundial',
+              description: 'The glossary term or word'
+            },
+            meaning: {
+              type: 'string',
+              example: 'A device that tells the time of day by the apparent position of the Sun in the sky',
+              description: 'Brief meaning or definition of the term'
+            },
+            description: {
+              type: 'string',
+              example: 'Sundials have been used since ancient times to measure time. They work by casting a shadow on a marked surface.',
+              description: 'Detailed description of the term (optional)'
+            },
+            pictureUrl: {
+              type: 'string',
+              format: 'uri',
+              example: 'https://example.com/images/sundial.jpg',
+              description: 'URL to an image illustrating the term (optional)'
+            },
+            videoUrl: {
+              type: 'string',
+              format: 'uri',
+              example: 'https://example.com/videos/sundial-explanation.mp4',
+              description: 'URL to a video explaining the term (optional)'
+            },
+            tags: {
+              type: 'array',
+              items: {
+                type: 'string'
+              },
+              example: ['astronomy', 'time-keeping', 'ancient'],
+              description: 'Tags for categorization (optional)'
+            },
+            createdAt: {
+              type: 'string',
+              format: 'date-time',
+              example: '2024-01-01T00:00:00.000Z',
+              description: 'Timestamp when the term was created'
+            },
+            updatedAt: {
+              type: 'string',
+              format: 'date-time',
+              example: '2024-01-01T00:00:00.000Z',
+              description: 'Timestamp when the term was last updated'
+            }
+          }
         }
       }
     },
@@ -318,6 +377,10 @@ All errors follow a consistent format:
       {
         name: 'Health',
         description: 'Server health and status endpoints'
+      },
+      {
+        name: 'Glossary',
+        description: 'Glossary terms for scientific and heritage terminology'
       }
     ]
   },
