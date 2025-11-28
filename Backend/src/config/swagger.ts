@@ -308,6 +308,9 @@ All errors follow a consistent format:
               },
               example: ['astronomy', 'time-keeping', 'ancient'],
               description: 'Tags for categorization (optional)'
+            }
+          }
+        },
         // Post File Schema
         PostFile: {
           type: 'object',
