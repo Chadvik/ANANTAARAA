@@ -195,7 +195,7 @@ export const KundaliGenerator = () => {
   };
 
   return (
-    <div className="min-h-screen text-white relative z-10 pb-20 px-6 md:px-12">
+    <div className="min-h-screen text-white relative z-10 pb-20">
       <Header
         title="Kundali Generator"
         subtitle="Vedic Astrology Engine"
@@ -212,7 +212,7 @@ export const KundaliGenerator = () => {
           <h3 className="text-sm font-bold text-[#D4A574] uppercase tracking-widest mb-4 flex items-center gap-2">
             <Sparkles size={16} /> Birth Details
           </h3>
-          <div className="grid grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             <div>
               <label className="text-xs text-white/50 block mb-1">
                 Date of Birth
@@ -291,10 +291,10 @@ export const KundaliGenerator = () => {
             </div>
           </div>
 
-          <div className="mt-6 flex justify-end items-center gap-4">
+          <div className="mt-6 flex flex-col md:flex-row justify-end items-center gap-4">
             <button
               onClick={() => navigate("/planetary-motion")}
-              className="px-6 py-3 bg-[#1E293B] hover:bg-[#2D3E5F] text-white font-bold rounded-xl border border-white/10 hover:border-[#D4A574]/50 shadow-lg transition-all flex items-center gap-2"
+              className="w-full md:w-auto px-6 py-3 bg-[#1E293B] hover:bg-[#2D3E5F] text-white font-bold rounded-xl border border-white/10 hover:border-[#D4A574]/50 shadow-lg transition-all flex items-center justify-center gap-2"
             >
               <Globe size={18} className="text-[#D4A574]" />
               See Planetary Motion
@@ -309,7 +309,7 @@ export const KundaliGenerator = () => {
             <button
               onClick={handleGenerate}
               disabled={loading}
-              className="px-8 py-3 bg-[#A855F7] hover:bg-[#9333EA] text-white font-bold rounded-xl shadow-lg shadow-[#A855F7]/20 transition-all flex items-center gap-2 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full md:w-auto px-8 py-3 bg-[#A855F7] hover:bg-[#9333EA] text-white font-bold rounded-xl shadow-lg shadow-[#A855F7]/20 transition-all flex items-center justify-center gap-2 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {loading ? (
                 <RotateCw className="animate-spin" size={18} />
@@ -362,7 +362,7 @@ export const KundaliGenerator = () => {
             )}
 
             {/* CHARTS ROW */}
-            <div className="grid grid-cols-2 gap-8">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
               <div className="bg-[#1E293B]/80 backdrop-blur-md rounded-3xl p-4 shadow-[0_0_40px_rgba(0,0,0,0.5)] border border-[#D4A574]/30 flex flex-col items-center justify-center min-h-[450px] group hover:border-[#D4A574] transition-all duration-500">
                 <div className="w-full flex items-center justify-center gap-2 mb-4 text-[#D4A574] font-serif font-bold tracking-[0.2em] uppercase border-b border-[#D4A574]/20 pb-4">
                   <Compass size={16} /> Lagna Chart

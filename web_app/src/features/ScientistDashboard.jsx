@@ -70,7 +70,7 @@ export const ScientistDashboard = () => {
   };
 
   return (
-    <div className="min-h-screen text-white relative z-10 transition-all duration-500 px-6 md:px-12">
+    <div className="min-h-screen text-white relative z-10 transition-all duration-500">
       <Header
         title="Scientist Laboratory"
         subtitle="Simulation & Analysis Workspace"
@@ -265,4 +265,3 @@ export const ScientistDashboard = () => {
     </div>
   );
 };
-

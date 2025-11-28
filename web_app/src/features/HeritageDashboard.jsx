@@ -115,7 +115,7 @@ export const HeritageDashboard = () => {
     "https://images.unsplash.com/photo-1522199710521-72d69614c702?auto=format&fit=crop&w=1600&q=80";
 
   return (
-    <div className="min-h-screen text-white relative z-10 px-6 md:px-12">
+    <div className="min-h-screen text-white relative z-10">
       <Header
         title="Heritage Explorer"
         subtitle="Jantar Mantar, Ujjain"

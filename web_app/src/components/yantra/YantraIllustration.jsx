@@ -136,8 +136,9 @@ export const YantraIllustration = ({
         title={`${yantraId} Illustration`}
         style={{ minHeight: '500px' }}
         onLoad={handleIframeLoad}
-        allow="scripts"
-        sandbox="allow-scripts allow-same-origin"
+        // Removed allow="scripts" and sandbox="..."
+        // Standard iframe behavior allows scripts and same-origin by default, 
+        // which is what we want for trusted local content.
       />
       {/* Loading overlay - only show if not loaded */}
       {!iframeLoaded && (
@@ -153,4 +154,3 @@ export const YantraIllustration = ({
     </div>
   );
 };
-

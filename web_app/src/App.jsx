@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Routes, Route, useLocation, useNavigate } from "react-router-dom";
-import { Users, Menu } from "lucide-react";
-// check changes
+import { Users } from "lucide-react";
+
 // Components
 import { Sidebar } from "./components/layout/Sidebar.jsx";
 import { AuthScreen } from "./features/AuthScreen.jsx"; 
@@ -27,7 +27,7 @@ import {
   refreshSession,
 } from "./utils/sessionStorage.js";
 
-// Placeholder Component (kept only once)
+// Placeholder Component
 const PlaceholderPage = ({ title, icon: Icon }) => (
   <div className="h-screen flex items-center justify-center text-white px-6">
     <div className="text-center">
@@ -47,16 +47,11 @@ export default function App() {
   const location = useLocation();
   const navigate = useNavigate();
 
-  // Sidebar auto collapse
-  useEffect(() => {
-    const shouldCollapse =
-      location.pathname.startsWith("/scientist") ||
-      location.pathname.startsWith("/heritage");
-
-    setIsSidebarCollapsed(shouldCollapse);
-  }, [location]);
-
+  // Determine if we should show the sidebar
+  // Hide on Landing Page ("/") AND Login Page ("/login")
   const isLanding = location.pathname === "/";
+  const isLogin = location.pathname === "/login";
+  const shouldShowSidebar = !isLanding && !isLogin;
 
   // Session management
   useEffect(() => {
@@ -87,7 +82,8 @@ export default function App() {
   const handleLogout = () => {
     clearSession();
     setUser(null);
-    navigate("/");
+    // FIXED: Redirect to Login screen instead of Homepage
+    navigate("/login");
   };
 
   if (isLoadingSession) {
@@ -108,30 +104,23 @@ export default function App() {
 
       {isDay ? <DayBackground /> : <StarField />}
 
-      {!isLanding && (
-        <>
-          <Sidebar
-            isDay={isDay}
-            toggleTime={() => setIsDay(!isDay)}
-            user={user}
-            onLogout={handleLogout}
-            isCollapsed={isSidebarCollapsed}
-            onToggleCollapse={() => setIsSidebarCollapsed((prev) => !prev)}
-          />
-
-          {isSidebarCollapsed && (
-            <button
-              onClick={() => setIsSidebarCollapsed(false)}
-              className="fixed top-6 left-6 z-40 bg-[#06B6D4] text-white w-10 h-10 rounded-full shadow-lg hover:bg-[#0891b2] transition-colors flex items-center justify-center"
-              aria-label="Expand sidebar"
-            >
-              <Menu size={18} />
-            </button>
-          )}
-        </>
+      {/* Only show Sidebar if NOT on Landing or Login page */}
+      {shouldShowSidebar && (
+        <Sidebar
+          isDay={isDay}
+          toggleTime={() => setIsDay(!isDay)}
+          user={user}
+          onLogout={handleLogout}
+          isCollapsed={isSidebarCollapsed}
+          onToggleCollapse={() => setIsSidebarCollapsed((prev) => !prev)}
+        />
       )}
 
-      <main className={`bg-transparent min-h-screen transition-all duration-500 relative z-10 ${isLanding ? "" : isSidebarCollapsed ? "pl-20" : "pl-64"}`}>
+      {/* Adjust padding: 0 for full screens (Landing/Login), otherwise based on collapse state */}
+      <main 
+        className={`bg-transparent min-h-screen transition-all duration-300 relative z-10 
+          ${!shouldShowSidebar ? "pl-0" : isSidebarCollapsed ? "pl-20" : "pl-64"}`}
+      >
         <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<AuthScreen onLogin={handleLogin} />} /> 
