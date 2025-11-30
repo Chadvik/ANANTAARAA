@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<title>Panorama Diagnostic Tool</title>
+	<style>
+		body { font-family: Arial, sans-serif; padding: 20px; background: #f5f5f5; }
+		.container { max-width: 800px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+		.status { padding: 10px; margin: 10px 0; border-radius: 4px; }
+		.status.success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+		.status.error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+		.status.warning { background: #fff3cd; color: #856404; border: 1px solid #ffeaa7; }
+		.status.info { background: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; }
+		.file-list { list-style: none; padding: 0; }
+		.file-list li { padding: 8px; margin: 4px 0; background: #f8f9fa; border-left: 4px solid #007bff; }
+		.file-list li.missing { border-left-color: #dc3545; background: #fff5f5; }
+		.file-list li.found { border-left-color: #28a745; }
+		h1 { color: #333; }
+		h2 { color: #666; margin-top: 30px; }
+		code { background: #f4f4f4; padding: 2px 6px; border-radius: 3px; font-family: monospace; }
+	</style>
+</head>
+<body>
+	<div class="container">
+		<h1>🔍 Panorama Diagnostic Tool</h1>
+		<p>This tool checks all required files for the panorama viewer.</p>
+		
+		<div id="results"></div>
+		<div id="console-output"></div>
+	</div>
+
+	<script>
+		var resultsDiv = document.getElementById('results');
+		var consoleDiv = document.getElementById('console-output');
+		
+		function addStatus(message, type) {
+			var div = document.createElement('div');
+			div.className = 'status ' + type;
+			div.textContent = message;
+			resultsDiv.appendChild(div);
+		}
+		
+		function addFileStatus(file, found) {
+			var ul = document.querySelector('.file-list') || document.createElement('ul');
+			if (!ul.parentNode) {
+				ul.className = 'file-list';
+				resultsDiv.appendChild(ul);
+			}
+			
+			var li = document.createElement('li');
+			li.className = found ? 'found' : 'missing';
+			li.innerHTML = (found ? '✓ ' : '✗ ') + '<code>' + file + '</code>';
+			ul.appendChild(li);
+		}
+		
+		function log(message) {
+			var p = document.createElement('p');
+			p.style.cssText = 'font-family: monospace; font-size: 12px; margin: 4px 0; color: #666;';
+			p.textContent = message;
+			consoleDiv.appendChild(p);
+			console.log(message);
+		}
+		
+		// Required files
+		var requiredFiles = [
+			'indexdata/index_vr.xml',
+			'indexdata/index.js',
+			'indexdata/index.swf',
+			'indexdata/index_skin_vr.xml',
+			'indexdata/index_core_vr.xml',
+			'indexdata/index_messages_en.xml',
+			'indexdata/lib/jquery-2.1.1.min.js',
+			'indexdata/lib/jquery-ui-1.11.1/jquery-ui.min.js',
+			'indexdata/lib/kolor/KolorTools.min.js',
+			'indexdata/graphics/KolorBootstrap.js'
+		];
+		
+		// Panorama image tiles
+		var imageFiles = [
+			'indexdata/u_sygnom_8k_24/preview.jpg',
+			'indexdata/u_sygnom_8k_24/thumbnail.jpg',
+			'indexdata/u_sygnom_8k_24/0/2/0_0.jpg'
+		];
+		
+		addStatus('Starting diagnostic check...', 'info');
+		log('Checking ' + requiredFiles.length + ' required files...');
+		
+		var allFound = true;
+		var checkPromises = requiredFiles.map(function(file) {
+			return fetch(file, { method: 'HEAD' })
+				.then(function(response) {
+					var found = response.ok;
+					addFileStatus(file, found);
+					if (!found) {
+						allFound = false;
+						log('✗ Missing: ' + file);
+					} else {
+						log('✓ Found: ' + file);
+					}
+					return found;
+				})
+				.catch(function(error) {
+					addFileStatus(file, false);
+					allFound = false;
+					log('✗ Error checking ' + file + ': ' + error.message);
+					return false;
+				});
+		});
+		
+		Promise.all(checkPromises).then(function(results) {
+			log('');
+			log('=== Summary ===');
+			
+			var foundCount = results.filter(function(r) { return r; }).length;
+			var missingCount = results.length - foundCount;
+			
+			if (allFound) {
+				addStatus('✓ All required files found! (' + foundCount + '/' + requiredFiles.length + ')', 'success');
+			} else {
+				addStatus('✗ Missing ' + missingCount + ' required file(s) out of ' + requiredFiles.length, 'error');
+				addStatus('The panorama will not work without these files. Please download them from the original source.', 'warning');
+			}
+			
+			// Check WebGL support
+			log('');
+			log('=== Browser Support ===');
+			try {
+				var canvas = document.createElement('canvas');
+				var webgl = !!(canvas.getContext('webgl') || canvas.getContext('experimental-webgl'));
+				if (webgl) {
+					addStatus('✓ WebGL is supported', 'success');
+					log('✓ WebGL: Supported');
+				} else {
+					addStatus('✗ WebGL is not supported - panorama may not work', 'error');
+					log('✗ WebGL: Not supported');
+				}
+			} catch (e) {
+				addStatus('✗ Error checking WebGL support', 'error');
+				log('✗ WebGL check error: ' + e.message);
+			}
+			
+			// Check if krpano library is available
+			log('');
+			log('=== Library Check ===');
+			
+			// Try to load the script and check for functions
+			var script = document.createElement('script');
+			script.src = 'indexdata/index.js';
+			script.onload = function() {
+				log('✓ index.js script loaded successfully');
+				setTimeout(function() {
+					var functionsFound = [];
+					var functionsMissing = [];
+					
+					// Check for various krpano function names
+					if (typeof embedpano !== 'undefined') {
+						functionsFound.push('embedpano');
+					} else {
+						functionsMissing.push('embedpano');
+					}
+					
+					if (typeof embedpanoJS !== 'undefined') {
+						functionsFound.push('embedpanoJS');
+					} else {
+						functionsMissing.push('embedpanoJS');
+					}
+					
+					if (typeof removepano !== 'undefined') {
+						functionsFound.push('removepano');
+					} else {
+						functionsMissing.push('removepano');
+					}
+					
+					if (functionsFound.length > 0) {
+						addStatus('✓ krpano library loaded - found functions: ' + functionsFound.join(', '), 'success');
+						log('✓ Found functions: ' + functionsFound.join(', '));
+					}
+					
+					if (functionsMissing.length > 0) {
+						log('⚠ Missing functions: ' + functionsMissing.join(', '));
+					}
+					
+					if (functionsFound.length === 0) {
+						addStatus('✗ krpano library functions not found - script may have loaded but functions not exposed', 'error');
+						log('✗ No krpano functions found. Check browser console for script errors.');
+						log('  The script loaded but embedpano/embedpanoJS functions are not available.');
+						log('  This could indicate a script error or the library needs to be initialized differently.');
+					}
+				}, 500);
+			};
+			script.onerror = function() {
+				addStatus('✗ Failed to load indexdata/index.js - check file path and CORS settings', 'error');
+				log('✗ Error loading index.js script');
+			};
+			document.head.appendChild(script);
+		});
+	</script>
+</body>
+</html>
+

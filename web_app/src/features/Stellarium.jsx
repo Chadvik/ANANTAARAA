@@ -16,28 +16,38 @@ export default function Stellarium() {
   const [chatInput, setChatInput] = useState("");
   const [aiAnalysis, setAiAnalysis] = useState("Select an object to initiate scan...");
   
+  // --- VISUALIZATION SETTINGS ---
   const [projection, setProjection] = useState("stereo");
   const [dateTime, setDateTime] = useState(""); 
   const [displayTime, setDisplayTime] = useState(""); 
   
+  // Overlays
   const [showConstellations, setShowConstellations] = useState(true);
   const [showConstellationLabels, setShowConstellationLabels] = useState(true);
+  const [showConstellationBoundaries, setShowConstellationBoundaries] = useState(false); // NEW
   const [showStarLabels, setShowStarLabels] = useState(true);
-  const [showGrid, setShowGrid] = useState(false);
-  const [showAzGrid, setShowAzGrid] = useState(false);
+  
+  // Grids & Lines
+  const [showGrid, setShowGrid] = useState(false); // Equatorial
+  const [showAzGrid, setShowAzGrid] = useState(false); // Azimuthal
+  const [showGalacticGrid, setShowGalacticGrid] = useState(false); // NEW
+  const [showEcliptic, setShowEcliptic] = useState(false); // NEW
+  const [showMeridian, setShowMeridian] = useState(false); // NEW
   const [freeView, setFreeView] = useState(false);
   
+  // Objects
   const [showGalaxy, setShowGalaxy] = useState(true);
   const [showOrbits, setShowOrbits] = useState(false);
   const [showMeteorShowers, setShowMeteorShowers] = useState(false);
   const [showCardinalPoints, setShowCardinalPoints] = useState(true);
+  const [starMagnitude, setStarMagnitude] = useState(6); // NEW: Default magnitude limit
   const [liveMode, setLiveMode] = useState(false);
   
   const [location, setLocation] = useState({ lat: 23.1793, lon: 75.7848 }); 
 
   const planetariumRef = useRef(null);
+  const containerRef = useRef(null); 
 
-  // --- 1. Load VirtualSky (stuQuery is already in index.html) ---
   useEffect(() => {
     const loadScript = (src) => {
       return new Promise((resolve, reject) => {
@@ -51,13 +61,11 @@ export default function Stellarium() {
       });
     };
 
-    // Only load VirtualSky and Marked. stuQuery is handled globally.
     Promise.all([
       loadScript("https://slowe.github.io/VirtualSky/virtualsky.min.js"),
       loadScript("https://cdn.jsdelivr.net/npm/marked/marked.min.js")
     ])
     .then(() => {
-        // Double check S exists before setting loaded
         const checkS = setInterval(() => {
             if (window.S) {
                 clearInterval(checkS);
@@ -73,14 +81,39 @@ export default function Stellarium() {
     .catch(err => console.error("Failed to load scripts", err));
   }, []);
 
-  // --- 2. Init Planetarium ---
+  // Resize Observer
+  useEffect(() => {
+    if (!loaded) return;
+
+    const handleResize = () => {
+      if (planetariumRef.current) {
+        if (typeof planetariumRef.current.resize === 'function') {
+          planetariumRef.current.resize();
+        } else {
+          initPlanetarium(); 
+        }
+      }
+    };
+
+    const resizeObserver = new ResizeObserver(() => {
+        window.requestAnimationFrame(() => {
+            handleResize();
+        });
+    });
+
+    if (containerRef.current) {
+        resizeObserver.observe(containerRef.current);
+    }
+
+    return () => resizeObserver.disconnect();
+  }, [loaded, projection, location, showConstellations, showGrid, freeView]);
+
   useEffect(() => {
     if (loaded && window.S && window.S.virtualsky) {
       initPlanetarium();
     }
   }, [loaded]);
 
-  // --- 3. Live Clock Sync ---
   useEffect(() => {
     let interval;
     if (liveMode) {
@@ -107,7 +140,6 @@ export default function Stellarium() {
     const container = document.getElementById("starmap");
     if (!container) return;
     
-    // Only clear if we are re-initializing to prevent flashing
     container.innerHTML = ""; 
 
     const dateObj = dateTime ? new Date(dateTime) : new Date();
@@ -120,11 +152,14 @@ export default function Stellarium() {
       longitude: location.lon,
       clock: dateObj,
       ground: !freeView,
-      
       constellations: showConstellations,
       constellationlabels: showConstellationLabels,
+      constellationboundaries: showConstellationBoundaries, // NEW
       gridlines_eq: showGrid,
       gridlines_az: showAzGrid,
+      gridlines_gal: showGalacticGrid, // NEW
+      ecliptic: showEcliptic, // NEW
+      meridian: showMeridian, // NEW
       showstarlabels: showStarLabels,
       showplanetlabels: true,
       showplanets: true,
@@ -132,12 +167,11 @@ export default function Stellarium() {
       showorbits: showOrbits,
       meteorshowers: showMeteorShowers,
       cardinalpoints: showCardinalPoints,
-      
+      magnitude: parseFloat(starMagnitude), // NEW
       showdate: false, 
       showposition: false,
       showlocation: false,
       showcredit: false,
-      
       live: liveMode,
       lang: "en",
       mouse: true,
@@ -235,7 +269,7 @@ export default function Stellarium() {
   };
 
   return (
-    <div className="stellarium-container ml-64">
+    <div ref={containerRef} className="stellarium-container w-full h-full relative">
       
       <div id="starmap"></div>
 
@@ -270,8 +304,11 @@ export default function Stellarium() {
                         <option value="ortho">Orthographic (3D)</option>
                         <option value="equirectangular">Equirectangular</option>
                         <option value="gnomic">Gnomonic</option>
+                        <option value="polar">Polar</option>
                         <option value="lambert">Lambert</option>
-                        <option value="mollweide">Mollweide Map</option>
+                        <option value="mollweide">Mollweide</option>
+                        <option value="planechart">Plane Chart</option>
+                        <option value="fisheye">Fisheye</option>
                     </select>
                 </div>
 
@@ -281,26 +318,31 @@ export default function Stellarium() {
                 </div>
 
                 <div className="st-group">
-                    <label className="st-label">Overlays</label>
-                    <div className="st-toggle-grid">
-                        <label className="st-checkbox-wrapper"><input type="checkbox" checked={showConstellations} onChange={e => setShowConstellations(e.target.checked)} /> Constellations</label>
-                        <label className="st-checkbox-wrapper"><input type="checkbox" checked={showConstellationLabels} onChange={e => setShowConstellationLabels(e.target.checked)} /> Names</label>
-                        <label className="st-checkbox-wrapper"><input type="checkbox" checked={showStarLabels} onChange={e => setShowStarLabels(e.target.checked)} /> Stars</label>
-                        <label className="st-checkbox-wrapper"><input type="checkbox" checked={showGalaxy} onChange={e => setShowGalaxy(e.target.checked)} /> Milky Way</label>
-                        <label className="st-checkbox-wrapper"><input type="checkbox" checked={showOrbits} onChange={e => setShowOrbits(e.target.checked)} /> Orbits</label>
-                        <label className="st-checkbox-wrapper"><input type="checkbox" checked={showMeteorShowers} onChange={e => setShowMeteorShowers(e.target.checked)} /> Meteors</label>
-                        <label className="st-checkbox-wrapper"><input type="checkbox" checked={showGrid} onChange={e => setShowGrid(e.target.checked)} /> Eq. Grid</label>
-                        <label className="st-checkbox-wrapper"><input type="checkbox" checked={showAzGrid} onChange={e => setShowAzGrid(e.target.checked)} /> Az. Grid</label>
-                        <label className="st-checkbox-wrapper"><input type="checkbox" checked={showCardinalPoints} onChange={e => setShowCardinalPoints(e.target.checked)} /> Cardinal</label>
-                        <label className="st-checkbox-wrapper"><input type="checkbox" checked={freeView} onChange={e => setFreeView(e.target.checked)} /> Free View</label>
-                    </div>
+                    <label className="st-label">Visibility Limit (Mag: {starMagnitude})</label>
+                    <input 
+                      type="range" 
+                      min="0" 
+                      max="8" 
+                      step="0.1" 
+                      value={starMagnitude} 
+                      onChange={(e) => setStarMagnitude(e.target.value)} 
+                      className="w-full h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer"
+                    />
                 </div>
 
                 <div className="st-group">
-                    <label className="st-checkbox-wrapper" style={{color: liveMode ? '#4facfe' : '#fff'}}>
-                        <input type="checkbox" checked={liveMode} onChange={e => setLiveMode(e.target.checked)} /> 
-                        <span style={{fontWeight: 'bold', marginLeft:'4px'}}>ENABLE LIVE MODE</span>
-                    </label>
+                    <label className="st-label">Overlays</label>
+                    <div className="st-toggle-grid">
+                        <label className="st-checkbox-wrapper"><input type="checkbox" checked={showConstellations} onChange={e => setShowConstellations(e.target.checked)} /> Constellations</label>
+                        <label className="st-checkbox-wrapper"><input type="checkbox" checked={showConstellationBoundaries} onChange={e => setShowConstellationBoundaries(e.target.checked)} /> Boundaries</label>
+                        <label className="st-checkbox-wrapper"><input type="checkbox" checked={showStarLabels} onChange={e => setShowStarLabels(e.target.checked)} /> Stars</label>
+                        <label className="st-checkbox-wrapper"><input type="checkbox" checked={showGrid} onChange={e => setShowGrid(e.target.checked)} /> Eq. Grid</label>
+                        <label className="st-checkbox-wrapper"><input type="checkbox" checked={showAzGrid} onChange={e => setShowAzGrid(e.target.checked)} /> Az. Grid</label>
+                        <label className="st-checkbox-wrapper"><input type="checkbox" checked={showGalacticGrid} onChange={e => setShowGalacticGrid(e.target.checked)} /> Gal. Grid</label>
+                        <label className="st-checkbox-wrapper"><input type="checkbox" checked={showEcliptic} onChange={e => setShowEcliptic(e.target.checked)} /> Ecliptic</label>
+                        <label className="st-checkbox-wrapper"><input type="checkbox" checked={showMeridian} onChange={e => setShowMeridian(e.target.checked)} /> Meridian</label>
+                        <label className="st-checkbox-wrapper"><input type="checkbox" checked={freeView} onChange={e => setFreeView(e.target.checked)} /> Free View</label>
+                    </div>
                 </div>
 
                 <button className="st-btn st-btn-primary" onClick={updateSky}>
@@ -318,16 +360,12 @@ export default function Stellarium() {
                     <X size={24} />
                 </button>
             </div>
-            
             <div className="st-info-grid">
                 <div className="st-stat"><span className="st-stat-label">Type</span><span className="st-stat-value">{selectedObject.type}</span></div>
                 <div className="st-stat"><span className="st-stat-label">Mag</span><span className="st-stat-value">{selectedObject.mag}</span></div>
                 <div className="st-stat"><span className="st-stat-label">Constellation</span><span className="st-stat-value">{selectedObject.con}</span></div>
-                <div className="st-stat"><span className="st-stat-label">Coords</span><span className="st-stat-value" style={{fontSize:'0.8rem'}}>{selectedObject.ra} | {selectedObject.dec}</span></div>
             </div>
-
             <div id="st-ai-content" dangerouslySetInnerHTML={{__html: aiAnalysis}}></div>
-            
             <button className="st-btn st-ai-btn" onClick={analyzeObject}>
                 <Wand2 size={16} style={{marginRight:'8px'}} /> Analyze Object
             </button>
@@ -361,7 +399,6 @@ export default function Stellarium() {
             </div>
         </div>
       )}
-
     </div>
   );
 };
