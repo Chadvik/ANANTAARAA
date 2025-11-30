@@ -66,7 +66,7 @@ export const AuthScreen = ({ onLogin }) => {
 
   // --- API HELPERS ---
   const requestOtp = async (contactValue) => {
-    const response = await fetch('/api/v1/auth/request-otp', {
+    const response = await fetch(`${window.BASE_URL}/api/v1/auth/request-otp`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ contact_value: contactValue })
@@ -77,7 +77,7 @@ export const AuthScreen = ({ onLogin }) => {
   };
 
   const verifyOtp = async (sessionId, otpCode) => {
-    const response = await fetch('/api/v1/auth/verify-otp', {
+    const response = await fetch(`${window.BASE_URL}/api/v1/auth/verify-otp`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       // FIXED: Changed 'otp' to 'otp_code' to match backend expectation
