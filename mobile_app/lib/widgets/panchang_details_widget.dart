@@ -5,11 +5,13 @@ import '../models/panchang_model.dart';
 class PanchangDetailsWidget extends StatelessWidget {
   final PanchangModel panchang;
   final String language;
+  final String? festival;
 
   const PanchangDetailsWidget({
     super.key,
     required this.panchang,
     required this.language,
+    this.festival,
   });
 
   @override
@@ -23,6 +25,33 @@ class PanchangDetailsWidget extends StatelessWidget {
       ),
       child: Column(
         children: [
+          if (festival != null)
+            Container(
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.redAccent.withOpacity(0.12),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.redAccent.withOpacity(0.2)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.local_fire_department,
+                      size: 14, color: Colors.redAccent),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      festival!,
+                      style: const TextStyle(
+                        color: Colors.redAccent,
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           _DetailRow(
             label: _getLabel('tithi'),
             value: '${panchang.tithi.name} (${panchang.tithi.number})',

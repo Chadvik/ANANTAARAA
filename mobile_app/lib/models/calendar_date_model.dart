@@ -1,12 +1,20 @@
 class CalendarDateModel {
   final DateTime date;
   final bool inMonth;
-  final TithiData? tithiData; // Approximate for grid
+  final TithiData? tithiData;
+  final String? nakshatra;
+  final String? sunriseDisplay;
+  final String? festival;
+  final bool? isShuklaPaksha;
 
   CalendarDateModel({
     required this.date,
     required this.inMonth,
     this.tithiData,
+    this.nakshatra,
+    this.sunriseDisplay,
+    this.festival,
+    this.isShuklaPaksha,
   });
 }
 
