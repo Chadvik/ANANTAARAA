@@ -5,6 +5,7 @@ import '../models/calendar_date_model.dart';
 /// Ported from JavaScript implementation in web app
 class AstronomicalCalculator {
   static const double j2000 = 2451545.0;
+  static const double sunriseZenith = 90.833; // civil sunrise
 
   /// Convert degrees to radians
   static double toRad(double degrees) => degrees * math.pi / 180;
@@ -126,8 +127,78 @@ class AstronomicalCalculator {
     return names[idx % 27];
   }
 
+  /// Format HH:MM string for UI
+  static String _formatTime(DateTime? dt) {
+    if (dt == null) return '--:--';
+    final hours = dt.hour.toString().padLeft(2, '0');
+    final minutes = dt.minute.toString().padLeft(2, '0');
+    return '$hours:$minutes';
+  }
+
+  static DateTime? _calculateSunEvent(
+    DateTime date,
+    double latitude,
+    double longitude,
+    double timezoneOffsetHours, {
+    required bool sunrise,
+  }) {
+    final dayOfYear =
+        date.difference(DateTime(date.year, 1, 1)).inDays + 1;
+    final lngHour = longitude / 15;
+    final t = sunrise
+        ? dayOfYear + ((6 - lngHour) / 24)
+        : dayOfYear + ((18 - lngHour) / 24);
+
+    final M = (0.9856 * t) - 3.289;
+    final L = fixAngle(
+      M + (1.916 * math.sin(toRad(M))) +
+          (0.020 * math.sin(toRad(2 * M))) +
+          282.634,
+    );
+
+    var RA = math.atan(0.91764 * math.tan(toRad(L)));
+    RA = RA * 180 / math.pi;
+    RA = fixAngle(RA);
+    final Lquadrant = (L / 90).floor() * 90;
+    final RAquadrant = (RA / 90).floor() * 90;
+    RA = (RA + (Lquadrant - RAquadrant)) / 15;
+
+    final sinDec = 0.39782 * math.sin(toRad(L));
+    final cosDec = math.cos(math.asin(sinDec));
+    final cosH = (math.cos(toRad(sunriseZenith)) -
+            (sinDec * math.sin(toRad(latitude)))) /
+        (cosDec * math.cos(toRad(latitude)));
+
+    if (cosH.abs() > 1) {
+      return null; // sun doesn't rise/set on this date
+    }
+
+    double H = sunrise
+        ? 360 - math.acos(cosH) * 180 / math.pi
+        : math.acos(cosH) * 180 / math.pi;
+    H = H / 15;
+
+    final T = H + RA - (0.06571 * t) - 6.622;
+    var UT = T - lngHour;
+    UT = (UT + 24) % 24;
+    final localT = UT + timezoneOffsetHours;
+    final normalized = (localT + 24) % 24;
+
+    final hour = normalized.floor();
+    final minute = ((normalized - hour) * 60).round();
+
+    return DateTime(date.year, date.month, date.day, hour, minute);
+  }
+
   /// Generate month grid for calendar display
-  static List<CalendarDateModel> generateMonthGrid(int year, int month) {
+  static List<CalendarDateModel> generateMonthGrid(
+    int year,
+    int month, {
+    required double latitude,
+    required double longitude,
+    required double timezoneOffsetHours,
+    Map<String, String>? festivalLookup,
+  }) {
     final firstDay = DateTime(year, month, 1).weekday;
     final daysInMonth = DateTime(year, month + 1, 0).day;
     final prevMonthDays = DateTime(year, month, 0).day;
@@ -148,12 +219,27 @@ class AstronomicalCalculator {
       final date = DateTime(year, month, d);
       final jd = julianDateUTC(year, month, d);
       final tithiData = computeTithiApprox(jd);
+      final nakshatra = computeNakshatraApprox(jd);
+      final sunriseDt = _calculateSunEvent(
+        date,
+        latitude,
+        longitude,
+        timezoneOffsetHours,
+        sunrise: true,
+      );
+      final festivalKey = '$month-$d';
 
-      grid.add(CalendarDateModel(
-        date: date,
-        inMonth: true,
-        tithiData: tithiData,
-      ));
+      grid.add(
+        CalendarDateModel(
+          date: date,
+          inMonth: true,
+          tithiData: tithiData,
+          nakshatra: nakshatra,
+          sunriseDisplay: _formatTime(sunriseDt),
+          festival: festivalLookup != null ? festivalLookup[festivalKey] : null,
+          isShuklaPaksha: tithiData.number <= 15,
+        ),
+      );
     }
 
     // Add next month's leading days to complete the grid
@@ -170,18 +256,87 @@ class AstronomicalCalculator {
     return grid;
   }
 
-  /// Calculate phase angle from tithi number
-  /// Tithi (1-30) * 12 degrees = 360 degrees
-  static double calculatePhaseAngle(int tithiNumber) {
-    return (tithiNumber - 1) * 12.0;
+  /// Public helper to expose formatted sunrise and sunset strings.
+  static SunTimes computeSunTimes(
+    DateTime date,
+    double latitude,
+    double longitude,
+    double timezoneOffsetHours,
+  ) {
+    final sunrise = _formatTime(
+      _calculateSunEvent(
+        date,
+        latitude,
+        longitude,
+        timezoneOffsetHours,
+        sunrise: true,
+      ),
+    );
+    final sunset = _formatTime(
+      _calculateSunEvent(
+        date,
+        latitude,
+        longitude,
+        timezoneOffsetHours,
+        sunrise: false,
+      ),
+    );
+    return SunTimes(sunrise: sunrise, sunset: sunset);
   }
 
-  /// Get phase label from phase angle
-  static String getPhaseLabel(double phaseAngle) {
-    if (phaseAngle < 12) return "New Moon";
-    if (phaseAngle > 168 && phaseAngle < 192) return "Full Moon";
-    if (phaseAngle < 180) return "Waxing";
-    return "Waning";
+  /// Compute refined moon phase data for a given date
+  static MoonPhaseInfo computeMoonPhaseInfo(DateTime date) {
+    final jd = julianDateUTC(date.year, date.month, date.day) + 0.5;
+    final sunLon = sunEclipticLongitude(jd);
+    final moonLon = moonEclipticLongitude(jd);
+    final phaseAngle = fixAngle(moonLon - sunLon);
+    final illuminationFraction =
+        0.5 * (1 - math.cos(toRad(phaseAngle))); // 0 (new) - 1 (full)
+    final isWaxing = phaseAngle <= 180;
+    final label = _resolvePhaseLabel(illuminationFraction, isWaxing);
+
+    return MoonPhaseInfo(
+      phaseAngle: phaseAngle,
+      illuminationFraction: illuminationFraction,
+      isWaxing: isWaxing,
+      label: label,
+    );
   }
+
+  static String _resolvePhaseLabel(double illumination, bool isWaxing) {
+    if (illumination <= 0.02) return "New Moon";
+    if (illumination >= 0.98) return "Full Moon";
+    if ((illumination - 0.5).abs() <= 0.03) {
+      return isWaxing ? "First Quarter" : "Last Quarter";
+    }
+    if (illumination < 0.5) {
+      return isWaxing ? "Waxing Crescent" : "Waning Crescent";
+    }
+    return isWaxing ? "Waxing Gibbous" : "Waning Gibbous";
+  }
+}
+
+class SunTimes {
+  final String sunrise;
+  final String sunset;
+
+  const SunTimes({
+    required this.sunrise,
+    required this.sunset,
+  });
+}
+
+class MoonPhaseInfo {
+  final double phaseAngle;
+  final double illuminationFraction;
+  final bool isWaxing;
+  final String label;
+
+  const MoonPhaseInfo({
+    required this.phaseAngle,
+    required this.illuminationFraction,
+    required this.isWaxing,
+    required this.label,
+  });
 }
 
