@@ -195,6 +195,15 @@ class SideMenu extends StatelessWidget {
                               onClose();
                             },
                           ),
+                          if (mode == AppMode.heritage)
+                            _MenuItem(
+                              icon: Icons.menu_book,
+                              label: 'Glossary',
+                              onTap: () {
+                                onNavigate('glossary');
+                                onClose();
+                              },
+                            ),
                           _MenuItem(
                             icon: Icons.travel_explore,
                             label: 'Stellarium Lab',
@@ -213,6 +222,15 @@ class SideMenu extends StatelessWidget {
                                 onClose();
                               },
                             ),
+          if (mode == AppMode.heritage)
+            _MenuItem(
+              icon: Icons.auto_graph,
+              label: 'Kundali Generator',
+              onTap: () {
+                onNavigate('kundali');
+                onClose();
+              },
+            ),
                           _MenuItem(
                             icon: Icons.panorama_photosphere,
                             label: 'Observatory Panorama',

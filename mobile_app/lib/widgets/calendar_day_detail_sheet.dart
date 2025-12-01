@@ -17,99 +17,126 @@ class CalendarDayDetailSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dateLabel = DateFormat('EEEE, d MMMM yyyy').format(cell.date);
-
     return SafeArea(
       top: false,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 50,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.2),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              dateLabel,
-              style: const TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              locationLabel,
-              style: TextStyle(
-                color: Colors.white.withOpacity(0.6),
-                fontSize: 12,
-              ),
-            ),
-            const SizedBox(height: 16),
-            _DetailCard(
-              title: 'Tithi',
-              value: cell.tithiData != null
-                  ? '${cell.tithiData!.number}. ${cell.tithiData!.name}'
-                  : 'Unavailable',
-              icon: Icons.brightness_3,
-              chip: cell.isShuklaPaksha == null
-                  ? null
-                  : (cell.isShuklaPaksha! ? 'Shukla' : 'Krishna'),
-            ),
-            const SizedBox(height: 10),
-            _DetailCard(
-              title: 'Nakshatra',
-              value: cell.nakshatra ?? 'Unavailable',
-              icon: Icons.auto_awesome,
-            ),
-            const SizedBox(height: 10),
-            _DetailCard(
-              title: 'Sunrise',
-              value: cell.sunriseDisplay ?? '--:--',
-              icon: Icons.wb_sunny,
-            ),
-            if (cell.festival != null) ...[
-              const SizedBox(height: 10),
-              _DetailCard(
-                title: 'Festival / Event',
-                value: cell.festival!,
-                icon: Icons.celebration,
-                chipColor: Colors.redAccent,
-              ),
-            ],
-            const SizedBox(height: 20),
-            if (onSelectDate != null)
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.gold,
-                    foregroundColor: AppColors.deepNavy,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                  ),
-                  onPressed: onSelectDate,
-                  icon: const Icon(Icons.calendar_today_outlined, size: 16),
-                  label: const Text(
-                    'Focus on this day',
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                ),
-              ),
-          ],
+        child: CalendarDayDetailContent(
+          cell: cell,
+          locationLabel: locationLabel,
+          onSelectDate: onSelectDate,
+          showHandle: true,
         ),
       ),
+    );
+  }
+}
+
+class CalendarDayDetailContent extends StatelessWidget {
+  final CalendarDateModel cell;
+  final String locationLabel;
+  final VoidCallback? onSelectDate;
+  final bool showHandle;
+
+  const CalendarDayDetailContent({
+    super.key,
+    required this.cell,
+    required this.locationLabel,
+    this.onSelectDate,
+    this.showHandle = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final dateLabel = DateFormat('EEEE, d MMMM yyyy').format(cell.date);
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (showHandle) ...[
+          Center(
+            child: Container(
+              width: 50,
+              height: 4,
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.2),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
+        Text(
+          dateLabel,
+          style: const TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+            color: Colors.white,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          locationLabel,
+          style: TextStyle(
+            color: Colors.white.withOpacity(0.6),
+            fontSize: 12,
+          ),
+        ),
+        const SizedBox(height: 16),
+        _DetailCard(
+          title: 'Tithi',
+          value: cell.tithiData != null
+              ? '${cell.tithiData!.number}. ${cell.tithiData!.name}'
+              : 'Unavailable',
+          icon: Icons.brightness_3,
+          chip: cell.isShuklaPaksha == null
+              ? null
+              : (cell.isShuklaPaksha! ? 'Shukla' : 'Krishna'),
+        ),
+        const SizedBox(height: 10),
+        _DetailCard(
+          title: 'Nakshatra',
+          value: cell.nakshatra ?? 'Unavailable',
+          icon: Icons.auto_awesome,
+        ),
+        const SizedBox(height: 10),
+        _DetailCard(
+          title: 'Sunrise',
+          value: cell.sunriseDisplay ?? '--:--',
+          icon: Icons.wb_sunny,
+        ),
+        if (cell.festival != null) ...[
+          const SizedBox(height: 10),
+          _DetailCard(
+            title: 'Festival / Event',
+            value: cell.festival!,
+            icon: Icons.celebration,
+            chipColor: Colors.redAccent,
+          ),
+        ],
+        const SizedBox(height: 20),
+        if (onSelectDate != null)
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.gold,
+                foregroundColor: AppColors.deepNavy,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                padding: const EdgeInsets.symmetric(vertical: 14),
+              ),
+              onPressed: onSelectDate,
+              icon: const Icon(Icons.calendar_today_outlined, size: 16),
+              label: const Text(
+                'Focus on this day',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

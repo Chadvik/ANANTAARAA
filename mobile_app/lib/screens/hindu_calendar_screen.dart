@@ -433,6 +433,7 @@ class _CalendarSection extends StatelessWidget {
             viewModel: viewModel,
             grid: viewModel.monthGrid,
             onDateSelected: viewModel.selectDate,
+            onCellTap: (cell) => _showDayPopup(context, viewModel, cell),
             onCellDetail: (cell) => _openDayDetails(context, cell),
           ),
           const SizedBox(height: 16),
@@ -460,6 +461,40 @@ class _CalendarSection extends StatelessWidget {
           Navigator.of(context).pop();
           viewModel.selectDate(cell.date);
         },
+      ),
+    );
+  }
+
+  void _showDayPopup(
+    BuildContext context,
+    HinduCalendarViewModel viewModel,
+    CalendarDateModel cell,
+  ) {
+    showDialog(
+      context: context,
+      barrierDismissible: true,
+      barrierColor: Colors.black.withOpacity(0.7),
+      builder: (_) => Dialog(
+        backgroundColor: AppColors.deepNavy,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(28),
+        ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 520),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+            child: CalendarDayDetailContent(
+              cell: cell,
+              locationLabel: viewModel.location.label,
+              onSelectDate: () {
+                Navigator.of(context).pop();
+                viewModel.selectDate(cell.date);
+              },
+              showHandle: false,
+            ),
+          ),
+        ),
       ),
     );
   }
