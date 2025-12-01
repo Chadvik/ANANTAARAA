@@ -1,4 +1,4 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import {
   Smartphone,
   Lock,
@@ -8,19 +8,15 @@ import {
   Loader2,
   Info,
   Triangle,
+  ArrowRight,
 } from "lucide-react";
 import { DayBackground, StarField } from "../components/ui/Backgrounds";
 import { Levitating } from "../components/ui/Shared";
+import { clearSession } from "../utils/sessionStorage";
+import { useNavigate } from "react-router-dom";
 
-// --- MOCK GUEST USER (For Guest Mode) ---
-export const MOCK_GUEST_USER = {
-  uid: "guest-456",
-  name: "Guest Explorer",
-  username: "anonymous",
-  email: null,
-  isAnonymous: true,
-  role: "Visitor",
-};
+// Helper to get Base URL
+const getBaseUrl = () => window.BASE_URL || "http://localhost:5000";
 
 const GoldLogo = ({ size = 60 }) => (
   <div
@@ -37,39 +33,53 @@ const GoldLogo = ({ size = 60 }) => (
 );
 
 export const AuthScreen = ({ onLogin }) => {
+  const navigate = useNavigate();
+
   // UI State
   const [step, setStep] = useState("input_phone"); // 'input_phone' | 'otp_verify' | 'profile_setup'
-  
+
   // Data State
   const [contact, setContact] = useState("");
   const [otp, setOtp] = useState("");
-  const [sessionId, setSessionId] = useState(null); // Stores backend session ID
-  const [userId, setUserId] = useState(null);       // Stores backend User ID
-  const [authToken, setAuthToken] = useState(null); // Stores JWT/Auth Token
-  
+  const [sessionId, setSessionId] = useState(null);
+
+  // Temp Storage for transition
+  const [tempUserId, setTempUserId] = useState(null);
+  const [tempToken, setTempToken] = useState(null);
+
   // Profile Setup State
   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
   const [profilePic, setProfilePic] = useState(null);
+  const [profilePicFile, setProfilePicFile] = useState(null);
 
   // Status State
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const fileInputRef = useRef(null);
 
+  // Clear previous session on mount
+  useEffect(() => {
+    clearSession();
+  }, []);
+
   const handleProfilePicClick = () => fileInputRef.current.click();
 
   const handleFileChange = (event) => {
     const file = event.target.files[0];
-    if (file) setProfilePic(URL.createObjectURL(file));
+    if (file) {
+      setProfilePic(URL.createObjectURL(file));
+      setProfilePicFile(file);
+    }
   };
 
-  // --- API HELPERS ---
+  // --- API ACTIONS ---
+
   const requestOtp = async (contactValue) => {
-    const response = await fetch(`${window.BASE_URL}/api/v1/auth/request-otp`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contact_value: contactValue })
+    const response = await fetch(`${getBaseUrl()}/api/v1/auth/request-otp`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ contact_value: contactValue.trim() }),
     });
     const data = await response.json();
     if (!data.success) throw new Error(data.message || "Failed to send OTP");
@@ -77,94 +87,189 @@ export const AuthScreen = ({ onLogin }) => {
   };
 
   const verifyOtp = async (sessionId, otpCode) => {
-    const response = await fetch(`${window.BASE_URL}/api/v1/auth/verify-otp`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      // FIXED: Changed 'otp' to 'otp_code' to match backend expectation
-      body: JSON.stringify({ session_id: sessionId, otp_code: otpCode })
+    const response = await fetch(`${getBaseUrl()}/api/v1/auth/verify-otp`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ session_id: sessionId, otp_code: otpCode.trim() }),
     });
     const data = await response.json();
     if (!data.success) {
-      // If validation errors exist, show the first one
-      if (data.errors && data.errors.length > 0) {
-        throw new Error(data.errors[0].message);
-      }
       throw new Error(data.message || "Invalid OTP");
     }
-    return data.data; // Contains { is_new_user, auth_token, user_id }
+    return data.data; // Expected: { is_new_user, auth_token, user_id }
   };
 
-  // --- HANDLERS ---
+  const fetchFullProfile = async (userId, token) => {
+    const response = await fetch(`${getBaseUrl()}/api/v1/users/${userId}`, {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+    });
+
+    if (!response.ok) {
+      // Fallback to /me
+      const meResponse = await fetch(`${getBaseUrl()}/api/v1/users/me`, {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+      });
+      const meData = await meResponse.json();
+      return meData.data.user;
+    }
+
+    const data = await response.json();
+    return data.data.user;
+  };
+
+  const completeProfileApi = async (
+    token,
+    sessionId,
+    userId,
+    name,
+    username,
+    file
+  ) => {
+    // UPDATED: Now includes session_id in the payload
+    const payload = {
+      session_id: sessionId,
+      user_id: userId,
+      name: name.trim(),
+      username: username.trim(),
+    };
+
+    const response = await fetch(
+      `${getBaseUrl()}/api/v1/auth/complete-profile`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(payload),
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      // Handle validation errors specifically
+      if (data.errors && Array.isArray(data.errors)) {
+        throw new Error(data.errors.map((e) => e.msg || e.message).join(", "));
+      }
+      throw new Error(data.message || "Profile creation failed");
+    }
+
+    if (!data.success)
+      throw new Error(data.message || "Failed to create profile");
+
+    return data.data;
+  };
+
+  // --- FORM SUBMISSION ---
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
     setLoading(true);
 
     try {
-      // STEP 1: REQUEST OTP
+      // 1. REQUEST OTP
       if (step === "input_phone") {
-        if (!contact) throw new Error("Please enter email or phone.");
-        
+        if (!contact || contact.length < 10)
+          throw new Error("Enter valid phone number");
         const sid = await requestOtp(contact);
         setSessionId(sid);
         setStep("otp_verify");
-      } 
-      // STEP 2: VERIFY OTP
+      }
+
+      // 2. VERIFY OTP
       else if (step === "otp_verify") {
-        if (otp.length !== 6) throw new Error("Please enter 6-digit OTP");
+        if (otp.length !== 6) throw new Error("Enter 6-digit OTP");
 
         const data = await verifyOtp(sessionId, otp);
-        setAuthToken(data.auth_token);
-        setUserId(data.user_id);
+        setTempToken(data.auth_token);
+        setTempUserId(data.user_id); // Saving the User ID for next step
 
         if (data.is_new_user) {
-          // New user -> Move to Profile Setup
+          // New User -> Go to Profile Setup
           setStep("profile_setup");
         } else {
-          // Existing user -> Login directly
-          onLogin({
-            uid: data.user_id,
-            name: "User", 
-            username: contact,
+          // Existing User -> Fetch details & Login
+          const fullUserProfile = await fetchFullProfile(
+            data.user_id,
+            data.auth_token
+          );
+
+          const sessionUser = {
+            uid: fullUserProfile._id,
+            name: fullUserProfile.name,
+            username: fullUserProfile.username,
+            phone: fullUserProfile.phone,
+            profilePic: fullUserProfile.profileImage,
             role: "Member",
-            token: data.auth_token
-          });
+            token: data.auth_token,
+          };
+
+          onLogin(sessionUser);
+          navigate("/");
         }
-      } 
-      // STEP 3: PROFILE SETUP (Client-side completion)
+      }
+
+      // 3. COMPLETE PROFILE
       else if (step === "profile_setup") {
-        if (!name || !username) throw new Error("Details required");
-        
-        // Finalize login with collected profile data
-        onLogin({
-          uid: userId,
+        if (!name || !username)
+          throw new Error("Name and Username are required");
+
+        // Pass sessionId, tempUserId, and token to the API
+        const profileData = await completeProfileApi(
+          tempToken,
+          sessionId,
+          tempUserId,
+          name,
+          username,
+          profilePicFile
+        );
+
+        const sessionUser = {
+          uid: profileData.user_id || tempUserId,
           name: name,
           username: username,
-          email: contact.includes('@') ? contact : null,
-          phone: !contact.includes('@') ? contact : null,
-          profilePic: profilePic,
+          phone: contact,
+          profilePic: profileData.profile_url || null,
           role: "Member",
-          token: authToken
-        });
+          token: profileData.auth_token || tempToken,
+        };
+
+        onLogin(sessionUser);
+        navigate("/");
       }
     } catch (err) {
       console.error(err);
-      setError(err.message || "Action failed. Please try again.");
+      setError(err.message || "Something went wrong.");
     } finally {
       setLoading(false);
     }
   };
 
-  const handleGuestLogin = async () => {
-    setLoading(true);
-    await new Promise((resolve) => setTimeout(resolve, 800));
-    onLogin(MOCK_GUEST_USER);
-    setLoading(false);
+  // --- GUEST MODE ---
+  const handleGuestLogin = () => {
+    onLogin({
+      uid: "guest-" + Date.now(),
+      name: "Guest Explorer",
+      username: "guest",
+      role: "Visitor",
+      isAnonymous: true,
+    });
+    navigate("/");
   };
 
   return (
     <div className="w-full h-screen flex overflow-hidden bg-[#2D3E5F]">
-      {/* LEFT SIDE (Hero) */}
+      {/* Left Side (Visual) */}
       <div className="hidden lg:flex w-1/2 relative items-center justify-center bg-[#1E293B] overflow-hidden">
         <DayBackground />
         <div className="relative z-10 text-center p-12">
@@ -183,14 +288,14 @@ export const AuthScreen = ({ onLogin }) => {
         </div>
       </div>
 
-      {/* RIGHT SIDE (Form) */}
+      {/* Right Side (Form) */}
       <div className="w-full lg:w-1/2 flex items-center justify-center p-8 relative">
         <div className="lg:hidden absolute inset-0 pointer-events-none">
           <StarField />
         </div>
+
         <div className="w-full max-w-md animate-slide-up relative z-10">
-          
-          {/* Mobile Header */}
+          {/* Mobile Logo */}
           <div className="mb-8 lg:hidden text-center">
             <GoldLogo size={60} />
             <h2 className="text-2xl font-serif font-bold text-[#D4A574] mt-4">
@@ -199,98 +304,176 @@ export const AuthScreen = ({ onLogin }) => {
           </div>
 
           <div className="bg-[#1E293B]/90 border border-white/10 backdrop-blur-xl rounded-3xl p-8 shadow-2xl">
+            {/* Header Text */}
             <div className="flex justify-between items-center mb-8">
               <div>
                 <h2 className="text-2xl font-bold text-white mb-1">
-                  {step === 'profile_setup' ? "Complete Profile" : "Welcome"}
+                  {step === "profile_setup"
+                    ? "Finalize Profile"
+                    : "Welcome Back"}
                 </h2>
                 <p className="text-sm text-white/50">
                   {step === "input_phone"
-                    ? "Enter mobile or email to continue"
+                    ? "Enter phone to login or signup"
                     : step === "otp_verify"
-                    ? "Enter the OTP sent to you"
-                    : "Tell us a bit about yourself"}
+                    ? "Verify your mobile number"
+                    : "Tell the community who you are"}
                 </p>
               </div>
-              {/* Step Indicators */}
+              {/* Progress Dots */}
               <div className="flex gap-1">
-                <div className={`w-2 h-2 rounded-full ${step === "input_phone" ? "bg-[#D4A574]" : "bg-white/20"}`}></div>
-                <div className={`w-2 h-2 rounded-full ${step === "otp_verify" ? "bg-[#D4A574]" : "bg-white/20"}`}></div>
-                {step === "profile_setup" && <div className="w-2 h-2 rounded-full bg-[#D4A574]"></div>}
+                <div
+                  className={`w-2 h-2 rounded-full ${
+                    step === "input_phone" ? "bg-[#D4A574]" : "bg-white/20"
+                  }`}
+                ></div>
+                <div
+                  className={`w-2 h-2 rounded-full ${
+                    step === "otp_verify" ? "bg-[#D4A574]" : "bg-white/20"
+                  }`}
+                ></div>
+                {step === "profile_setup" && (
+                  <div className="w-2 h-2 rounded-full bg-[#D4A574]"></div>
+                )}
               </div>
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-5">
+              {/* STEP 1: PHONE */}
               {step === "input_phone" && (
                 <div className="group animate-fade-in">
                   <label className="text-xs font-bold text-[#D4A574] uppercase tracking-widest mb-2 block">
-                    Email or Phone (+91...)
+                    Mobile Number
                   </label>
                   <div className="relative">
-                    <Smartphone size={18} className="absolute left-4 top-1/2 transform -translate-y-1/2 text-white/50 group-hover:text-[#D4A574] transition-colors" />
+                    <Smartphone
+                      size={18}
+                      className="absolute left-4 top-1/2 transform -translate-y-1/2 text-white/50 group-hover:text-[#D4A574] transition-colors"
+                    />
                     <input
                       type="text"
                       value={contact}
                       onChange={(e) => setContact(e.target.value)}
                       placeholder="+91 9876543210"
                       className="w-full p-4 pl-12 rounded-xl bg-[#0F172A] text-white placeholder-white/30 border border-white/10 focus:border-[#D4A574] focus:ring-1 focus:ring-[#D4A574] outline-none transition-all"
+                      autoFocus
                     />
                   </div>
                 </div>
               )}
 
+              {/* STEP 2: OTP */}
               {step === "otp_verify" && (
                 <div className="group animate-fade-in">
                   <label className="text-xs font-bold text-[#D4A574] uppercase tracking-widest mb-2 block">
-                    6-Digit Code
+                    One Time Password
                   </label>
                   <div className="relative">
-                    <Lock size={18} className="absolute left-4 top-1/2 transform -translate-y-1/2 text-white/50 group-hover:text-[#D4A574] transition-colors" />
+                    <Lock
+                      size={18}
+                      className="absolute left-4 top-1/2 transform -translate-y-1/2 text-white/50 group-hover:text-[#D4A574] transition-colors"
+                    />
                     <input
                       type="number"
                       value={otp}
                       onChange={(e) => setOtp(e.target.value.slice(0, 6))}
                       placeholder="------"
                       className="w-full p-4 pl-12 rounded-xl bg-[#0F172A] text-white placeholder-white/30 border border-white/10 focus:border-[#D4A574] focus:ring-1 focus:ring-[#D4A574] outline-none transition-all text-center tracking-[0.5em] font-mono text-lg"
+                      autoFocus
+                    />
+                  </div>
+                  <div className="text-center mt-2">
+                    <button
+                      type="button"
+                      onClick={() => setStep("input_phone")}
+                      className="text-xs text-white/40 hover:text-white"
+                    >
+                      Change Phone Number
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* STEP 3: PROFILE */}
+              {step === "profile_setup" && (
+                <div className="space-y-5 animate-fade-in">
+                  <div className="flex justify-center">
+                    <div
+                      onClick={handleProfilePicClick}
+                      className="w-24 h-24 rounded-full bg-[#0F172A] border-2 border-dashed border-[#D4A574]/50 flex items-center justify-center cursor-pointer hover:bg-[#3D4E6F] hover:border-[#D4A574] transition-all group overflow-hidden relative"
+                    >
+                      <input
+                        type="file"
+                        ref={fileInputRef}
+                        onChange={handleFileChange}
+                        accept="image/*"
+                        style={{ display: "none" }}
+                      />
+                      {profilePic ? (
+                        <img
+                          src={profilePic}
+                          alt="Profile"
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <div className="flex flex-col items-center gap-1">
+                          <ImageIcon
+                            size={24}
+                            className="text-white/30 group-hover:text-[#D4A574]"
+                          />
+                          <span className="text-[8px] text-white/30 uppercase">
+                            Upload
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="relative">
+                    <User2
+                      size={18}
+                      className="absolute left-4 top-1/2 transform -translate-y-1/2 text-white/50"
+                    />
+                    <input
+                      type="text"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder="Full Name"
+                      className="w-full p-4 pl-12 rounded-xl bg-[#0F172A] text-white placeholder-white/30 border border-white/10 focus:border-[#D4A574] outline-none"
+                    />
+                  </div>
+
+                  <div className="relative">
+                    <User
+                      size={18}
+                      className="absolute left-4 top-1/2 transform -translate-y-1/2 text-white/50"
+                    />
+                    <input
+                      type="text"
+                      value={username}
+                      onChange={(e) => setUsername(e.target.value)}
+                      placeholder="@username"
+                      className="w-full p-4 pl-12 rounded-xl bg-[#0F172A] text-white placeholder-white/30 border border-white/10 focus:border-[#D4A574] outline-none"
                     />
                   </div>
                 </div>
               )}
 
-              {step === "profile_setup" && (
-                <div className="space-y-5 animate-fade-in">
-                  <div className="flex justify-center">
-                    <div onClick={handleProfilePicClick} className="w-24 h-24 rounded-full bg-[#0F172A] border-2 border-dashed border-[#D4A574]/50 flex items-center justify-center cursor-pointer hover:bg-[#3D4E6F] hover:border-[#D4A574] transition-all group overflow-hidden">
-                      <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="image/*" style={{ display: "none" }} />
-                      {profilePic ? (
-                        <img src={profilePic} alt="Profile" className="w-full h-full object-cover" />
-                      ) : (
-                        <ImageIcon size={28} className="text-white/30 group-hover:text-[#D4A574]" />
-                      )}
-                    </div>
-                  </div>
-                  <div className="relative">
-                    <User2 size={18} className="absolute left-4 top-1/2 transform -translate-y-1/2 text-white/50" />
-                    <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Full Name" className="w-full p-4 pl-12 rounded-xl bg-[#0F172A] text-white placeholder-white/30 border border-white/10 focus:border-[#D4A574] outline-none" />
-                  </div>
-                  <div className="relative">
-                    <User size={18} className="absolute left-4 top-1/2 transform -translate-y-1/2 text-white/50" />
-                    <input type="text" value={username} onChange={(e) => setUsername(e.target.value)} placeholder="@username" className="w-full p-4 pl-12 rounded-xl bg-[#0F172A] text-white placeholder-white/30 border border-white/10 focus:border-[#D4A574] outline-none" />
-                  </div>
-                </div>
-              )}
-
+              {/* Errors */}
               {error && (
-                <p className="text-red-400 text-xs bg-red-900/20 p-3 rounded-lg border border-red-500/30 flex items-center gap-2">
+                <p className="text-red-400 text-xs bg-red-900/20 p-3 rounded-lg border border-red-500/30 flex items-center gap-2 animate-slide-up">
                   <Info size={14} /> {error}
                 </p>
               )}
 
+              {/* Submit Button */}
               <button
                 type="submit"
                 disabled={loading}
                 className={`w-full p-4 rounded-xl text-[#2D3E5F] font-bold text-sm tracking-widest transition-all active:scale-95 shadow-lg hover:shadow-[#D4A574]/20 ${
-                  loading ? "bg-gray-500 cursor-not-allowed" : "bg-[#D4A574] hover:bg-[#E5B685]"
+                  loading
+                    ? "bg-gray-500 cursor-not-allowed"
+                    : "bg-[#D4A574] hover:bg-[#E5B685]"
                 }`}
               >
                 {loading ? (
@@ -300,35 +483,24 @@ export const AuthScreen = ({ onLogin }) => {
                 ) : step === "input_phone" ? (
                   "GET OTP"
                 ) : step === "otp_verify" ? (
-                  "VERIFY"
+                  "VERIFY & LOGIN"
                 ) : (
-                  "FINISH SETUP"
+                  "COMPLETE SIGNUP"
                 )}
               </button>
             </form>
 
+            {/* Guest Option */}
             {step === "input_phone" && (
-              <div className="mt-6">
-                <div className="flex items-center w-full mb-6">
-                  <div className="flex-1 h-px bg-white/10"></div>
-                  <span className="px-3 text-white/30 text-[10px] uppercase tracking-wider">
-                    Or continue with
-                  </span>
-                  <div className="flex-1 h-px bg-white/10"></div>
-                </div>
-
+              <div className="mt-6 border-t border-white/5 pt-6 text-center animate-fade-in">
+                <p className="text-xs text-white/40 mb-3">
+                  Just want to look around?
+                </p>
                 <button
                   onClick={handleGuestLogin}
-                  disabled={loading}
-                  className="w-full p-4 rounded-xl border border-white/10 bg-white/5 text-white text-sm font-bold tracking-widest transition-all active:scale-95 hover:bg-white/10 hover:border-white/30 flex items-center justify-center gap-3"
+                  className="text-[#D4A574] text-xs font-bold uppercase tracking-widest hover:text-white transition-colors flex items-center justify-center gap-2 w-full"
                 >
-                  {loading ? (
-                    <Loader2 size={16} className="animate-spin" />
-                  ) : (
-                    <>
-                      <User size={18} /> GUEST MODE
-                    </>
-                  )}
+                  Continue as Guest <ArrowRight size={14} />
                 </button>
               </div>
             )}
