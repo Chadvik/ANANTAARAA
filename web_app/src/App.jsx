@@ -93,7 +93,6 @@ export default function App() {
           <Route path="/yantra-3d" element={<Yantra3DEditor />} />
           <Route path="/rama-yantra-3d" element={<RamaYantra3DEditor />} />
           <Route path="/samrat-yantra-3d" element={<SamratYantra3DEditor />} />
-          <Route path="/community" element={<PlaceholderPage title="Community Forum" icon={Users} />} />
         </Routes>
       </main>
     </div>
