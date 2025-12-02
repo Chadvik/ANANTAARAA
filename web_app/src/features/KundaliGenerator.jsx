@@ -17,8 +17,8 @@ import { Header } from "../components/layout/Header";
 import { SpotlightCard } from "../components/ui/Shared";
 
 // --- API CREDENTIALS ---
-const CLIENT_ID = "92f39193-7525-4ee2-88ce-96794c7b0cdd";
-const CLIENT_SECRET = "v2FTkVntqGuzJJwL3J6pZC3RuAgEmMfOkTMNHOqj";
+const CLIENT_ID = "7e9041cb-a340-4ec5-bc1e-cee06ac200a5";
+const CLIENT_SECRET = "yamanzpxoCOA3rSKBVDZeCUkx1zbds1o9UKvV2bS";
 
 export const KundaliGenerator = () => {
   const navigate = useNavigate();
