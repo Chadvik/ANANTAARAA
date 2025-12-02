@@ -10,6 +10,8 @@ import { calculateSamratYantra, formatTime, formatDeclination } from "../utils/y
 import { calculateShankuYantra } from "../utils/shankuLogic";
 import { RoyalAstronomerPanel } from "../components/yantra/RoyalAstronomerPanel";
 import { YantraIllustration } from "../components/yantra/YantraIllustration";
+import { exportYantraSTL } from "../utils/yantraSTLGenerator.js";
+import { generateYantraPDF } from "../utils/yantraPDFGenerator.js";
 
 const SIMULATOR_PATHS = {
   samrat: "/samrat_yantra_standalone.html",
@@ -119,14 +121,56 @@ export const YantraDetail = ({ yantra, onBack }) => {
     setIsPlaying(false);
   };
 
-  const handleDownloadPDF = () => {
-    // TODO: Implement PDF download
-    console.log("Downloading PDF for", yantra.name);
+  const handleDownloadPDF = async () => {
+    try {
+      // Prepare parameters based on yantra type
+      const params = {
+        latitude: latitude,
+        longitude: longitude,
+        dayOfYear: isShanku ? dayOfYear : null,
+        timeOfDay: isShanku ? timeOfDay : null,
+        solarTime: isSamrat ? solarTime : null,
+        declination: isSamrat ? declination : null,
+      };
+      
+      await generateYantraPDF(yantra, params);
+    } catch (error) {
+      console.error("Error generating PDF:", error);
+      alert("Failed to generate PDF. Please try again.");
+    }
   };
 
   const handleDownloadSTL = () => {
-    // TODO: Implement STL download
-    console.log("Downloading STL for", yantra.name);
+    try {
+      // Prepare parameters based on yantra type
+      let params = {};
+      
+      if (isShanku) {
+        // For Shanku, use default dimensions (can be customized)
+        params = {
+          gnomonHeight: 2,
+          baseRadius: 3, // gnomonHeight * 1.5
+        };
+      } else if (isRama) {
+        // For Rama, use default dimensions
+        params = {
+          radius: 12,
+          wallHeight: 12,
+          pillarRadius: 1.6,
+        };
+      } else if (isSamrat) {
+        // For Samrat, use latitude and default gnomon height
+        params = {
+          latitude: latitude || 26.92,
+          gnomonHeight: 22.6, // ~74 feet in meters
+        };
+      }
+      
+      exportYantraSTL(yantra.id, params);
+    } catch (error) {
+      console.error("Error exporting STL:", error);
+      alert("Failed to export STL file. Please try again or use the 3D Editor for more options.");
+    }
   };
 
   const analysisContext = useMemo(
