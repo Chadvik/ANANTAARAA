@@ -6,6 +6,7 @@ import { SimulationControls } from "../components/yantra/SimulationControls";
 import { YantraFindings } from "../components/yantra/YantraFindings";
 import { calculateSamratYantra, formatTime, formatDeclination } from "../utils/yantraCalculations";
 import { exportYantraSTL } from "../utils/yantraSTLGenerator.js";
+import { generateYantraPDF } from "../utils/yantraPDFGenerator.js";
 
 export const SamratYantraDetail = ({ yantra, onBack }) => {
   const [solarTime, setSolarTime] = useState(9.0);
@@ -43,10 +44,20 @@ export const SamratYantraDetail = ({ yantra, onBack }) => {
     setIsPlaying(false);
   };
 
-  const handleDownloadPDF = () => {
-    // TODO: Implement PDF download
-    console.log("Downloading PDF for", yantra.name);
-    // This would typically call an API endpoint or generate a PDF client-side
+  const handleDownloadPDF = async () => {
+    try {
+      const params = {
+        latitude: 26.92, // Default Jaipur latitude, can be made configurable
+        longitude: 75.78,
+        solarTime: solarTime,
+        declination: declination,
+      };
+      
+      await generateYantraPDF(yantra, params);
+    } catch (error) {
+      console.error("Error generating PDF:", error);
+      alert("Failed to generate PDF. Please try again.");
+    }
   };
 
   const handleDownloadSTL = () => {

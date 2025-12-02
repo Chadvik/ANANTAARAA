@@ -11,6 +11,7 @@ import { calculateShankuYantra } from "../utils/shankuLogic";
 import { RoyalAstronomerPanel } from "../components/yantra/RoyalAstronomerPanel";
 import { YantraIllustration } from "../components/yantra/YantraIllustration";
 import { exportYantraSTL } from "../utils/yantraSTLGenerator.js";
+import { generateYantraPDF } from "../utils/yantraPDFGenerator.js";
 
 const SIMULATOR_PATHS = {
   samrat: "/samrat_yantra_standalone.html",
@@ -118,9 +119,23 @@ export const YantraDetail = ({ yantra, onBack }) => {
     setIsPlaying(false);
   };
 
-  const handleDownloadPDF = () => {
-    // TODO: Implement PDF download
-    console.log("Downloading PDF for", yantra.name);
+  const handleDownloadPDF = async () => {
+    try {
+      // Prepare parameters based on yantra type
+      const params = {
+        latitude: latitude,
+        longitude: longitude,
+        dayOfYear: isShanku ? dayOfYear : null,
+        timeOfDay: isShanku ? timeOfDay : null,
+        solarTime: isSamrat ? solarTime : null,
+        declination: isSamrat ? declination : null,
+      };
+      
+      await generateYantraPDF(yantra, params);
+    } catch (error) {
+      console.error("Error generating PDF:", error);
+      alert("Failed to generate PDF. Please try again.");
+    }
   };
 
   const handleDownloadSTL = () => {
