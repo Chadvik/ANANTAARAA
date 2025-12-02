@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Routes, Route, useLocation, useNavigate } from "react-router-dom";
 import { Users } from "lucide-react";
+import AvatarPage from "./features/AvatarPage.jsx";
 
 // Components
 import { Sidebar } from "./components/layout/Sidebar.jsx";
@@ -132,6 +133,7 @@ export default function App() {
           <Route path="/kundali" element={<KundaliGenerator />} />
           <Route path="/planetary-motion" element={<PlanetaryMotion />} />
           <Route path="/glossary" element={<Glossary />} />
+          <Route path="/avatar" element={<AvatarPage />} />
           <Route path="/community" element={<PlaceholderPage title="Community Forum" icon={Users} />} />
         </Routes>
       </main>
