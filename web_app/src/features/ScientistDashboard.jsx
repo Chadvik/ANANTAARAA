@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Database, Download, Target, Box, Compass, ChevronLeft, ChevronRight } from "lucide-react";
+import { Database, Download, Target, Box, Compass, ChevronLeft, ChevronRight, GitCompare } from "lucide-react";
 import { Header } from "../components/layout/Header";
 import { WebCard, SpotlightCard } from "../components/ui/Shared";
 import { YANTRAS } from "../data/constants";
@@ -76,6 +76,12 @@ export const ScientistDashboard = () => {
         subtitle="Simulation & Analysis Workspace"
         actions={
           <div className="flex gap-2">
+            <button 
+              onClick={() => navigate("/scientist/yantra-comparison")}
+              className="px-4 py-2 bg-[#ffc857]/10 text-[#ffc857] border border-[#ffc857]/30 rounded-lg text-xs font-bold hover:bg-[#ffc857]/20 flex items-center gap-2 transition-colors"
+            >
+              <GitCompare size={14} /> Compare Yantras
+            </button>
             <button className="px-4 py-2 bg-[#06B6D4]/10 text-[#06B6D4] border border-[#06B6D4]/30 rounded-lg text-xs font-bold hover:bg-[#06B6D4]/20 flex items-center gap-2 transition-colors">
               <Database size={14} /> Bulk Upload
             </button>

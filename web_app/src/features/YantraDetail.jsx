@@ -15,6 +15,7 @@ const SIMULATOR_PATHS = {
   samrat: "/samrat_yantra_standalone.html",
   rama: "/rama_samrat_yantra.html",
   shanku: "/shanku_illustration.html",
+  nadi: "/nadi_valaya.html",
 };
 
 export const YantraDetail = ({ yantra, onBack }) => {
@@ -50,13 +51,14 @@ export const YantraDetail = ({ yantra, onBack }) => {
   const isSamrat = yantra.id === "samrat";
   const isShanku = yantra.id === "shanku";
   const isRama = yantra.id === "rama";
+  const isNadi = yantra.id === "nadi";
 
   // Update calculations when parameters change
   useEffect(() => {
     if (isSamrat) {
       const calc = calculateSamratYantra(solarTime, declination);
       setCalculations(calc);
-    } else if (isShanku) {
+    } else if (isShanku || isNadi) {
       const calc = calculateShankuYantra(latitude, longitude, dayOfYear, timeOfDay);
       setCalculations(calc);
     } else {
@@ -67,7 +69,7 @@ export const YantraDetail = ({ yantra, onBack }) => {
         altitude: 45.0,
       });
     }
-  }, [solarTime, declination, isSamrat, isShanku, latitude, longitude, dayOfYear, timeOfDay, yantra.baseShadow, yantra.baseAzimuth]);
+  }, [solarTime, declination, isSamrat, isShanku, isNadi, latitude, longitude, dayOfYear, timeOfDay, yantra.baseShadow, yantra.baseAzimuth]);
 
   // Auto-play animations
   useEffect(() => {
@@ -81,7 +83,7 @@ export const YantraDetail = ({ yantra, onBack }) => {
         });
       }, 100);
       return () => clearInterval(interval);
-    } else if (isShanku) {
+    } else if (isShanku || isNadi) {
       const interval = setInterval(() => {
         setTimeOfDay((prev) => {
           const next = prev + 0.1;
@@ -98,13 +100,13 @@ export const YantraDetail = ({ yantra, onBack }) => {
       }, 100);
       return () => clearInterval(interval);
     }
-  }, [isPlaying, isSamrat, isShanku, isRama]);
+  }, [isPlaying, isSamrat, isShanku, isRama, isNadi]);
 
   const handleReset = () => {
     if (isSamrat) {
       setSolarTime(9.0);
       setDeclination(0.0);
-    } else if (isShanku) {
+    } else if (isShanku || isNadi) {
       setLatitude(26.92);
       setLongitude(75.78);
       const now = new Date();
@@ -288,7 +290,7 @@ export const YantraDetail = ({ yantra, onBack }) => {
             </div>
 
             <div className="rounded-[28px] border border-white/10 bg-[#070d1c]/80 p-5">
-              {isShanku ? (
+              {isShanku || isNadi ? (
                 <ShankuFindings
                   latitude={latitude}
                   longitude={longitude}
@@ -327,7 +329,7 @@ export const YantraDetail = ({ yantra, onBack }) => {
                   declinationDisplay={formatDeclination(declination)}
                 />
               )}
-              {isShanku && (
+              {(isShanku || isNadi) && (
                 <ShankuControls
                   latitude={latitude}
                   longitude={longitude}
