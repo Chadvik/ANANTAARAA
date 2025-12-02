@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../models/yantra_model.dart';
 import '../utils/samrat_calculator.dart';
 
+enum NadiFaceState { north, south, equinox }
+
 class YantraDetailViewModel extends ChangeNotifier {
   final YantraModel yantra;
   String _activeTab = 'sim';
@@ -11,6 +13,12 @@ class YantraDetailViewModel extends ChangeNotifier {
   bool _isPlaying = false;
   double _shadowLen;
   double _azimuth;
+  
+  // Nadi-specific controls (defaults aligned with HTML sim)
+  double _nadiLatitude = 23.2;
+  double _nadiLongitude = 75.8;
+  double _nadiIstTime = 17.38; // 5.23 PM IST in decimal hours
+  int _nadiDayIndex = 325; // ~Nov 21
   
   // Shanku-specific controls
   double _latitude = 23.25;
@@ -126,6 +134,7 @@ class YantraDetailViewModel extends ChangeNotifier {
   double get samratLatitude => _samratLatitude;
   double get samratLongitude => _samratLongitude;
   bool get isSamrat => yantra.id == 'samrat';
+  bool get isNadi => yantra.id == 'nadi';
   
   // Calculate local time for Samrat Yantra
   double get localTime {
@@ -205,6 +214,136 @@ class YantraDetailViewModel extends ChangeNotifier {
   double get calculatedAltitude {
     // calculatedAlt = 90 - Math.abs(90 - path); // 0 -> 90 -> 0
     return 90 - (90 - _sunPath).abs();
+  }
+
+  // Nadi getters
+  double get nadiLatitude => _nadiLatitude;
+  double get nadiLongitude => _nadiLongitude;
+  double get nadiIstTime => _nadiIstTime;
+  int get nadiDayIndex => _nadiDayIndex;
+
+  double get nadiDeclinationDeg {
+    final radians = ((360 / 365) * (_nadiDayIndex + 10)) * math.pi / 180;
+    return -23.44 * math.cos(radians);
+  }
+
+  double get nadiEquationOfTimeMinutes {
+    final b = (2 * math.pi / 365) * (_nadiDayIndex - 81);
+    return 9.87 * math.sin(2 * b) - 7.53 * math.cos(b) - 1.5 * math.sin(b);
+  }
+
+  double get nadiLongitudeCorrectionMinutes => (_nadiLongitude - 82.5) * 4;
+
+  double get nadiSolarTimeHours =>
+      _normalizeHours(_nadiIstTime + ((nadiLongitudeCorrectionMinutes + nadiEquationOfTimeMinutes) / 60));
+
+  double get nadiTotalCorrectionMinutes => nadiLongitudeCorrectionMinutes + nadiEquationOfTimeMinutes;
+
+  double get nadiSolarAltitudeDeg {
+    final latRad = _nadiLatitude * math.pi / 180;
+    final decRad = nadiDeclinationDeg * math.pi / 180;
+    final hourAngleRad = (nadiSolarTimeHours - 12) * 15 * math.pi / 180;
+    final sinAlt = math.sin(latRad) * math.sin(decRad) +
+        math.cos(latRad) * math.cos(decRad) * math.cos(hourAngleRad);
+    final altitude = math.asin(sinAlt.clamp(-1.0, 1.0));
+    return altitude * 180 / math.pi;
+  }
+
+  double get nadiSolarAzimuthDeg {
+    final latRad = _nadiLatitude * math.pi / 180;
+    final decRad = nadiDeclinationDeg * math.pi / 180;
+    final hourAngleRad = (nadiSolarTimeHours - 12) * 15 * math.pi / 180;
+    final sinAlt = math.sin(latRad) * math.sin(decRad) +
+        math.cos(latRad) * math.cos(decRad) * math.cos(hourAngleRad);
+    final alt = math.asin(sinAlt.clamp(-1.0, 1.0));
+    final cosAlt = math.cos(alt);
+    final sinAz = (math.cos(decRad) * math.sin(hourAngleRad)) / math.max(0.0001, cosAlt);
+    final cosAz = (math.sin(decRad) - math.sin(alt) * math.sin(latRad)) /
+        (math.max(0.0001, cosAlt) * math.cos(latRad));
+    final azDeg = (math.atan2(sinAz, cosAz) * 180 / math.pi + 360) % 360;
+    return azDeg;
+  }
+
+  NadiFaceState get nadiFaceState {
+    final decl = nadiDeclinationDeg;
+    if (decl > 0.5) return NadiFaceState.north;
+    if (decl < -0.5) return NadiFaceState.south;
+    return NadiFaceState.equinox;
+  }
+
+  String get nadiActiveFaceLabel {
+    switch (nadiFaceState) {
+      case NadiFaceState.north:
+        return 'North Face';
+      case NadiFaceState.south:
+        return 'South Face';
+      case NadiFaceState.equinox:
+        return 'Equinox Window';
+    }
+  }
+
+  String get nadiStandardTimeDisplay => _formatTimeLabel(_nadiIstTime);
+  String get nadiSolarTimeDisplay => _formatTimeLabel(nadiSolarTimeHours);
+  String get nadiDeclinationDisplay => '${nadiDeclinationDeg.toStringAsFixed(1)}°';
+  String get nadiAltitudeDisplay => '${nadiSolarAltitudeDeg.toStringAsFixed(1)}°';
+  String get nadiSolarAzimuthDisplay => '${nadiSolarAzimuthDeg.toStringAsFixed(1)}°';
+  String get nadiDateDisplay => _formatDateFromDay(_nadiDayIndex);
+
+  void setNadiLatitude(double value) {
+    _nadiLatitude = value.clamp(0.0, 90.0);
+    notifyListeners();
+  }
+
+  void setNadiLongitude(double value) {
+    _nadiLongitude = value.clamp(68.0, 98.0);
+    notifyListeners();
+  }
+
+  void setNadiIstTime(double value) {
+    _nadiIstTime = value.clamp(5.0, 19.5);
+    notifyListeners();
+  }
+
+  void setNadiDayIndex(int value) {
+    _nadiDayIndex = value.clamp(0, 364);
+    notifyListeners();
+  }
+
+  double _normalizeHours(double value) {
+    var result = value;
+    while (result < 0) result += 24;
+    while (result >= 24) result -= 24;
+    return result;
+  }
+
+  String _formatTimeLabel(double hours) {
+    final h = hours.floor();
+    final minutes = ((hours - h) * 60).round();
+    final ap = h >= 12 ? 'PM' : 'AM';
+    var displayHour = h % 12;
+    if (displayHour == 0) displayHour = 12;
+    final mm = minutes.toString().padLeft(2, '0');
+    return '$displayHour:$mm $ap';
+  }
+
+  String _formatDateFromDay(int day) {
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec'
+    ];
+    final date = DateTime(2023, 1, 1).add(Duration(days: day));
+    final monthLabel = months[date.month - 1];
+    return '$monthLabel ${date.day}';
   }
 }
 

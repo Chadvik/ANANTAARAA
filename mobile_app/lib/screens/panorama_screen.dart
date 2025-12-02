@@ -26,6 +26,7 @@ class _PanoramaScreenState extends State<PanoramaScreen> {
 
   late final WebViewController _controller;
   late final String _panoramaBaseUrl;
+  late Uri _currentPanoramaUri;
   bool _isLoading = true;
   String? _error;
 
@@ -57,7 +58,14 @@ class _PanoramaScreenState extends State<PanoramaScreen> {
     return 'http://localhost:7000';
   }
 
-  Uri get _panoramaUri => Uri.parse('$_panoramaBaseUrl/panorama/index.html');
+  Uri _buildPanoramaUri() {
+    final cacheBuster = DateTime.now().millisecondsSinceEpoch;
+    final uri = Uri.parse('$_panoramaBaseUrl/panorama/index.html');
+    final existingParams = Map<String, String>.from(uri.queryParameters);
+    existingParams['mode'] = 'vr';
+    existingParams['ts'] = cacheBuster.toString();
+    return uri.replace(queryParameters: existingParams);
+  }
 
   void _initializeWebView() {
     _controller = WebViewController()
@@ -92,7 +100,7 @@ class _PanoramaScreenState extends State<PanoramaScreen> {
           },
         ),
       )
-      ..loadRequest(_panoramaUri);
+      ..loadRequest(_currentPanoramaUri = _buildPanoramaUri());
   }
 
   void _reloadPanorama() {
@@ -100,7 +108,8 @@ class _PanoramaScreenState extends State<PanoramaScreen> {
       _isLoading = true;
       _error = null;
     });
-    _controller.loadRequest(_panoramaUri);
+    _currentPanoramaUri = _buildPanoramaUri();
+    _controller.loadRequest(_currentPanoramaUri);
   }
 
   @override

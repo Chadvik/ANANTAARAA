@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- VR build fallback: reuse standard core actions -->
+<krpano>
+  <include url="%FIRSTXML%/index_core.xml"/>
+</krpano>
+

@@ -16,6 +16,9 @@ import { YantraDetailPage } from "./features/YantraDetailPage.jsx";
 import { PlanetaryMotion } from "./features/PlanetaryMotion.jsx";
 import { Glossary } from "./features/Glossary.jsx";
 import { ProfilePage } from "./features/ProfilePage.jsx";
+import { Yantra3DEditor } from "./features/Yantra3DEditor.jsx";
+import { RamaYantra3DEditor } from "./features/RamaYantra3DEditor.jsx";
+import { SamratYantra3DEditor } from "./features/SamratYantra3DEditor.jsx";
 
 // UI
 import { DayBackground, StarField } from "./components/ui/Backgrounds.jsx";
@@ -87,6 +90,10 @@ export default function App() {
           <Route path="/glossary" element={<Glossary />} />
           <Route path="/community" element={<CommunityPage />} />
           <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/yantra-3d" element={<Yantra3DEditor />} />
+          <Route path="/rama-yantra-3d" element={<RamaYantra3DEditor />} />
+          <Route path="/samrat-yantra-3d" element={<SamratYantra3DEditor />} />
+          <Route path="/community" element={<PlaceholderPage title="Community Forum" icon={Users} />} />
         </Routes>
       </main>
     </div>
