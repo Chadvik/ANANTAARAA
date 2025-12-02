@@ -2,8 +2,9 @@ import React, { useState, useRef, Suspense, useEffect } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls, Grid, TransformControls, Text, Line } from "@react-three/drei";
 import * as THREE from "three";
-import { ArrowLeft, Circle, Cylinder as CylinderIcon, Maximize2, Minimize2, CheckCircle, Play, Pause, RotateCcw, X } from "lucide-react";
+import { ArrowLeft, Circle, Cylinder as CylinderIcon, Maximize2, Minimize2, CheckCircle, Play, Pause, RotateCcw, X, Download } from "lucide-react";
 import { calculateShankuYantra } from "../utils/shankuLogic.js";
+import { exportToSTL } from "../utils/stlExporter.js";
 
 // Mathematical relationship: Base Radius should accommodate shadows
 // For Shanku Yantra: Base Radius ≈ Gnomon Height × 1.5 to 2.0 (to accommodate all shadows)
@@ -619,6 +620,19 @@ const ShankuGnomon = ({ height = 3, position = [0, 0, 0], isSelected, onSelect, 
   );
 };
 
+// Scene Exporter Component (inside Canvas)
+const SceneExporter = ({ onExportReady }) => {
+  const { scene } = useThree();
+  
+  useEffect(() => {
+    if (onExportReady && scene) {
+      onExportReady(scene);
+    }
+  }, [scene, onExportReady]);
+  
+  return null;
+};
+
 // Main Editor Component
 export const Yantra3DEditor = () => {
   const [selectedTool, setSelectedTool] = useState("select");
@@ -630,6 +644,7 @@ export const Yantra3DEditor = () => {
   const [isDragging, setIsDragging] = useState(false);
   const [showGuides, setShowGuides] = useState(true);
   const [showMath, setShowMath] = useState(true);
+  const sceneRef = useRef(null);
 
   // Shanku Yantra specific state
   const [gnomonHeight, setGnomonHeight] = useState(2);
@@ -752,6 +767,22 @@ export const Yantra3DEditor = () => {
   const isYantraComponent = selectedObjectId === "gnomon" || selectedObjectId === "base";
   const transformMode = selectedTool === "move" ? "move" : selectedTool === "rotate" ? "rotate" : selectedTool === "scale" ? "scale" : "select";
 
+  const handleExportSTL = () => {
+    if (sceneRef.current) {
+      const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, -5);
+      exportToSTL(sceneRef.current, `shanku_yantra_${timestamp}.stl`, {
+        includeHelpers: false,
+        filter: (child) => {
+          // Exclude grid, ground, and helper objects
+          return !(child instanceof THREE.GridHelper || 
+                   child.name === 'ground' ||
+                   child.type === 'Line' ||
+                   child.type === 'Text');
+        }
+      });
+    }
+  };
+
   return (
     <div className={`relative w-full h-screen bg-[#1E293B] ${isFullscreen ? "fixed inset-0 z-50" : ""}`}>
       {/* Header */}
@@ -784,6 +815,14 @@ export const Yantra3DEditor = () => {
             }`}
           >
             {showMath ? "Hide Math" : "Show Math"}
+          </button>
+          <button
+            onClick={handleExportSTL}
+            className="px-3 py-2 rounded-lg text-sm bg-[#10B981] hover:bg-[#059669] text-white transition-colors flex items-center gap-2"
+            title="Export to STL"
+          >
+            <Download size={16} />
+            Export STL
           </button>
           <button
             onClick={() => setIsFullscreen(!isFullscreen)}
@@ -826,6 +865,7 @@ export const Yantra3DEditor = () => {
       <div className="absolute top-16 left-80 right-0 bottom-0">
         <Canvas camera={{ position: [5, 5, 5], fov: 50 }}>
           <Suspense fallback={null}>
+            <SceneExporter onExportReady={(scene) => { sceneRef.current = scene; }} />
             <ambientLight intensity={0.5} />
             <directionalLight position={[10, 10, 5]} intensity={1} />
             <pointLight position={[-10, -10, -5]} intensity={0.5} />

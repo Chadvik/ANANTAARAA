@@ -5,6 +5,7 @@ import { YantraIllustration } from "../components/yantra/YantraIllustration";
 import { SimulationControls } from "../components/yantra/SimulationControls";
 import { YantraFindings } from "../components/yantra/YantraFindings";
 import { calculateSamratYantra, formatTime, formatDeclination } from "../utils/yantraCalculations";
+import { exportYantraSTL } from "../utils/yantraSTLGenerator.js";
 
 export const SamratYantraDetail = ({ yantra, onBack }) => {
   const [solarTime, setSolarTime] = useState(9.0);
@@ -49,9 +50,18 @@ export const SamratYantraDetail = ({ yantra, onBack }) => {
   };
 
   const handleDownloadSTL = () => {
-    // TODO: Implement STL download
-    console.log("Downloading STL for", yantra.name);
-    // This would typically call an API endpoint to get the 3D model file
+    try {
+      // For Samrat Yantra, use default latitude and gnomon height
+      const params = {
+        latitude: 26.92, // Jaipur latitude
+        gnomonHeight: 22.6, // ~74 feet in meters
+      };
+      
+      exportYantraSTL('samrat', params);
+    } catch (error) {
+      console.error("Error exporting STL:", error);
+      alert("Failed to export STL file. Please try again or use the 3D Editor for more options.");
+    }
   };
 
   return (

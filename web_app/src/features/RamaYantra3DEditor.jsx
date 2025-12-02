@@ -2,8 +2,9 @@ import React, { useState, useRef, Suspense, useEffect, useMemo } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls, Grid, TransformControls, Text, Line } from "@react-three/drei";
 import * as THREE from "three";
-import { ArrowLeft, Circle, Cylinder as CylinderIcon, Maximize2, Minimize2, CheckCircle, Play, Pause, RotateCcw, X } from "lucide-react";
+import { ArrowLeft, Circle, Cylinder as CylinderIcon, Maximize2, Minimize2, CheckCircle, Play, Pause, RotateCcw, X, Download } from "lucide-react";
 import { calculateShankuYantra } from "../utils/shankuLogic.js";
+import { exportToSTL } from "../utils/stlExporter.js";
 
 // Mathematical relationships for Rama Yantra
 // Yantra A: 18° wall sectors, Yantra B: 12° wall sectors
@@ -489,6 +490,19 @@ const ConnectingPath = ({ length = 30, width = 5, position = [0, 0, 0] }) => {
   );
 };
 
+// Scene Exporter Component (inside Canvas)
+const SceneExporter = ({ onExportReady }) => {
+  const { scene } = useThree();
+  
+  useEffect(() => {
+    if (onExportReady && scene) {
+      onExportReady(scene);
+    }
+  }, [scene, onExportReady]);
+  
+  return null;
+};
+
 // Main Editor Component
 export const RamaYantra3DEditor = () => {
   const [selectedTool, setSelectedTool] = useState("select");
@@ -499,6 +513,7 @@ export const RamaYantra3DEditor = () => {
   const [isDragging, setIsDragging] = useState(false);
   const [showGuides, setShowGuides] = useState(true);
   const [showMath, setShowMath] = useState(true);
+  const sceneRef = useRef(null);
 
   // Component placement tracking
   const [hasBase, setHasBase] = useState(false);
@@ -614,6 +629,22 @@ export const RamaYantra3DEditor = () => {
   const azimuth = simulationResults.azimuth;
   const altitude = simulationResults.altitude;
 
+  const handleExportSTL = () => {
+    if (sceneRef.current) {
+      const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, -5);
+      exportToSTL(sceneRef.current, `rama_yantra_${timestamp}.stl`, {
+        includeHelpers: false,
+        filter: (child) => {
+          // Exclude grid, ground, and helper objects
+          return !(child instanceof THREE.GridHelper || 
+                   child.name === 'ground' ||
+                   child.type === 'Line' ||
+                   child.type === 'Text');
+        }
+      });
+    }
+  };
+
   return (
     <div className={`relative w-full h-screen bg-[#1E293B] ${isFullscreen ? "fixed inset-0 z-50" : ""}`}>
       {/* Header */}
@@ -646,6 +677,14 @@ export const RamaYantra3DEditor = () => {
             }`}
           >
             {showMath ? "Hide Math" : "Show Math"}
+          </button>
+          <button
+            onClick={handleExportSTL}
+            className="px-3 py-2 rounded-lg text-sm bg-[#8B5CF6] hover:bg-[#7C3AED] text-white transition-colors flex items-center gap-2"
+            title="Export to STL"
+          >
+            <Download size={16} />
+            Export STL
           </button>
           <button
             onClick={() => setIsFullscreen(!isFullscreen)}
@@ -688,6 +727,7 @@ export const RamaYantra3DEditor = () => {
       <div className="absolute top-16 left-80 right-0 bottom-0">
         <Canvas camera={{ position: [0, 45, 70], fov: 55 }}>
           <Suspense fallback={null}>
+            <SceneExporter onExportReady={(scene) => { sceneRef.current = scene; }} />
             <ambientLight intensity={0.5} />
             <directionalLight position={[10, 20, 10]} intensity={1} castShadow />
             <pointLight position={[-10, 10, -10]} intensity={0.5} />
