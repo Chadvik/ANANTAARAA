@@ -15,6 +15,7 @@ import { KundaliGenerator } from "./features/KundaliGenerator.jsx";
 import { YantraDetailPage } from "./features/YantraDetailPage.jsx";
 import { PlanetaryMotion } from "./features/PlanetaryMotion.jsx";
 import { Glossary } from "./features/Glossary.jsx";
+import { YantraComparison } from "./features/YantraComparison.jsx";
 import { ProfilePage } from "./features/ProfilePage.jsx";
 import { Yantra3DEditor } from "./features/Yantra3DEditor.jsx";
 import { RamaYantra3DEditor } from "./features/RamaYantra3DEditor.jsx";
@@ -82,6 +83,7 @@ export default function App() {
           <Route path="/login" element={<AuthScreen onLogin={login} />} />
           <Route path="/heritage" element={<HeritageDashboard />} />
           <Route path="/scientist" element={<ScientistDashboard />} />
+          <Route path="/scientist/yantra-comparison" element={<YantraComparison />} />
           <Route path="/scientist/:yantraId" element={<YantraDetailPage />} />
           <Route path="/calendar" element={<HinduCalendar />} />
           <Route path="/stellarium" element={<Stellarium />} />

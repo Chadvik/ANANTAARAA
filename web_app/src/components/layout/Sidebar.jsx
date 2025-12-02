@@ -16,6 +16,7 @@ import {
   ChevronLeft,
   ChevronRight,
   BookOpen,
+  GitCompare
   Box,
   Cylinder
 } from "lucide-react";
@@ -182,6 +183,7 @@ export const Sidebar = ({
           },
           { path: "/heritage", icon: Compass, label: "Heritage Explorer", color: COLORS.gold },
           { path: "/scientist", icon: Atom, label: "Scientist Lab", color: COLORS.cyan },
+          { path: "/scientist/yantra-comparison", icon: GitCompare, label: "Yantra Comparison", color: COLORS.cyan },
           { path: "/calendar", icon: Calendar, label: "Hindu Calendar", color: "#F472B6" },
           { path: "/stellarium", icon: Globe, label: "Stellarium Sky", color: "#60A5FA" },
           { path: "/kundali", icon: Star, label: "Kundali Generator", color: "#A855F7" },

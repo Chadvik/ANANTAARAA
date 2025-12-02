@@ -74,14 +74,14 @@ export const HeritageDashboard = () => {
     samrat: "/samrat_yantra_standalone.html",
     rama: "/rama_samrat_yantra.html",
     shanku: "/shanku_illustration.html",
-    nadivalaya: "/samrat_yantra_standalone.html", // Placeholder using Samrat for now
+    nadivalaya: "/nadi_valaya.html",
   };
 
   const yantraNames = {
     samrat: "Samrat Yantra (Supreme Instrument)",
     rama: "Rama Yantra",
     shanku: "Shanku Yantra",
-    nadivalaya: "Nadivalaya Yantra",
+    nadivalaya: "Nadi Valaya Yantra",
   };
 
   const yantraImages = {

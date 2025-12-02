@@ -20,6 +20,8 @@ import 'widgets/nav_button.dart';
 import 'models/app_mode.dart';
 import 'models/user_model.dart';
 import 'screens/panorama_screen.dart';
+import 'screens/glossary_screen.dart';
+import 'screens/kundali_generator_screen.dart';
 
 void main() {
   runApp(const AnantaraApp());
@@ -243,36 +245,6 @@ class _MainScreenState extends State<MainScreen> {
                   ),
                 ],
               ),
-              // Floating Mic Button
-              if (viewModel.selectedYantra == null)
-                Positioned(
-                  bottom: 96,
-                  right: 20,
-                  child: Container(
-                    width: 56,
-                    height: 56,
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [AppColors.gold, AppColors.copper],
-                      ),
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.3),
-                          blurRadius: 20,
-                          offset: const Offset(0, 10),
-                        ),
-                      ],
-                    ),
-                    child: const Icon(
-                      Icons.mic,
-                      size: 24,
-                      color: AppColors.deepNavy,
-                    ),
-                  ),
-                ),
               // Bottom Navigation
               if (viewModel.selectedYantra == null)
                 Positioned(
@@ -304,6 +276,10 @@ class _MainScreenState extends State<MainScreen> {
                     viewModel.navigateToScreen(AppScreen.panorama);
                   } else if (tab == 'stellarium') {
                     viewModel.navigateToScreen(AppScreen.skyMap);
+                  } else if (tab == 'glossary') {
+                    viewModel.navigateToScreen(AppScreen.glossary);
+                  } else if (tab == 'kundali') {
+                    viewModel.navigateToScreen(AppScreen.kundali);
                   }
                 },
               ),
@@ -331,6 +307,10 @@ class _MainScreenState extends State<MainScreen> {
                     viewModel.navigateToScreen(AppScreen.arvr);
                   } else if (tab == 'classroom') {
                     viewModel.navigateToScreen(AppScreen.classroom);
+                  } else if (tab == 'glossary') {
+                    viewModel.navigateToScreen(AppScreen.glossary);
+                  } else if (tab == 'kundali') {
+                    viewModel.navigateToScreen(AppScreen.kundali);
                   }
                 },
               )
@@ -358,6 +338,14 @@ class _MainScreenState extends State<MainScreen> {
         return const HinduCalendarScreen();
       case AppScreen.panorama:
         return PanoramaScreen(
+          onBack: () => viewModel.navigateToScreen(AppScreen.home),
+        );
+      case AppScreen.kundali:
+        return KundaliGeneratorScreen(
+          onBack: () => viewModel.navigateToScreen(AppScreen.home),
+        );
+      case AppScreen.glossary:
+        return GlossaryScreen(
           onBack: () => viewModel.navigateToScreen(AppScreen.home),
         );
       case AppScreen.skyMap:
@@ -496,8 +484,8 @@ class _MainScreenState extends State<MainScreen> {
           NavButton(
             icon: Icons.inventory_2,
             label: 'AR/VR',
-            active: viewModel.currentScreen == AppScreen.arvr,
-            onTap: () => viewModel.navigateToScreen(AppScreen.arvr),
+            active: viewModel.currentScreen == AppScreen.panorama,
+            onTap: () => viewModel.navigateToScreen(AppScreen.panorama),
           ),
           NavButton(
             icon: viewModel.isHeritage ? Icons.school : Icons.compare_arrows,

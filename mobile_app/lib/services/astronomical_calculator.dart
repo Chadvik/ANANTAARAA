@@ -285,34 +285,52 @@ class AstronomicalCalculator {
   }
 
   /// Compute refined moon phase data for a given date
+  /// Matches web app's SunCalc.getMoonIllumination() approach
   static MoonPhaseInfo computeMoonPhaseInfo(DateTime date) {
     final jd = julianDateUTC(date.year, date.month, date.day) + 0.5;
     final sunLon = sunEclipticLongitude(jd);
     final moonLon = moonEclipticLongitude(jd);
-    final phaseAngle = fixAngle(moonLon - sunLon);
-    final illuminationFraction =
-        0.5 * (1 - math.cos(toRad(phaseAngle))); // 0 (new) - 1 (full)
-    final isWaxing = phaseAngle <= 180;
-    final label = _resolvePhaseLabel(illuminationFraction, isWaxing);
+    
+    // Calculate the angle between moon and sun (0-360 degrees)
+    final angleDiff = fixAngle(moonLon - sunLon);
+    
+    // Convert to normalized phase (0-1) like SunCalc.getMoonIllumination().phase
+    // 0 = new moon, 0.5 = full moon, 1 = new moon again
+    final phase = angleDiff / 360.0;
+    
+    // Calculate illumination fraction (0 = new, 1 = full)
+    // This matches the formula: 0.5 * (1 - cos(angle))
+    final illuminationFraction = 0.5 * (1 - math.cos(toRad(angleDiff)));
+    
+    // Phase angle for 3D visualization: phase * 360 (0-360 degrees)
+    // This matches web app's phaseAngle3D = moonIllumination.phase * 360
+    final phaseAngle3D = phase * 360.0;
+    
+    final isWaxing = phase < 0.5;
+    // Use phase (0-1) directly for label, matching web app logic
+    final label = _resolvePhaseLabel(phase);
 
     return MoonPhaseInfo(
-      phaseAngle: phaseAngle,
+      phaseAngle: phaseAngle3D, // Use the 3D phase angle (0-360) for visualization
       illuminationFraction: illuminationFraction,
       isWaxing: isWaxing,
       label: label,
     );
   }
 
-  static String _resolvePhaseLabel(double illumination, bool isWaxing) {
-    if (illumination <= 0.02) return "New Moon";
-    if (illumination >= 0.98) return "Full Moon";
-    if ((illumination - 0.5).abs() <= 0.03) {
-      return isWaxing ? "First Quarter" : "Last Quarter";
+  static String _resolvePhaseLabel(double phase) {
+    // Match web app's phase label logic exactly
+    // Uses phase value (0-1) directly, not illumination fraction
+    if (phase < 0.03 || phase > 0.97) {
+      return "New Moon";
     }
-    if (illumination < 0.5) {
-      return isWaxing ? "Waxing Crescent" : "Waning Crescent";
+    if (phase > 0.47 && phase < 0.53) {
+      return "Full Moon";
     }
-    return isWaxing ? "Waxing Gibbous" : "Waning Gibbous";
+    if (phase > 0.5) {
+      return "Waning";
+    }
+    return "Waxing";
   }
 }
 

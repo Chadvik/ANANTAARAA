@@ -1012,6 +1012,33 @@
         document.getElementById('day-slider').value = currentConfig.dayOfYear;
         document.getElementById('time-slider').value = currentConfig.timeOfDay;
         updateConfig(currentConfig);
+        
+        // Handle play/pause from external control
+        if (event.data.isPlaying !== undefined) {
+          const shouldPlay = event.data.isPlaying;
+          if (shouldPlay && !isPlaying) {
+            // External control wants to play - stop internal animation and let external control handle it
+            stopPlayAnimation();
+            isPlaying = true; // Set flag but don't start internal animation
+            const playBtn = document.getElementById('play-btn');
+            if (playBtn) playBtn.textContent = '⏸ Pause';
+          } else if (!shouldPlay && isPlaying) {
+            isPlaying = false;
+            stopPlayAnimation();
+            const playBtn = document.getElementById('play-btn');
+            if (playBtn) playBtn.textContent = '▶ Play';
+          }
+        }
+        
+        // When externally controlled, always update immediately when timeOfDay changes
+        // This allows smooth animation from parent component
+        if (event.data.timeOfDay !== undefined) {
+          currentConfig.timeOfDay = event.data.timeOfDay;
+          if (document.getElementById('time-slider')) {
+            document.getElementById('time-slider').value = currentConfig.timeOfDay;
+          }
+          updateConfig(currentConfig);
+        }
       }
     });
 
