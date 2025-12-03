@@ -16,7 +16,7 @@ import {
   ChevronLeft,
   ChevronRight,
   BookOpen,
-  GitCompare
+  GitCompare,
   Box,
   Cylinder
 } from "lucide-react";
