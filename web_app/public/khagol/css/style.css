@@ -1,269 +1,357 @@
+/* --- Global & Dark Theme --- */
 body {
-    font-family: 'Noto Sans Devanagari', sans-serif;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    min-height: 100vh;
-    background-color: #f0f0f0;
-    margin: 0;
-}
-h1 {
-    color: #333;
-    margin-bottom: 20px;
+  font-family: "Noto Sans Devanagari", sans-serif;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  background-color: #020617; /* Dark Navy Background */
+  color: #e2e8f0;
+  margin: 0;
 }
 
+h1 {
+  color: #d4a574; /* Gold */
+  margin-bottom: 20px;
+  text-shadow: 0 0 10px rgba(212, 165, 116, 0.3);
+}
+
+/* --- Container --- */
 #zodiac-container {
-    position: relative; /* Crucial: Establishes positioning context */
-    width: 100vmin; /* Use viewport units for responsiveness */
-    max-width: 800px;
-    height: 95vmin;
-    max-height: 800px;
-    margin: auto;
-    display: flex; /* Make it a flex container */
-    justify-content: center; /* Center children horizontally */
-    align-items: center; /* Center children vertically */
+  position: relative;
+  width: 100vmin;
+  max-width: 800px;
+  height: 95vmin;
+  max-height: 800px;
+  margin: auto;
+  display: flex;
+  justify-content: center;
+  align-items: center;
 }
 
 #zodiacWheel {
-    display: block;
-    width: 100%;
-    height: 100%;
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
-/* SVG Element Styles */
+/* --- SVG Chart Dark Mode Styles --- */
 .wheel-background {
-    fill: #fff;
-    stroke: #ccc;
-    stroke-width: 1;
+  fill: #0f172a; /* Dark Navy */
+  stroke: #334155; /* Slate Border */
+  stroke-width: 1;
 }
 
 .rashi-circle {
-    fill: none;
-    stroke: #aaa;
-    stroke-width: 1;
+  fill: none;
+  stroke: #475569; /* Lighter Slate */
+  stroke-width: 1;
 }
 
 .nakshatra-circle {
-    fill: none;
-    stroke: #bbb;
-    stroke-width: 1;
-    stroke-dasharray: 5, 3; /* Dashed line for distinction */
+  fill: none;
+  stroke: #475569;
+  stroke-width: 1;
+  stroke-dasharray: 5, 3;
 }
+
 .inner-circle {
-    fill: rgb(0, 0, 155);
+  fill: #1e293b; /* Mid Navy */
+  stroke: #334155;
 }
+
 .rashi-divider {
-    stroke: #ddd;
-    stroke-width: 1;
+  stroke: #334155;
+  stroke-width: 1;
 }
 
 .nakshatra-divider {
-    stroke: #ccc;
-    stroke-width: 0.5;  
+  stroke: #334155;
+  stroke-width: 0.5;
 }
 
 .rashi-text {
-    font-size: 14px; /* Adjust as needed */
-    font-weight: bold;
-    fill: #444;
-    text-anchor: middle; /* Center text horizontally */
-    dominant-baseline: middle; /* Center text vertically */
-    font-family: 'Noto Sans Devanagari', sans-serif;
+  font-size: 14px;
+  font-weight: bold;
+  fill: #e2e8f0; /* Light Text */
+  text-anchor: middle;
+  dominant-baseline: middle;
+  font-family: "Noto Sans Devanagari", sans-serif;
 }
 
 .nakshatra-text {
-    font-size: 10px; /* Adjust as needed */
-    fill: #666;
-    text-anchor: middle;
-    dominant-baseline: middle;
-    font-family: 'Noto Sans Devanagari', sans-serif;
+  font-size: 10px;
+  fill: #94a3b8; /* Dimmer Text */
+  text-anchor: middle;
+  dominant-baseline: middle;
+  font-family: "Noto Sans Devanagari", sans-serif;
 }
 
 .planet-text {
-    font-size: 12px;
-    fill: #0000cc; /* Blue for planets */
-    font-weight: bold;
-    text-anchor: middle;
-    dominant-baseline: middle;
-    cursor: default; /* Indicate it's not interactive (unless you add tooltips) */
-}
-.planet-position {
-    font-size: 9px;
-    fill: #cc0000; /* Red for degrees */
-    text-anchor: middle;
-    dominant-baseline: middle;
-}
-.selected-rashi-text {
-    font-size: 18px;
-    fill: #838;   
-    text-shadow: 0px 0px 2px #88aa99 ;
-}
-.selected-nakshatra-text {
-    fill: #388;   
-    text-shadow: 0px 0px 2px #88aa99;
-}
-.selection-line {
-    stroke: rgb(201, 114, 0); /* Or any highlight color */
-    stroke-width: 1.5;
-    stroke-dasharray: 5 3; /* Dashed line */
-    stroke-linecap: round;
-    pointer-events: none; /* Prevent the line itself from intercepting clicks */
+  font-size: 12px;
+  fill: #60a5fa; /* Light Blue for planets */
+  font-weight: bold;
+  text-anchor: middle;
+  dominant-baseline: middle;
+  cursor: default;
 }
 
+.planet-position {
+  font-size: 9px;
+  fill: #f87171; /* Light Red for degrees */
+  text-anchor: middle;
+  dominant-baseline: middle;
+}
+
+.selected-rashi-text {
+  font-size: 18px;
+  fill: #d4a574; /* Gold Highlight */
+  text-shadow: 0px 0px 5px rgba(212, 165, 116, 0.5);
+}
+
+.selected-nakshatra-text {
+  fill: #2dd4bf; /* Teal Highlight */
+  text-shadow: 0px 0px 5px rgba(45, 212, 191, 0.5);
+}
+
+.selection-line {
+  stroke: #d4a574;
+  stroke-width: 1.5;
+  stroke-dasharray: 5 3;
+  stroke-linecap: round;
+  pointer-events: none;
+}
 
 .orbit {
-    fill: none;
-    stroke: #444;
-    stroke-width: 0.5px;
-    stroke-dasharray: 2 2; 
+  fill: none;
+  stroke: #64748b;
+  stroke-width: 0.5px;
+  stroke-dasharray: 2 2;
 }
 
 .planet-label {
-    font-family: sans-serif;
-    fill: #000; 
-    cursor: pointer;
+  font-family: sans-serif;
+  fill: #e2e8f0;
+  cursor: pointer;
 }
 
-.planet-clickable .planet-body{
-    cursor: pointer;
-}
-.planet-clickable:hover{
-    filter: drop-shadow(0 0 2px #888);
+.planet-clickable .planet-body {
+  cursor: pointer;
+  stroke: #e2e8f0;
 }
 
-.planet-clickable:hover .planet-body  {
-    stroke: black;
-    stroke-width: 1px;
-    filter: brightness(1.2);
-    cursor: pointer;
+.planet-clickable:hover {
+  filter: drop-shadow(0 0 4px #d4a574);
 }
+
 .zodiac-text {
-    fill: #224499;
-    font-size: 10px;
-    font-family: sans-serif;
+  fill: #94a3b8;
+  font-size: 10px;
+  font-family: sans-serif;
 }
 
-.kundali-grid polygon, .kundali-grid line {
-    stroke: #656;
-    stroke-width: 1.5;
+/* Kundali Specifics */
+.kundali-grid polygon,
+.kundali-grid line {
+  stroke: #d4a574;
+  stroke-width: 1.5;
+  fill: none;
 }
 
 .kundali-house-labels text {
-    font-size: 12px;
-    fill: #555;
-    text-anchor: middle;
-    dominant-baseline: central;
+  font-size: 12px;
+  fill: #94a3b8;
+  text-anchor: middle;
+  dominant-baseline: central;
 }
 
 .kundali-house-labels .ascendant-marker {
-    fill: #FF0000;
+  fill: #f87171;
 }
 
 .planet-symbol {
-    font-size:14px;
-    text-anchor: middle;
-    dominant-baseline: central;
-    cursor: pointer; 
+  font-size: 14px;
+  text-anchor: middle;
+  dominant-baseline: central;
+  cursor: pointer;
+  fill: #e2e8f0;
 }
+
 .selected-planet {
-    filter: drop-shadow(0 0 3px yellow);
+  filter: drop-shadow(0 0 3px #d4a574);
 }
 
 .sun-label {
-    font-weight: bold;
+  font-weight: bold;
+  fill: #fcd34d;
 }
 .sun-body {
-    filter: drop-shadow(0 0 5px gold); /* Add a glow effect */
+  filter: drop-shadow(0 0 8px #fcd34d);
 }
 
+/* --- Control Panel (Glassmorphism) --- */
 #controls {
-    text-align: center;
-    font-size: 14px;
-    padding: 10px;
-    background-color: #f0f0f0; /* Light background for controls */
-    border: 1px solid #ccc;
-    border-radius: 5px;
-    display: inline-block; /* Center the block */
-    max-width: 90%; /* Prevent overflow on small screens */
-    box-sizing: border-box;
-    margin-bottom: 10px;
-}
-#controls .button1 {
-    padding: 4px 8px; /* Slightly more padding */
-    font-size: 14px;
-    font-weight: bold;
-    cursor: pointer;
-    border: 1px solid #555;
-    background-color: #e0e0e0;
-    border-radius: 3px;
-    vertical-align: middle;
-    line-height: 1.2;
-    min-width: 30px; /* Ensure minimum width */
-    text-align: center;
-    margin: 3px; /* Add margin around buttons */
-}
-#controls .button1:hover {
-    background-color: #d0d0d0;
-}
-#controls label {
-    margin: 0 5px 0 10px;
-    vertical-align: middle;
-}
-#controls input[type="number"] {
-    padding: 4px;
-    border-radius: 4px;
-    border: 1px solid #888;
-    vertical-align: middle;
-    font-size: 14px;
-}
-#current-date-display {
-    display: block; /* Put date on its own line */
-    font-weight: bold;
-    font-size: 1.1em;
-    color: #333;
-}
-#controls #year-input { width: 56px;}
-#controls #hour-input,
-#controls #minute-input {
-    width: 40px; /* Example: Make time inputs slightly narrower */
+  text-align: center;
+  font-size: 14px;
+  padding: 15px 20px;
+  background-color: rgba(30, 41, 59, 0.7);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+  border-radius: 16px;
+  display: inline-block;
+  max-width: 95%;
+  box-sizing: border-box;
+  margin-bottom: 20px;
+  color: #fff;
+  position: relative;
+  z-index: 10;
 }
 
+#current-date-display {
+  display: block;
+  font-weight: bold;
+  font-size: 1.2em;
+  color: #d4a574;
+  margin-bottom: 12px;
+  letter-spacing: 0.5px;
+}
+
+#controls .button1 {
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: bold;
+  cursor: pointer;
+  background-color: #d4a574;
+  color: #1e293b;
+  border: none;
+  border-radius: 8px;
+  vertical-align: middle;
+  line-height: 1.2;
+  min-width: 40px;
+  text-align: center;
+  margin: 4px;
+  transition: all 0.2s ease;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+#controls .button1:hover {
+  background-color: #e5b685;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(212, 165, 116, 0.3);
+}
+
+#controls input[type="number"] {
+  padding: 8px;
+  border-radius: 6px;
+  background-color: #0f172a;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #fff;
+  vertical-align: middle;
+  font-size: 14px;
+  margin: 0 2px;
+  outline: none;
+  transition: border-color 0.2s;
+  width: 50px;
+}
+
+#controls #year-input {
+  width: 60px;
+}
+
+#controls input[type="number"]:focus {
+  border-color: #d4a574;
+}
+
+#controls label {
+  margin: 0 5px 0 10px;
+  vertical-align: middle;
+  color: #94a3b8;
+}
+
+/* Pagination Links (Tabs) */
+.pagination {
+  margin-bottom: 10px;
+  background: rgba(30, 41, 59, 0.5);
+  border-radius: 8px;
+  padding: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  display: inline-block;
+}
+
+.pagination a {
+  color: #94a3b8;
+  float: left;
+  border-radius: 6px;
+  padding: 8px 16px;
+  text-decoration: none;
+  font-size: 14px;
+  transition: all 0.2s;
+}
+
+.pagination a.active {
+  color: #d4a574;
+  background-color: rgba(255, 255, 255, 0.1);
+  font-weight: 700;
+}
+
+.pagination a:hover:not(.active) {
+  background-color: rgba(255, 255, 255, 0.05);
+  color: #e2e8f0;
+}
+
+/* Corner Controls */
+.corner-controls {
+  color: #e2e8f0;
+  z-index: 20;
+  cursor: pointer;
+  background-color: rgba(30, 41, 59, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(8px);
+  border-radius: 8px;
+  padding: 10px;
+  font-size: 14px;
+  position: absolute;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+}
+
+#controls-top-left {
+  min-width: 150px;
+  top: 2%;
+  left: 5%;
+}
+#controls-top-right {
+  top: 2%;
+  right: 5%;
+}
+
+/* Time Scrubber */
 #time-scrubber {
-    width: 90%; /* Adjust width as needed */
-    height: 25px;
-    background-color: #555;
-    border: 1px solid #888;
-    border-radius: 5px;
-    cursor: ew-resize; /* East-West resize cursor indicates horizontal dragging */
-    margin: 5px auto; /* Center it a bit */
-    position: relative; /* Needed for positioning the indicator */
-    touch-action: none; /* Prevent scrolling on touch devices */
-    user-select: none; /* Prevent text selection during drag */
-    -webkit-user-select: none;
-    -moz-user-select: none;
-    -ms-user-select: none;
+  width: 90%;
+  height: 6px;
+  background-color: rgba(255, 255, 255, 0.1);
+  border: none;
+  border-radius: 3px;
+  cursor: ew-resize;
+  margin: 15px auto;
+  position: relative;
+  touch-action: none;
+  user-select: none;
 }
 
 #scrubber-indicator {
-    position: absolute;
-    left: 50%; /* Start in the middle */
-    top: 0;
-    width: 4px; /* Width of the indicator line */
-    height: 100%;
-    background-color: #eee;
-    transform: translateX(-50%); /* Center the indicator line */
-    pointer-events: none; /* Don't let the indicator interfere with dragging */
-    opacity: 0.7;
+  position: absolute;
+  left: 50%;
+  top: -6px;
+  width: 12px;
+  height: 18px;
+  background-color: #d4a574;
+  border-radius: 4px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  opacity: 1;
+  box-shadow: 0 0 10px rgba(212, 165, 116, 0.5);
 }
-
-/* Optional: Style change during active drag */
-#time-scrubber.active {
-    background-color: #999;
-    border-color: #aaa;
-}
-#time-scrubber.active #scrubber-indicator {
-    background-color: #fff;
-    opacity: 1;
-}
-
