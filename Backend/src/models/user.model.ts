@@ -11,6 +11,7 @@ export interface IUser extends Document {
   email?: string;
   phone?: string;
   profileImage?: string;
+  fcmTokens?: string[]; // Array of FCM tokens for push notifications
   createdAt: Date;
   updatedAt: Date;
 }
@@ -49,6 +50,11 @@ const userSchema = new Schema<IUser>(
     profileImage: {
       type: String,
       default: null
+    },
+    fcmTokens: {
+      type: [String],
+      default: [],
+      select: false // Don't include in default queries for security
     }
   },
   {

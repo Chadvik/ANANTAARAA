@@ -14,6 +14,8 @@ import { aiRoutes } from './ai.routes';
 import { stellariumRoutes } from './stellarium.routes';
 import { classroomRoutes } from './classroom.routes';
 import glossaryRoutes from './glossary.routes';
+import { notificationRoutes } from './notification.routes';
+import { astronomyRoutes } from './astronomy.routes';
 
 /**
  * Main Router
@@ -149,6 +151,16 @@ router.get('/', (req, res) => {
       },
       classroom: {
         lessons: 'GET /api/v1/classroom/lessons'
+      },
+      notifications: {
+        registerToken: 'POST /api/v1/notifications/register-token',
+        removeToken: 'POST /api/v1/notifications/remove-token',
+        sendToUser: 'POST /api/v1/notifications/send-to-user',
+        sendToDevice: 'POST /api/v1/notifications/send-to-device',
+        sendToUsers: 'POST /api/v1/notifications/send-to-users',
+        sendToTopic: 'POST /api/v1/notifications/send-to-topic',
+        subscribeTopic: 'POST /api/v1/notifications/subscribe-topic',
+        unsubscribeTopic: 'POST /api/v1/notifications/unsubscribe-topic'
       }
     },
     documentation: '/api-docs',
@@ -209,6 +221,8 @@ router.use('/ai', aiRoutes);
 router.use('/stellarium', stellariumRoutes);
 router.use('/classroom', classroomRoutes);
 router.use('/glossary', glossaryRoutes);
+router.use('/notifications', notificationRoutes);
+router.use('/astronomy', astronomyRoutes);
 
 export { router as apiRoutes };
 
