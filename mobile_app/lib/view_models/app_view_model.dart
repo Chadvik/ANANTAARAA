@@ -5,6 +5,7 @@ import '../models/yantra_model.dart';
 import '../models/community_post_model.dart';
 import '../models/user_model.dart';
 import '../services/session_service.dart';
+import '../services/fcm_service.dart';
 import '../api/api_manager.dart';
 
 class AppViewModel extends ChangeNotifier {
@@ -473,6 +474,16 @@ class AppViewModel extends ChangeNotifier {
     // Set token in API client
     if (authToken != null) {
       ApiManager().setAuthToken(authToken);
+      
+      // Initialize FCM and register token
+      try {
+        final fcmService = FcmService();
+        await fcmService.initialize(authToken: authToken);
+        await fcmService.registerTokenWithBackend(authToken);
+      } catch (e) {
+        print('FCM initialization failed: $e');
+        // Continue without FCM if it fails
+      }
     }
     
     notifyListeners();
@@ -488,6 +499,16 @@ class AppViewModel extends ChangeNotifier {
     // Set token in API client
     if (authToken != null) {
       ApiManager().setAuthToken(authToken);
+      
+      // Initialize FCM and register token
+      try {
+        final fcmService = FcmService();
+        await fcmService.initialize(authToken: authToken);
+        await fcmService.registerTokenWithBackend(authToken);
+      } catch (e) {
+        print('FCM initialization failed: $e');
+        // Continue without FCM if it fails
+      }
     }
     
     notifyListeners();

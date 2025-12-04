@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:livekit_client/livekit_client.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'core/app_theme.dart';
 import 'view_models/app_view_model.dart';
 import 'screens/auth_screen.dart';
@@ -15,6 +16,7 @@ import 'screens/placeholder_screens.dart';
 import 'screens/voice_assistant_wrapper.dart';
 import 'screens/hindu_calendar_screen.dart';
 import 'screens/stellarium_screen.dart';
+import 'screens/fcm_token_debug_screen.dart';
 import 'widgets/side_menu.dart';
 import 'widgets/nav_button.dart';
 import 'models/app_mode.dart';
@@ -22,8 +24,20 @@ import 'models/user_model.dart';
 import 'screens/panorama_screen.dart';
 import 'screens/glossary_screen.dart';
 import 'screens/kundali_generator_screen.dart';
+import 'services/fcm_service.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  
+  // Initialize Firebase
+  try {
+    await Firebase.initializeApp();
+    print('✅ Firebase initialized successfully');
+  } catch (e) {
+    print('❌ Firebase initialization failed: $e');
+    // Continue without Firebase if initialization fails
+  }
+  
   runApp(const AnantaraApp());
 }
 
@@ -280,6 +294,8 @@ class _MainScreenState extends State<MainScreen> {
                     viewModel.navigateToScreen(AppScreen.glossary);
                   } else if (tab == 'kundali') {
                     viewModel.navigateToScreen(AppScreen.kundali);
+                  } else if (tab == 'fcmToken') {
+                    viewModel.navigateToScreen(AppScreen.fcmToken);
                   }
                 },
               ),
@@ -352,6 +368,8 @@ class _MainScreenState extends State<MainScreen> {
         return StellariumScreen(
           onBack: () => viewModel.navigateToScreen(AppScreen.home),
         );
+      case AppScreen.fcmToken:
+        return const FcmTokenDebugScreen();
       default:
         return const SizedBox();
     }

@@ -245,6 +245,14 @@ class SideMenu extends StatelessWidget {
                             onTap: () {},
                           ),
                           _MenuItem(
+                            icon: Icons.notifications_active,
+                            label: 'FCM Token (Debug)',
+                            onTap: () {
+                              onNavigate('fcmToken');
+                              onClose();
+                            },
+                          ),
+                          _MenuItem(
                             icon: Icons.help_outline,
                             label: 'Help & Support',
                             onTap: () {},
