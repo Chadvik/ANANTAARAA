@@ -51,6 +51,7 @@ const router = Router();
  *                   example: v1
  *                 endpoints:
  *                   type: object
+ *                   additionalProperties: true
  *                   properties:
  *                     health:
  *                       type: string
@@ -82,6 +83,52 @@ const router = Router();
  *                         getUserById:
  *                           type: string
  *                           example: GET /api/v1/users/:id
+ *                     delete:
+ *                       type: object
+ *                       properties:
+ *                         deleteUser:
+ *                           type: string
+ *                           example: DELETE /api/v1/users/:id
+ *                         deleteYantra:
+ *                           type: string
+ *                           example: DELETE /api/v1/yantras/:id
+ *                         deletePost:
+ *                           type: string
+ *                           example: DELETE /api/v1/posts/:id
+ *                         deletePostByAdmin:
+ *                           type: string
+ *                           example: DELETE /api/v1/posts/:id/admin
+ *                         deleteComment:
+ *                           type: string
+ *                           example: DELETE /api/v1/comments/:id
+ *                         deleteGlossaryTerm:
+ *                           type: string
+ *                           example: DELETE /api/v1/glossary/:id
+ *                     newApis:
+ *                       type: object
+ *                       description: Recently added APIs (no authentication required)
+ *                       properties:
+ *                         deleteUser:
+ *                           type: string
+ *                           example: DELETE /api/v1/users/:id
+ *                         deleteYantra:
+ *                           type: string
+ *                           example: DELETE /api/v1/yantras/:id
+ *                         updateYantra:
+ *                           type: string
+ *                           example: PUT /api/v1/yantras/:id
+ *                         deletePostByAdmin:
+ *                           type: string
+ *                           example: DELETE /api/v1/posts/:id/admin
+ *                         createGlossaryTerm:
+ *                           type: string
+ *                           example: POST /api/v1/glossary
+ *                         updateGlossaryTerm:
+ *                           type: string
+ *                           example: PUT /api/v1/glossary/:id
+ *                         deleteGlossaryTerm:
+ *                           type: string
+ *                           example: DELETE /api/v1/glossary/:id
  *                 documentation:
  *                   type: string
  *                   example: /api-docs
@@ -109,7 +156,26 @@ router.get('/', (req, res) => {
       },
       yantras: {
         list: 'GET /api/v1/yantras',
-        getById: 'GET /api/v1/yantras/:id'
+        getById: 'GET /api/v1/yantras/:id',
+        create: 'POST /api/v1/yantras',
+        update: 'PUT /api/v1/yantras/:id'
+      },
+      delete: {
+        deleteUser: 'DELETE /api/v1/users/:id',
+        deleteYantra: 'DELETE /api/v1/yantras/:id',
+        deletePost: 'DELETE /api/v1/posts/:id',
+        deletePostByAdmin: 'DELETE /api/v1/posts/:id/admin',
+        deleteComment: 'DELETE /api/v1/comments/:id',
+        deleteGlossaryTerm: 'DELETE /api/v1/glossary/:id'
+      },
+      newApis: {
+        deleteUser: 'DELETE /api/v1/users/:id',
+        deleteYantra: 'DELETE /api/v1/yantras/:id',
+        updateYantra: 'PUT /api/v1/yantras/:id',
+        deletePostByAdmin: 'DELETE /api/v1/posts/:id/admin',
+        createGlossaryTerm: 'POST /api/v1/glossary',
+        updateGlossaryTerm: 'PUT /api/v1/glossary/:id',
+        deleteGlossaryTerm: 'DELETE /api/v1/glossary/:id'
       },
       panchangam: {
         daily: 'GET /api/v1/panchangam/daily',

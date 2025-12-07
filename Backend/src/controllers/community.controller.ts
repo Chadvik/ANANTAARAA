@@ -412,6 +412,21 @@ export class CommunityController {
   });
 
   /**
+   * Delete a post by admin
+   * DELETE /api/v1/posts/:id/admin
+   */
+  deletePostByAdmin = asyncHandler(async (req: Request, res: Response) => {
+    const { id } = req.params;
+    
+    await this.communityService.deletePostByAdmin(id);
+    
+    res.json({
+      success: true,
+      message: 'Post deleted successfully by admin'
+    });
+  });
+
+  /**
    * Get attachment/file by path
    * GET /api/v1/attachments/:path
    */

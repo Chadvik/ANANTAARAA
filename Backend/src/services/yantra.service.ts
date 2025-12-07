@@ -115,5 +115,98 @@ export class YantraService {
       mode: yantra.mode
     };
   }
+
+  /**
+   * Update a yantra
+   */
+  async updateYantra(
+    id: string,
+    yantraData: {
+      name?: string;
+      subtitle?: string;
+      img_url?: string;
+      tags?: string[];
+      full_description?: string;
+      image_gallery?: string[];
+      details?: {
+        theory?: string;
+        formula?: string;
+        materials?: string;
+        accuracy?: string;
+      };
+      mode?: 'heritage' | 'scientist' | 'both';
+    }
+  ): Promise<any> {
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      throw new CustomError('Invalid yantra ID', 400);
+    }
+
+    const yantra = await YantraModel.findById(id);
+    if (!yantra) {
+      throw new CustomError('Yantra not found', 404);
+    }
+
+    // If name is being updated, check if it's available (unless it's the same yantra)
+    if (yantraData.name && yantraData.name !== yantra.name) {
+      const existingYantra = await YantraModel.findOne({ 
+        name: yantraData.name,
+        _id: { $ne: id }
+      });
+      if (existingYantra) {
+        throw new CustomError('Yantra with this name already exists', 400);
+      }
+    }
+
+    // Build update object
+    const updateData: any = {};
+    if (yantraData.name !== undefined) updateData.name = yantraData.name;
+    if (yantraData.subtitle !== undefined) updateData.subtitle = yantraData.subtitle;
+    if (yantraData.img_url !== undefined) updateData.imgUrl = yantraData.img_url;
+    if (yantraData.tags !== undefined) updateData.tags = yantraData.tags;
+    if (yantraData.full_description !== undefined) updateData.fullDescription = yantraData.full_description;
+    if (yantraData.image_gallery !== undefined) updateData.imageGallery = yantraData.image_gallery;
+    if (yantraData.details !== undefined) {
+      // Merge details object
+      updateData.details = {
+        ...yantra.details.toObject(),
+        ...yantraData.details
+      };
+    }
+    if (yantraData.mode !== undefined) updateData.mode = yantraData.mode;
+
+    const updatedYantra = await YantraModel.findByIdAndUpdate(
+      id,
+      updateData,
+      { new: true, runValidators: true }
+    );
+
+    return {
+      id: updatedYantra!._id.toString(),
+      name: updatedYantra!.name,
+      subtitle: updatedYantra!.subtitle,
+      img_url: updatedYantra!.imgUrl,
+      tags: updatedYantra!.tags,
+      full_description: updatedYantra!.fullDescription,
+      image_gallery: updatedYantra!.imageGallery,
+      details: updatedYantra!.details,
+      mode: updatedYantra!.mode
+    };
+  }
+
+  /**
+   * Delete a yantra
+   */
+  async deleteYantra(id: string): Promise<void> {
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      throw new CustomError('Invalid yantra ID', 400);
+    }
+
+    const yantra = await YantraModel.findById(id);
+    if (!yantra) {
+      throw new CustomError('Yantra not found', 404);
+    }
+
+    await YantraModel.findByIdAndDelete(id);
+  }
 }
 

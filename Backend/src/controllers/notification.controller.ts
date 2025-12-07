@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import { firebaseService, NotificationPayload, NotificationOptions } from '../services/firebase.service';
 import { asyncHandler, CustomError } from '../middlewares/errorHandler';
 import { UserModel } from '../models/user.model';
+import { userLocationService } from '../services/userLocation.service';
 
 /**
  * Notification Controller
@@ -15,7 +16,7 @@ export class NotificationController {
    */
   registerToken = asyncHandler(async (req: Request, res: Response, next: NextFunction) => {
     const userId = (req as any).user?.id || (req as any).user?._id;
-    const { fcm_token } = req.body;
+    const { fcm_token, latitude, longitude } = req.body;
 
     if (!userId) {
       throw new CustomError('User authentication required', 401);
@@ -23,6 +24,15 @@ export class NotificationController {
 
     if (!fcm_token || typeof fcm_token !== 'string') {
       throw new CustomError('FCM token is required', 400);
+    }
+
+    // Validate location if provided
+    if (latitude !== undefined && (typeof latitude !== 'number' || latitude < -90 || latitude > 90)) {
+      throw new CustomError('Invalid latitude. Must be a number between -90 and 90', 400);
+    }
+
+    if (longitude !== undefined && (typeof longitude !== 'number' || longitude < -180 || longitude > 180)) {
+      throw new CustomError('Invalid longitude. Must be a number between -180 and 180', 400);
     }
 
     // Add token to user's FCM tokens array (avoid duplicates)
@@ -39,14 +49,31 @@ export class NotificationController {
     // Add token if not already present
     if (!user.fcmTokens.includes(fcm_token)) {
       user.fcmTokens.push(fcm_token);
-      await user.save();
     }
+
+    // Update location if provided
+    if (latitude !== undefined && longitude !== undefined) {
+      user.latitude = latitude;
+      user.longitude = longitude;
+      user.locationUpdatedAt = new Date();
+      
+      // Save location to Firebase Firestore
+      try {
+        await userLocationService.saveUserLocation(userId, latitude, longitude);
+      } catch (err) {
+        // Log error but don't fail the request
+        console.error('[NotificationController] Failed to save location to Firestore:', err);
+      }
+    }
+
+    await user.save();
 
     res.status(200).json({
       success: true,
       message: 'FCM token registered successfully',
       data: {
-        token_count: user.fcmTokens.length
+        token_count: user.fcmTokens.length,
+        location_updated: latitude !== undefined && longitude !== undefined
       }
     });
   });

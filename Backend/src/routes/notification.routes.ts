@@ -34,6 +34,14 @@ const notificationController = new NotificationController();
  *                 type: string
  *                 description: FCM registration token from the mobile device
  *                 example: "dK3x9mP2QrS:APA91bH..."
+ *               latitude:
+ *                 type: number
+ *                 description: User's current location latitude (optional)
+ *                 example: 28.6139
+ *               longitude:
+ *                 type: number
+ *                 description: User's current location longitude (optional)
+ *                 example: 77.2090
  *     responses:
  *       200:
  *         description: Token registered successfully
@@ -50,7 +58,15 @@ router.post(
       .notEmpty()
       .withMessage('FCM token is required')
       .isString()
-      .withMessage('FCM token must be a string')
+      .withMessage('FCM token must be a string'),
+    body('latitude')
+      .optional()
+      .isFloat({ min: -90, max: 90 })
+      .withMessage('Latitude must be a number between -90 and 90'),
+    body('longitude')
+      .optional()
+      .isFloat({ min: -180, max: 180 })
+      .withMessage('Longitude must be a number between -180 and 180')
   ]),
   notificationController.registerToken
 );

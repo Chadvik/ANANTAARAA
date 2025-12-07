@@ -8,7 +8,7 @@ API_VERSION=v1
 API_PREFIX=/api
 
 # CORS Configuration
-CORS_ORIGIN_WEB=http://localhost:3001
+CORS_ORIGIN_WEB=*
 CORS_ORIGIN_MOBILE=*
 
 # JWT Configuration
@@ -35,32 +35,27 @@ TWILIO_AUTH_TOKEN=aaceb008ed8b1d4287898d644c9ad793
 # or
 TWILIO_FROM_NUMBER=+19063656136
 
+
 # Firebase Cloud Messaging (FCM) Configuration
 # Option 1: Use service account JSON file path (Recommended)
 FIREBASE_PROJECT_ID=anantara-d8059
 FIREBASE_SERVICE_ACCOUNT_PATH=./anantara-d8059-firebase-adminsdk-fbsvc-6cd2841a4a.json
 
+
+
+ASTRONOMY_API_APP_ID=cd90d5f9-9a70-42cc-b7a1-396febc39cf9
+ASTRONOMY_API_APP_SECRET=5a799ef72e052393c14175e3e1f1890f68dbd5b881e1b849f81c06c6f12e1c48476c1c58e6d1a80275231db5fb032ccd5c2a78f8be63998f0e6260782f04ab73de19bb452c43a3e4bf5b8137546fa246c3b42e03cba9f44fa260da7d670c3308f6e5705a2a97e550f067c52658181fef
+NASA_API_KEY=pTF751Fh3yN8Rwr1W8nXQd446yB9MzOj2NjyhrZf
 # Option 2: Use environment variables (Alternative)
 # FIREBASE_PROJECT_ID=anantara-d8059
 # FIREBASE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\nYOUR_PRIVATE_KEY\n-----END PRIVATE KEY-----\n"
 # FIREBASE_CLIENT_EMAIL=firebase-adminsdk-xxxxx@anantara-d8059.iam.gserviceaccount.com
 
-# AstronomyAPI Configuration
-# Get credentials from https://docs.astronomyapi.com/
-ASTRONOMY_API_APP_ID=your-astronomyapi-app-id
-ASTRONOMY_API_APP_SECRET=your-astronomyapi-app-secret
-# Optional override for base URL
-# ASTRONOMY_API_BASE_URL=https://api.astronomyapi.com/api/v2
-
-# NASA API Configuration
-# Get an API key from https://api.nasa.gov/
-NASA_API_KEY=your-nasa-api-key
-# Optional override for base URL
-# NASA_API_BASE_URL=https://api.nasa.gov
-
-# Astronomy notifications (default location and interval)
-# Default location near Mumbai (change as needed)
+# Default location for sky notifications (fallback if user location is not available)
+# Users' current locations are now used dynamically from MongoDB/Firestore
 ASTRONOMY_DEFAULT_LAT=19.07
 ASTRONOMY_DEFAULT_LON=72.87
-# Interval in milliseconds (default 5 minutes)
+
+# Interval in milliseconds (5 minutes = 300000)
+# Notifications run every N milliseconds using dynamic user locations and current date
 ASTRONOMY_NOTIFICATION_INTERVAL_MS=300000

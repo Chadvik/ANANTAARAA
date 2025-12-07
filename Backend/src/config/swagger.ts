@@ -782,6 +782,10 @@ All errors follow a consistent format:
       {
         name: 'Astronomy',
         description: 'Astronomy events and visibility information powered by AstronomyAPI and NASA (APOD), with results cached in Firebase Firestore'
+      },
+      {
+        name: 'New APIs',
+        description: 'Recently added APIs - no authentication required'
       }
     ]
   },
