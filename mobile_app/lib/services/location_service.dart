@@ -10,8 +10,8 @@ class LocationService {
   LocationService._internal();
 
   Position? _currentPosition;
-  bool _isInitialized = false;
   bool _hasPermission = false;
+  bool _isInitializing = false;
 
   /// Get the current location
   Position? get currentPosition => _currentPosition;
@@ -30,45 +30,51 @@ class LocationService {
 
   /// Request location permission and initialize location service
   /// Call this as soon as app opens to request permission
+  /// Always checks and requests permission on every app start
   Future<void> requestPermissionAndInitialize() async {
-    if (_isInitialized) {
-      debugPrint('Location Service already initialized');
+    // Prevent concurrent initialization attempts
+    if (_isInitializing) {
+      debugPrint('⏳ Location Service initialization already in progress');
       return;
     }
-
+    
+    _isInitializing = true;
+    
     try {
       // Check if location services are enabled
       final enabled = await Geolocator.isLocationServiceEnabled();
       if (!enabled) {
         debugPrint('⚠️ Location services are disabled');
-        _isInitialized = true;
+        _hasPermission = false;
         return;
       }
 
-      // Check current permission status
+      // Always check current permission status on app start
       LocationPermission permission = await Geolocator.checkPermission();
+      debugPrint('📍 Current location permission status: $permission');
       
+      // Request permission if denied (will show dialog if not denied forever)
       if (permission == LocationPermission.denied) {
-        // Request permission
+        debugPrint('📱 Requesting location permission...');
         permission = await Geolocator.requestPermission();
+        debugPrint('📍 Permission request result: $permission');
       }
 
       if (permission == LocationPermission.deniedForever) {
-        debugPrint('❌ Location permission denied forever');
+        debugPrint('❌ Location permission denied forever - user must enable in settings');
         _hasPermission = false;
-        _isInitialized = true;
         return;
       }
 
       if (permission == LocationPermission.denied) {
         debugPrint('❌ Location permission denied');
         _hasPermission = false;
-        _isInitialized = true;
         return;
       }
 
+      // Permission granted (whileInUse or always)
       _hasPermission = true;
-      debugPrint('✅ Location permission granted');
+      debugPrint('✅ Location permission granted: $permission');
 
       // Get current location
       await _refreshLocation();
@@ -80,11 +86,11 @@ class LocationService {
       //   _saveLocationLocally(position);
       // });
 
-      _isInitialized = true;
       debugPrint('✅ Location Service initialized successfully');
     } catch (e) {
       debugPrint('❌ Location Service initialization failed: $e');
-      _isInitialized = true; // Mark as initialized even on error to prevent retry loops
+    } finally {
+      _isInitializing = false;
     }
   }
 
