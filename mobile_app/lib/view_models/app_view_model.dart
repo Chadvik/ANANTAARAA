@@ -447,6 +447,15 @@ class AppViewModel extends ChangeNotifier {
         // Restore auth token to API client
         ApiManager().setAuthToken(savedToken);
         
+        // Register FCM token with backend (FCM was already initialized on app startup)
+        try {
+          final fcmService = FcmService();
+          await fcmService.initialize(authToken: savedToken);
+        } catch (e) {
+          print('FCM token registration failed on session restore: $e');
+          // Continue without FCM if it fails
+        }
+        
         _currentScreen = AppScreen.onboarding;
       } else {
         // No session found, show auth screen
@@ -475,13 +484,13 @@ class AppViewModel extends ChangeNotifier {
     if (authToken != null) {
       ApiManager().setAuthToken(authToken);
       
-      // Initialize FCM and register token
+      // Register FCM token with backend (FCM was already initialized on app startup)
       try {
         final fcmService = FcmService();
+        // This will register the existing token with backend if FCM was already initialized
         await fcmService.initialize(authToken: authToken);
-        await fcmService.registerTokenWithBackend(authToken);
       } catch (e) {
-        print('FCM initialization failed: $e');
+        print('FCM token registration failed: $e');
         // Continue without FCM if it fails
       }
     }
@@ -500,13 +509,13 @@ class AppViewModel extends ChangeNotifier {
     if (authToken != null) {
       ApiManager().setAuthToken(authToken);
       
-      // Initialize FCM and register token
+      // Register FCM token with backend (FCM was already initialized on app startup)
       try {
         final fcmService = FcmService();
+        // This will register the existing token with backend if FCM was already initialized
         await fcmService.initialize(authToken: authToken);
-        await fcmService.registerTokenWithBackend(authToken);
       } catch (e) {
-        print('FCM initialization failed: $e');
+        print('FCM token registration failed: $e');
         // Continue without FCM if it fails
       }
     }

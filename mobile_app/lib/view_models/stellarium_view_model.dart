@@ -1,12 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:intl/intl.dart';
 
 import '../models/celestial_object.dart';
 import '../models/stellarium_chat_message.dart';
 import '../services/stellarium_service.dart';
+import '../services/location_service.dart';
 
 class StellariumViewModel extends ChangeNotifier {
   StellariumViewModel({StellariumService? service})
@@ -185,24 +185,20 @@ class StellariumViewModel extends ChangeNotifier {
     _setStatus('Syncing GPS...');
 
     try {
-      final enabled = await Geolocator.isLocationServiceEnabled();
-      if (!enabled) {
-        throw Exception('Location services disabled.');
+      // Use centralized location service
+      final locationService = LocationService();
+      
+      // Get current location from service
+      var position = await locationService.getCurrentLocation();
+      
+      if (position == null) {
+        // If location not available, try to refresh
+        position = await locationService.refreshLocation();
+        if (position == null) {
+          throw Exception('Location not available. Please enable location services.');
+        }
       }
 
-      var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-      }
-
-      if (permission == LocationPermission.denied ||
-          permission == LocationPermission.deniedForever) {
-        throw Exception('Location permission denied.');
-      }
-
-      final position = await Geolocator.getCurrentPosition(
-        desiredAccuracy: LocationAccuracy.high,
-      );
       _latitude = position.latitude;
       _longitude = position.longitude;
       _setStatus('Pinned to GPS coordinates.');

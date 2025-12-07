@@ -1,6 +1,6 @@
 class ApiConfig {
   // Base URL - Update this with your actual API base URL
-  static const String baseUrl = 'https://localhost:7000';
+  static const String baseUrl = 'https://w3f4lpt9-7000.inc1.devtunnels.ms';
   
   // API Version
   static const String apiVersion = 'v1';
