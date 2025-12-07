@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "868988262038",
+    "project_id": "anantara-d8059",
+    "storage_bucket": "anantara-d8059.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:868988262038:android:759b8d54014d26f42b14b7",
+        "android_client_info": {
+          "package_name": "com.example.anantara"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDwcMyWbFW46MRmMYdHqm4haUDI7NuBcx8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -584,6 +584,141 @@ All errors follow a consistent format:
               description: 'Timestamp when the term was last updated'
             }
           }
+        },
+        // Astronomy Data Schema
+        AstronomyData: {
+          type: 'object',
+          description: 'Combined astronomy data for a given date and location, stored in Firebase Firestore',
+          properties: {
+            id: {
+              type: 'string',
+              example: '2025-12-04_19.07_72.87',
+              description: 'Document ID: <date>_<lat>_<lon>'
+            },
+            date: {
+              type: 'string',
+              format: 'date',
+              example: '2025-12-04',
+              description: 'Date for which the data was computed (YYYY-MM-DD)'
+            },
+            location: {
+              type: 'object',
+              description: 'Observation location',
+              properties: {
+                lat: {
+                  type: 'number',
+                  example: 19.07,
+                  description: 'Latitude in decimal degrees'
+                },
+                lon: {
+                  type: 'number',
+                  example: 72.87,
+                  description: 'Longitude in decimal degrees'
+                }
+              }
+            },
+            source: {
+              type: 'object',
+              description: 'Information about which external sources were used',
+              properties: {
+                astronomyApi: {
+                  type: 'boolean',
+                  example: true,
+                  description: 'Whether AstronomyAPI data is present'
+                },
+                nasaApod: {
+                  type: 'boolean',
+                  example: true,
+                  description: 'Whether NASA APOD data is present'
+                }
+              }
+            },
+            astronomyApiData: {
+              type: 'object',
+              nullable: true,
+              description: 'Raw response from AstronomyAPI bodies/positions endpoint (structure follows AstronomyAPI docs)'
+            },
+            nasaApodData: {
+              type: 'object',
+              nullable: true,
+              description: 'Raw response from NASA Astronomy Picture of the Day (APOD) API'
+            },
+            visibleBodies: {
+              type: 'array',
+              nullable: true,
+              description: 'Derived visibility information for major solar system bodies at the requested time',
+              items: {
+                type: 'object',
+                properties: {
+                  id: {
+                    type: 'string',
+                    example: 'mars',
+                    description: 'Body identifier from AstronomyAPI (e.g., mars, venus, jupiter)'
+                  },
+                  name: {
+                    type: 'string',
+                    example: 'Mars',
+                    description: 'Human-friendly name of the body'
+                  },
+                  visible: {
+                    type: 'boolean',
+                    example: true,
+                    description: 'Whether the body is above the horizon at the selected time'
+                  },
+                  altitudeDeg: {
+                    type: 'number',
+                    example: 25.4,
+                    description: 'Altitude in degrees above the horizon (> 0 means above horizon)'
+                  },
+                  azimuthDeg: {
+                    type: 'number',
+                    example: 240.0,
+                    description: 'Azimuth in degrees (0° = North, 90° = East, 180° = South, 270° = West)'
+                  },
+                  magnitude: {
+                    type: 'number',
+                    nullable: true,
+                    example: 1.3,
+                    description: 'Apparent magnitude (brightness); lower or negative values are brighter'
+                  }
+                }
+              }
+            },
+            visibilitySummary: {
+              type: 'array',
+              nullable: true,
+              description: 'Human-readable sentences summarizing which planets or bodies are visible and where to look',
+              items: {
+                type: 'string',
+                example: 'Today, Mars is above the horizon (22.5°) in the SW sky and is bright enough to see with the naked eye.'
+              }
+            },
+            createdAt: {
+              type: 'string',
+              format: 'date-time',
+              description: 'Firestore creation timestamp',
+              example: '2025-12-04T10:00:00.000Z'
+            },
+            updatedAt: {
+              type: 'string',
+              format: 'date-time',
+              description: 'Firestore last update timestamp',
+              example: '2025-12-04T10:05:00.000Z'
+            }
+          }
+        },
+        // Astronomy API Success Response
+        AstronomyResponse: {
+          type: 'object',
+          properties: {
+            success: {
+              type: 'boolean',
+              example: true
+            },
+            data: {
+              $ref: '#/components/schemas/AstronomyData'
+            }
+          }
         }
       }
     },
@@ -643,6 +778,14 @@ All errors follow a consistent format:
       {
         name: 'Glossary',
         description: 'Glossary terms for scientific and heritage terminology'
+      },
+      {
+        name: 'Astronomy',
+        description: 'Astronomy events and visibility information powered by AstronomyAPI and NASA (APOD), with results cached in Firebase Firestore'
+      },
+      {
+        name: 'New APIs',
+        description: 'Recently added APIs - no authentication required'
       }
     ]
   },

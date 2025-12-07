@@ -14,6 +14,8 @@ import { aiRoutes } from './ai.routes';
 import { stellariumRoutes } from './stellarium.routes';
 import { classroomRoutes } from './classroom.routes';
 import glossaryRoutes from './glossary.routes';
+import { notificationRoutes } from './notification.routes';
+import { astronomyRoutes } from './astronomy.routes';
 
 /**
  * Main Router
@@ -49,6 +51,7 @@ const router = Router();
  *                   example: v1
  *                 endpoints:
  *                   type: object
+ *                   additionalProperties: true
  *                   properties:
  *                     health:
  *                       type: string
@@ -80,6 +83,52 @@ const router = Router();
  *                         getUserById:
  *                           type: string
  *                           example: GET /api/v1/users/:id
+ *                     delete:
+ *                       type: object
+ *                       properties:
+ *                         deleteUser:
+ *                           type: string
+ *                           example: DELETE /api/v1/users/:id
+ *                         deleteYantra:
+ *                           type: string
+ *                           example: DELETE /api/v1/yantras/:id
+ *                         deletePost:
+ *                           type: string
+ *                           example: DELETE /api/v1/posts/:id
+ *                         deletePostByAdmin:
+ *                           type: string
+ *                           example: DELETE /api/v1/posts/:id/admin
+ *                         deleteComment:
+ *                           type: string
+ *                           example: DELETE /api/v1/comments/:id
+ *                         deleteGlossaryTerm:
+ *                           type: string
+ *                           example: DELETE /api/v1/glossary/:id
+ *                     newApis:
+ *                       type: object
+ *                       description: Recently added APIs (no authentication required)
+ *                       properties:
+ *                         deleteUser:
+ *                           type: string
+ *                           example: DELETE /api/v1/users/:id
+ *                         deleteYantra:
+ *                           type: string
+ *                           example: DELETE /api/v1/yantras/:id
+ *                         updateYantra:
+ *                           type: string
+ *                           example: PUT /api/v1/yantras/:id
+ *                         deletePostByAdmin:
+ *                           type: string
+ *                           example: DELETE /api/v1/posts/:id/admin
+ *                         createGlossaryTerm:
+ *                           type: string
+ *                           example: POST /api/v1/glossary
+ *                         updateGlossaryTerm:
+ *                           type: string
+ *                           example: PUT /api/v1/glossary/:id
+ *                         deleteGlossaryTerm:
+ *                           type: string
+ *                           example: DELETE /api/v1/glossary/:id
  *                 documentation:
  *                   type: string
  *                   example: /api-docs
@@ -107,7 +156,26 @@ router.get('/', (req, res) => {
       },
       yantras: {
         list: 'GET /api/v1/yantras',
-        getById: 'GET /api/v1/yantras/:id'
+        getById: 'GET /api/v1/yantras/:id',
+        create: 'POST /api/v1/yantras',
+        update: 'PUT /api/v1/yantras/:id'
+      },
+      delete: {
+        deleteUser: 'DELETE /api/v1/users/:id',
+        deleteYantra: 'DELETE /api/v1/yantras/:id',
+        deletePost: 'DELETE /api/v1/posts/:id',
+        deletePostByAdmin: 'DELETE /api/v1/posts/:id/admin',
+        deleteComment: 'DELETE /api/v1/comments/:id',
+        deleteGlossaryTerm: 'DELETE /api/v1/glossary/:id'
+      },
+      newApis: {
+        deleteUser: 'DELETE /api/v1/users/:id',
+        deleteYantra: 'DELETE /api/v1/yantras/:id',
+        updateYantra: 'PUT /api/v1/yantras/:id',
+        deletePostByAdmin: 'DELETE /api/v1/posts/:id/admin',
+        createGlossaryTerm: 'POST /api/v1/glossary',
+        updateGlossaryTerm: 'PUT /api/v1/glossary/:id',
+        deleteGlossaryTerm: 'DELETE /api/v1/glossary/:id'
       },
       panchangam: {
         daily: 'GET /api/v1/panchangam/daily',
@@ -149,6 +217,16 @@ router.get('/', (req, res) => {
       },
       classroom: {
         lessons: 'GET /api/v1/classroom/lessons'
+      },
+      notifications: {
+        registerToken: 'POST /api/v1/notifications/register-token',
+        removeToken: 'POST /api/v1/notifications/remove-token',
+        sendToUser: 'POST /api/v1/notifications/send-to-user',
+        sendToDevice: 'POST /api/v1/notifications/send-to-device',
+        sendToUsers: 'POST /api/v1/notifications/send-to-users',
+        sendToTopic: 'POST /api/v1/notifications/send-to-topic',
+        subscribeTopic: 'POST /api/v1/notifications/subscribe-topic',
+        unsubscribeTopic: 'POST /api/v1/notifications/unsubscribe-topic'
       }
     },
     documentation: '/api-docs',
@@ -209,6 +287,8 @@ router.use('/ai', aiRoutes);
 router.use('/stellarium', stellariumRoutes);
 router.use('/classroom', classroomRoutes);
 router.use('/glossary', glossaryRoutes);
+router.use('/notifications', notificationRoutes);
+router.use('/astronomy', astronomyRoutes);
 
 export { router as apiRoutes };
 

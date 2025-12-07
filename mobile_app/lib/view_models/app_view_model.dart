@@ -5,6 +5,7 @@ import '../models/yantra_model.dart';
 import '../models/community_post_model.dart';
 import '../models/user_model.dart';
 import '../services/session_service.dart';
+import '../services/fcm_service.dart';
 import '../api/api_manager.dart';
 
 class AppViewModel extends ChangeNotifier {
@@ -446,6 +447,15 @@ class AppViewModel extends ChangeNotifier {
         // Restore auth token to API client
         ApiManager().setAuthToken(savedToken);
         
+        // Register FCM token with backend (FCM was already initialized on app startup)
+        try {
+          final fcmService = FcmService();
+          await fcmService.initialize(authToken: savedToken);
+        } catch (e) {
+          print('FCM token registration failed on session restore: $e');
+          // Continue without FCM if it fails
+        }
+        
         _currentScreen = AppScreen.onboarding;
       } else {
         // No session found, show auth screen
@@ -473,6 +483,16 @@ class AppViewModel extends ChangeNotifier {
     // Set token in API client
     if (authToken != null) {
       ApiManager().setAuthToken(authToken);
+      
+      // Register FCM token with backend (FCM was already initialized on app startup)
+      try {
+        final fcmService = FcmService();
+        // This will register the existing token with backend if FCM was already initialized
+        await fcmService.initialize(authToken: authToken);
+      } catch (e) {
+        print('FCM token registration failed: $e');
+        // Continue without FCM if it fails
+      }
     }
     
     notifyListeners();
@@ -488,6 +508,16 @@ class AppViewModel extends ChangeNotifier {
     // Set token in API client
     if (authToken != null) {
       ApiManager().setAuthToken(authToken);
+      
+      // Register FCM token with backend (FCM was already initialized on app startup)
+      try {
+        final fcmService = FcmService();
+        // This will register the existing token with backend if FCM was already initialized
+        await fcmService.initialize(authToken: authToken);
+      } catch (e) {
+        print('FCM token registration failed: $e');
+        // Continue without FCM if it fails
+      }
     }
     
     notifyListeners();

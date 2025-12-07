@@ -80,5 +80,55 @@ export class YantraController {
       data: { yantra }
     });
   });
+
+  /**
+   * Update a yantra
+   * PUT /api/v1/yantras/:id
+   */
+  updateYantra = asyncHandler(async (req: Request, res: Response, next: NextFunction) => {
+    const { id } = req.params;
+    const {
+      name,
+      subtitle,
+      img_url,
+      tags,
+      full_description,
+      image_gallery,
+      details,
+      mode
+    } = req.body;
+
+    const yantra = await this.yantraService.updateYantra(id, {
+      name,
+      subtitle,
+      img_url,
+      tags,
+      full_description,
+      image_gallery,
+      details,
+      mode
+    });
+
+    res.status(200).json({
+      success: true,
+      message: 'Yantra updated successfully',
+      data: { yantra }
+    });
+  });
+
+  /**
+   * Delete a yantra
+   * DELETE /api/v1/yantras/:id
+   */
+  deleteYantra = asyncHandler(async (req: Request, res: Response, next: NextFunction) => {
+    const { id } = req.params;
+
+    await this.yantraService.deleteYantra(id);
+
+    res.status(200).json({
+      success: true,
+      message: 'Yantra deleted successfully'
+    });
+  });
 }
 

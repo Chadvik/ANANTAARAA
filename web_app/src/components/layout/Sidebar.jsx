@@ -18,7 +18,7 @@ import {
   BookOpen,
   GitCompare,
   Box,
-  Cylinder
+  Cylinder,
 } from "lucide-react";
 import { MagneticButton, Levitating } from "../ui/Shared";
 import { COLORS } from "../../data/constants";
@@ -86,7 +86,6 @@ export const Sidebar = ({
 
   const isActive = (path) => location.pathname === path;
 
-  // Navigate to profile on click
   const handleProfileClick = () => {
     navigate("/profile");
   };
@@ -181,17 +180,30 @@ export const Sidebar = ({
             label: "Community Forum",
             color: "white",
           },
-          { path: "/heritage", icon: Compass, label: "Heritage Explorer", color: COLORS.gold },
-          { path: "/scientist", icon: Atom, label: "Scientist Lab", color: COLORS.cyan },
-          { path: "/scientist/yantra-comparison", icon: GitCompare, label: "Yantra Comparison", color: COLORS.cyan },
-          { path: "/calendar", icon: Calendar, label: "Hindu Calendar", color: "#F472B6" },
-          { path: "/stellarium", icon: Globe, label: "Stellarium Sky", color: "#60A5FA" },
-          { path: "/kundali", icon: Star, label: "Kundali Generator", color: "#A855F7" },
-          { path: "/glossary", icon: BookOpen, label: "Glossary", color: "#F59E0B" },
-          { path: "/yantra-3d", icon: Box, label: "Shanku Yantra Builder", color: "#10B981" },
-          { path: "/rama-yantra-3d", icon: Cylinder, label: "Rama Yantra Builder", color: "#8B5CF6" },
-          { path: "/samrat-yantra-3d", icon: Triangle, label: "Samrat Yantra Builder", color: "#FFBA4A" },
-          { path: "/community", icon: Users, label: "Community Forum", color: "white" },
+          {
+            path: "/scientist/yantra-comparison",
+            icon: GitCompare,
+            label: "Yantra Comparison",
+            color: COLORS.cyan,
+          },
+          {
+            path: "/yantra-3d",
+            icon: Box,
+            label: "Shanku Yantra Builder",
+            color: "#10B981",
+          },
+          {
+            path: "/rama-yantra-3d",
+            icon: Cylinder,
+            label: "Rama Yantra Builder",
+            color: "#8B5CF6",
+          },
+          {
+            path: "/samrat-yantra-3d",
+            icon: Triangle,
+            label: "Samrat Yantra Builder",
+            color: "#FFBA4A",
+          },
         ].map((item, i) => (
           <div
             key={item.path}
@@ -252,7 +264,7 @@ export const Sidebar = ({
           </button>
         </div>
 
-        {/* CLICKABLE PROFILE SECTION */}
+        {/* Profile */}
         <div
           onClick={handleProfileClick}
           className={`flex items-center ${

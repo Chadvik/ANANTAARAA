@@ -11,6 +11,10 @@ export interface IUser extends Document {
   email?: string;
   phone?: string;
   profileImage?: string;
+  fcmTokens?: string[]; // Array of FCM tokens for push notifications
+  latitude?: number; // User's current location latitude
+  longitude?: number; // User's current location longitude
+  locationUpdatedAt?: Date; // Timestamp when location was last updated
   createdAt: Date;
   updatedAt: Date;
 }
@@ -48,6 +52,27 @@ const userSchema = new Schema<IUser>(
     },
     profileImage: {
       type: String,
+      default: null
+    },
+    fcmTokens: {
+      type: [String],
+      default: [],
+      select: false // Don't include in default queries for security
+    },
+    latitude: {
+      type: Number,
+      default: null,
+      min: -90,
+      max: 90
+    },
+    longitude: {
+      type: Number,
+      default: null,
+      min: -180,
+      max: 180
+    },
+    locationUpdatedAt: {
+      type: Date,
       default: null
     }
   },

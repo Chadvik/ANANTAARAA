@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
 import '../data/festivals_2025.dart';
 import '../models/calendar_date_model.dart';
@@ -9,6 +8,7 @@ import '../models/panchang_model.dart';
 import '../services/astronomical_calculator.dart';
 import '../services/panchang_service.dart';
 import '../services/widget_service.dart';
+import '../services/location_service.dart';
 
 class LocationInfo {
   final double latitude;
@@ -294,27 +294,36 @@ class HinduCalendarViewModel extends ChangeNotifier {
       _isLocating = true;
       notifyListeners();
 
-      LocationPermission permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
+      // Use centralized location service
+      final locationService = LocationService();
+      
+      // Get current location from service
+      final position = await locationService.getCurrentLocation();
+      
+      if (position == null) {
+        // If location not available, try to refresh
+        final refreshed = await locationService.refreshLocation();
+        if (refreshed == null) {
+          _isLocating = false;
+          notifyListeners();
+          return;
+        }
       }
-      if (permission == LocationPermission.deniedForever ||
-          permission == LocationPermission.denied) {
+
+      final finalPosition = position ?? await locationService.getCurrentLocation();
+      if (finalPosition == null) {
         _isLocating = false;
         notifyListeners();
         return;
       }
 
-      final position = await Geolocator.getCurrentPosition(
-        desiredAccuracy: LocationAccuracy.high,
-      );
       final reverseName = await _reverseGeocode(
-        position.latitude,
-        position.longitude,
+        finalPosition.latitude,
+        finalPosition.longitude,
       );
       _location = _location.copyWith(
-        latitude: position.latitude,
-        longitude: position.longitude,
+        latitude: finalPosition.latitude,
+        longitude: finalPosition.longitude,
         label: reverseName ?? 'My Location',
         timezoneHours: DateTime.now().timeZoneOffset.inHours.toDouble(),
       );

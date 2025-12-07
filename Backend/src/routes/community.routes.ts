@@ -2,6 +2,8 @@ import { Router } from 'express';
 import { CommunityController } from '../controllers/community.controller';
 import { validateUser } from '../middlewares/validateUser';
 import { uploadMultiple } from '../middlewares/upload';
+import { authenticate } from '../middlewares/auth';
+import { requireAdmin } from '../middlewares/admin';
 
 const router = Router();
 const communityController = new CommunityController();
@@ -814,5 +816,39 @@ router.post(
  *         description: User not found
  */
 router.get('/user/:user_id', communityController.getPostsByUserId);
+
+/**
+ * @swagger
+ * /posts/{id}/admin:
+ *   delete:
+ *     summary: Delete a post by admin
+ *     description: Deletes a post by admin. No authentication required. All comments on the post will also be deleted.
+ *     tags: [Community, New APIs]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: "[REQUIRED] Post ID to delete"
+ *         example: "507f1f77bcf86cd799439011"
+ *     responses:
+ *       200:
+ *         description: Post deleted successfully by admin
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                   example: Post deleted successfully by admin
+ *       404:
+ *         description: Post not found
+ */
+router.delete('/:id/admin', communityController.deletePostByAdmin);
 
 export { router as communityRoutes };

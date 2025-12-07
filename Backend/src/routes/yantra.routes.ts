@@ -267,5 +267,128 @@ router.post(
  */
 router.get('/:id', yantraController.getYantraById);
 
+/**
+ * @swagger
+ * /yantras/{id}:
+ *   put:
+ *     summary: Update a Yantra
+ *     description: Updates an existing astronomical instrument/yantra. All fields are optional.
+ *     tags: [Yantras, New APIs]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Yantra ID to update
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               name:
+ *                 type: string
+ *                 description: Name of the yantra
+ *               subtitle:
+ *                 type: string
+ *                 description: Subtitle or short description
+ *               img_url:
+ *                 type: string
+ *                 description: Main image URL
+ *               tags:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *                 description: Tags for categorization
+ *               full_description:
+ *                 type: string
+ *                 description: Full detailed description
+ *               image_gallery:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *                 description: Array of image URLs
+ *               details:
+ *                 type: object
+ *                 properties:
+ *                   theory:
+ *                     type: string
+ *                   formula:
+ *                     type: string
+ *                   materials:
+ *                     type: string
+ *                   accuracy:
+ *                     type: string
+ *               mode:
+ *                 type: string
+ *                 enum: [heritage, scientist, both]
+ *                 description: Mode availability
+ *     responses:
+ *       200:
+ *         description: Yantra updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                   example: Yantra updated successfully
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     yantra:
+ *                       type: object
+ *       400:
+ *         description: Validation error or yantra name already exists
+ *       404:
+ *         description: Yantra not found
+ */
+router.put(
+  '/:id',
+  validateRequest([
+    body('mode').optional().isIn(['heritage', 'scientist', 'both']).withMessage('Mode must be heritage, scientist, or both')
+  ]),
+  yantraController.updateYantra
+);
+
+/**
+ * @swagger
+ * /yantras/{id}:
+ *   delete:
+ *     summary: Delete a Yantra
+ *     description: Deletes an astronomical instrument/yantra by its ID
+ *     tags: [Yantras, New APIs]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Yantra ID to delete
+ *     responses:
+ *       200:
+ *         description: Yantra deleted successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                   example: Yantra deleted successfully
+ *       404:
+ *         description: Yantra not found
+ */
+router.delete('/:id', yantraController.deleteYantra);
+
 export { router as yantraRoutes };
 

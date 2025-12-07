@@ -38,3 +38,7 @@ coverage/
 tmp/
 temp/
 
+# Firebase service account keys (SECURITY: Never commit these!)
+*-firebase-adminsdk-*.json
+firebase-service-account.json
+
