@@ -148,6 +148,8 @@ export default function App() {
           {/* Admin Routes */}
           <Route path="/admin" element={<AdminLayout />}>
             <Route index element={<div className="text-center py-20 text-white/50">Welcome to Admin Dashboard. Select a module from the sidebar.</div>} />
+            {/* ljsljfhl */}
+
             <Route path="yantras" element={<YantraManager />} />
             <Route path="community" element={<CommunityModerator />} />
             <Route path="users" element={<UserManager />} />
