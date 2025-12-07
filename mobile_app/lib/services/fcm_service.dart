@@ -9,6 +9,7 @@ import 'location_service.dart';
 
 /// Firebase Cloud Messaging Service
 /// Handles FCM token management and registration with backend
+@pragma('vm:entry-point')
 class FcmService {
   static final FcmService _instance = FcmService._internal();
   factory FcmService() => _instance;
@@ -319,6 +320,7 @@ class FcmService {
 
   /// Setup background message handler
   /// This must be a top-level function
+  @pragma('vm:entry-point')
   static Future<void> backgroundMessageHandler(RemoteMessage message) async {
     debugPrint('📬 Background message received: ${message.notification?.title}');
     // Handle background notification here

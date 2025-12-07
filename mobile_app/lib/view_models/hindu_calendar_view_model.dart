@@ -329,8 +329,8 @@ class HinduCalendarViewModel extends ChangeNotifier {
       );
       // Save location for widget (non-blocking)
       _widgetService.saveLocation(
-        latitude: position.latitude,
-        longitude: position.longitude,
+        latitude: finalPosition.latitude,
+        longitude: finalPosition.longitude,
         label: reverseName ?? 'My Location',
         timezoneHours: DateTime.now().timeZoneOffset.inHours.toDouble(),
       ).then((_) {
