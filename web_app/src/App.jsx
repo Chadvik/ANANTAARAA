@@ -21,6 +21,7 @@ import { AdminLayout } from "./features/admin/AdminLayout.jsx";
 import { YantraManager } from "./features/admin/YantraManager.jsx";
 import { UserManager } from "./features/admin/UserManager.jsx";
 import { CommunityModerator } from "./features/admin/CommunityModerator.jsx";
+import { GlossaryManager } from "./features/admin/GlossaryManager.jsx"; 
 
 // UI
 import { DayBackground, StarField } from "./components/ui/Backgrounds.jsx";
@@ -56,10 +57,7 @@ export default function App() {
 
   const isLanding = location.pathname === "/";
   const isLogin = location.pathname === "/login";
-  // Check if we are on any admin route
   const isAdmin = location.pathname.startsWith("/admin");
-  
-  // Show Sidebar everywhere EXCEPT Landing, Login, and Admin
   const shouldShowSidebar = !isLanding && !isLogin && !isAdmin;
 
   useEffect(() => {
@@ -83,7 +81,13 @@ export default function App() {
   const handleLogin = (userData) => {
     saveSession(userData);
     setUser(userData);
-    navigate("/");
+    
+    // REDIRECT LOGIC
+    if (userData.role === 'Admin') {
+        navigate("/admin");
+    } else {
+        navigate("/");
+    }
   };
 
   const handleLogout = () => {
@@ -103,7 +107,6 @@ export default function App() {
     );
   }
 
-  // FIX: Only apply 'cursor-none' if we are NOT in admin mode
   const containerClass = `font-sans selection:bg-[#D4A574] selection:text-[#2D3E5F] bg-[#2D3E5F] min-h-screen relative overflow-hidden ${
     !isAdmin ? "cursor-none" : ""
   }`;
@@ -111,7 +114,6 @@ export default function App() {
   return (
     <div className={containerClass}>
 
-      {/* Only show custom cursor on non-admin pages */}
       {!isAdmin && <SmoothFollower />}
       {!isAdmin && (isDay ? <DayBackground /> : <StarField />)}
 
@@ -126,7 +128,6 @@ export default function App() {
         />
       )}
 
-      {/* Adjust padding: 0 for full screens (Landing/Login/Admin), otherwise based on collapse state */}
       <main 
         className={`bg-transparent min-h-screen transition-all duration-300 relative z-10 
           ${!shouldShowSidebar ? "pl-0" : isSidebarCollapsed ? "pl-20" : "pl-64"}`}
@@ -148,11 +149,10 @@ export default function App() {
           {/* Admin Routes */}
           <Route path="/admin" element={<AdminLayout />}>
             <Route index element={<div className="text-center py-20 text-white/50">Welcome to Admin Dashboard. Select a module from the sidebar.</div>} />
-            {/* ljsljfhl */}
-
             <Route path="yantras" element={<YantraManager />} />
             <Route path="community" element={<CommunityModerator />} />
             <Route path="users" element={<UserManager />} />
+            <Route path="glossary" element={<GlossaryManager />} />
           </Route>
         </Routes>
       </main>

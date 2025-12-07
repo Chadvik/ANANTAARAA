@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Database, Download, Target, Box, Compass, ChevronLeft, ChevronRight, GitCompare } from "lucide-react";
+import { Database, Download, Target, Box, Compass, ChevronLeft, ChevronRight, GitCompare, Triangle, Cylinder, Hammer } from "lucide-react";
 import { Header } from "../components/layout/Header";
 import { WebCard, SpotlightCard } from "../components/ui/Shared";
 import { YANTRAS } from "../data/constants";
@@ -43,7 +43,6 @@ export const ScientistDashboard = () => {
     return () => clearInterval(interval);
   }, [autoRotatePaused, ROTATION_INTERVAL]);
 
-  // Resume rotation after manual interaction
   useEffect(() => {
     if (!autoRotatePaused) return;
     const timeout = setTimeout(() => setAutoRotatePaused(false), ROTATION_RESUME_DELAY);
@@ -93,6 +92,8 @@ export const ScientistDashboard = () => {
       />
 
       <div className="p-8 max-w-[1600px] mx-auto animate-fade-in pb-24">
+        
+        {/* --- MAIN DASHBOARD: PREVIEW --- */}
         <div className="grid grid-cols-12 gap-8 mb-12">
           {/* Illustration Preview */}
           <div
@@ -204,6 +205,50 @@ export const ScientistDashboard = () => {
           </div>
         </div>
 
+        {/* --- 3D INSTRUMENT BUILDERS --- */}
+        <div className="mb-12">
+          <div className="flex items-center gap-3 mb-6 border-b border-white/10 pb-4">
+            <Hammer className="text-[#D4A574]" size={24} />
+            <h3 className="text-2xl font-serif font-bold text-white">3D Instrument Constructors</h3>
+            <span className="ml-auto text-xs text-white/40 uppercase tracking-widest">Build & Customize</span>
+          </div>
+          
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+             <SpotlightCard className="group cursor-pointer hover:border-[#FFBA4A]/50 transition-all" onClick={() => navigate('/samrat-yantra-3d')}>
+                <div className="h-40 bg-[#FFBA4A]/10 rounded-xl mb-4 flex items-center justify-center group-hover:bg-[#FFBA4A]/20 transition-colors border border-[#FFBA4A]/20">
+                    <Triangle size={48} className="text-[#FFBA4A]" />
+                </div>
+                <h4 className="text-lg font-bold text-white mb-2 group-hover:text-[#FFBA4A] transition-colors">Samrat Yantra Builder</h4>
+                <p className="text-white/60 text-xs leading-relaxed">Construct the Supreme Instrument to measure solar time with precision.</p>
+                <div className="mt-4 flex items-center gap-2 text-[#FFBA4A] text-xs font-bold uppercase tracking-wider opacity-0 group-hover:opacity-100 transition-opacity">
+                    Start Building <ChevronRight size={14} />
+                </div>
+             </SpotlightCard>
+
+             <SpotlightCard className="group cursor-pointer hover:border-[#8B5CF6]/50 transition-all" onClick={() => navigate('/rama-yantra-3d')}>
+                <div className="h-40 bg-[#8B5CF6]/10 rounded-xl mb-4 flex items-center justify-center group-hover:bg-[#8B5CF6]/20 transition-colors border border-[#8B5CF6]/20">
+                    <Cylinder size={48} className="text-[#8B5CF6]" />
+                </div>
+                <h4 className="text-lg font-bold text-white mb-2 group-hover:text-[#8B5CF6] transition-colors">Rama Yantra Builder</h4>
+                <p className="text-white/60 text-xs leading-relaxed">Build the cylindrical instrument for altitude and azimuth measurements.</p>
+                <div className="mt-4 flex items-center gap-2 text-[#8B5CF6] text-xs font-bold uppercase tracking-wider opacity-0 group-hover:opacity-100 transition-opacity">
+                    Start Building <ChevronRight size={14} />
+                </div>
+             </SpotlightCard>
+
+             <SpotlightCard className="group cursor-pointer hover:border-[#10B981]/50 transition-all" onClick={() => navigate('/yantra-3d')}>
+                <div className="h-40 bg-[#10B981]/10 rounded-xl mb-4 flex items-center justify-center group-hover:bg-[#10B981]/20 transition-colors border border-[#10B981]/20">
+                    <Box size={48} className="text-[#10B981]" />
+                </div>
+                <h4 className="text-lg font-bold text-white mb-2 group-hover:text-[#10B981] transition-colors">Shanku Yantra Builder</h4>
+                <p className="text-white/60 text-xs leading-relaxed">Design the ancient gnomon for shadow tracking and calculations.</p>
+                <div className="mt-4 flex items-center gap-2 text-[#10B981] text-xs font-bold uppercase tracking-wider opacity-0 group-hover:opacity-100 transition-opacity">
+                    Start Building <ChevronRight size={14} />
+                </div>
+             </SpotlightCard>
+          </div>
+        </div>
+
         {/* Sliding gallery */}
         <div>
           <div className="flex items-center justify-between mb-6">
@@ -228,7 +273,6 @@ export const ScientistDashboard = () => {
             className="relative overflow-hidden rounded-2xl bg-[#0F172A]/60 border border-white/5"
             onMouseEnter={pauseAutoRotate}
           >
-            {/* Previous Button */}
             <button
               onClick={handlePrevYantra}
               className="absolute left-4 top-1/2 -translate-y-1/2 z-10 bg-black/50 backdrop-blur-sm text-white rounded-full p-3 hover:bg-[#06B6D4] hover:text-white transition-all border border-white/10 hover:scale-110 shadow-lg"
@@ -237,7 +281,6 @@ export const ScientistDashboard = () => {
               <ChevronLeft size={24} />
             </button>
 
-            {/* Next Button */}
             <button
               onClick={handleNextYantra}
               className="absolute right-4 top-1/2 -translate-y-1/2 z-10 bg-black/50 backdrop-blur-sm text-white rounded-full p-3 hover:bg-[#06B6D4] hover:text-white transition-all border border-white/10 hover:scale-110 shadow-lg"

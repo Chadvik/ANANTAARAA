@@ -18,7 +18,9 @@ import {
   BookOpen,
   GitCompare,
   Box,
-  Cylinder
+  Cylinder,
+  Orbit,
+  Sparkles
 } from "lucide-react";
 import { MagneticButton, Levitating } from "../ui/Shared";
 import { COLORS } from "../../data/constants";
@@ -86,7 +88,6 @@ export const Sidebar = ({
 
   const isActive = (path) => location.pathname === path;
 
-  // Navigate to profile on click
   const handleProfileClick = () => {
     navigate("/profile");
   };
@@ -120,8 +121,8 @@ export const Sidebar = ({
               <h1 className="font-serif font-bold text-lg text-white tracking-wider whitespace-nowrap">
                 ANANTAARAA
               </h1>
-              <p className="text-[9px] text-[#D4A574] uppercase tracking-widest whitespace-nowrap">
-                Web Platform
+              <p className="text-[9px] text-[#D4A574] uppercase tracking-widest whitespace-nowrap flex items-center gap-1">
+                <Sparkles size={8} /> Web Platform
               </p>
             </div>
           )}
@@ -139,55 +140,15 @@ export const Sidebar = ({
       {/* Navigation Items */}
       <div className="flex-1 py-6 px-3 space-y-2 overflow-y-auto scrollbar-hide overflow-x-hidden">
         {[
-          {
-            path: "/heritage",
-            icon: Compass,
-            label: "Heritage Explorer",
-            color: COLORS.gold,
-          },
-          {
-            path: "/scientist",
-            icon: Atom,
-            label: "Scientist Lab",
-            color: COLORS.cyan,
-          },
-          {
-            path: "/calendar",
-            icon: Calendar,
-            label: "Hindu Calendar",
-            color: "#F472B6",
-          },
-          {
-            path: "/stellarium",
-            icon: Globe,
-            label: "Stellarium Sky",
-            color: "#60A5FA",
-          },
-          {
-            path: "/kundali",
-            icon: Star,
-            label: "Kundali Generator",
-            color: "#A855F7",
-          },
-          {
-            path: "/glossary",
-            icon: BookOpen,
-            label: "Glossary",
-            color: "#F59E0B",
-          },
-          {
-            path: "/community",
-            icon: Users,
-            label: "Community Forum",
-            color: "white",
-          },
           { path: "/heritage", icon: Compass, label: "Heritage Explorer", color: COLORS.gold },
           { path: "/scientist", icon: Atom, label: "Scientist Lab", color: COLORS.cyan },
           { path: "/scientist/yantra-comparison", icon: GitCompare, label: "Yantra Comparison", color: COLORS.cyan },
           { path: "/calendar", icon: Calendar, label: "Hindu Calendar", color: "#F472B6" },
           { path: "/stellarium", icon: Globe, label: "Stellarium Sky", color: "#60A5FA" },
+          { path: "/planetary-motion", icon: Orbit, label: "Planetary Motion", color: "#38BDF8" },
           { path: "/kundali", icon: Star, label: "Kundali Generator", color: "#A855F7" },
           { path: "/glossary", icon: BookOpen, label: "Glossary", color: "#F59E0B" },
+          // 3D Builders included in list as requested
           { path: "/yantra-3d", icon: Box, label: "Shanku Yantra Builder", color: "#10B981" },
           { path: "/rama-yantra-3d", icon: Cylinder, label: "Rama Yantra Builder", color: "#8B5CF6" },
           { path: "/samrat-yantra-3d", icon: Triangle, label: "Samrat Yantra Builder", color: "#FFBA4A" },
@@ -196,7 +157,7 @@ export const Sidebar = ({
           <div
             key={item.path}
             className="animate-slide-up"
-            style={{ animationDelay: `${i * 0.1}s` }}
+            style={{ animationDelay: `${i * 0.05}s` }}
           >
             <SidebarItem
               icon={item.icon}

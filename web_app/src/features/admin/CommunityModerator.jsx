@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Trash2, AlertTriangle, MessageCircle, Heart, Loader2 } from 'lucide-react';
+import { Trash2, MessageCircle, Heart, Loader2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 export const CommunityModerator = () => {
@@ -13,20 +13,19 @@ export const CommunityModerator = () => {
 
   const fetchPosts = async () => {
     try {
-      const res = await fetch('/api/v1/posts?limit=100', { // Fetch more for admin view
+      const res = await fetch('/api/v1/posts?limit=50', { 
         headers: { 'Authorization': `Bearer ${user?.token}` }
       });
       const data = await res.json();
       
-      // FIX: The API returns data.data = { posts: [], total: ..., page: ... }
-      // We need to extract the 'posts' array specifically.
-      if (data.success && data.data && Array.isArray(data.data.posts)) {
-        setPosts(data.data.posts);
-      } else if (data.success && Array.isArray(data.data)) {
-        // Fallback in case API structure changes
-        setPosts(data.data);
-      } else {
-        setPosts([]);
+      if (data.success) {
+        if (Array.isArray(data.data)) {
+          setPosts(data.data);
+        } else if (data.data && Array.isArray(data.data.posts)) {
+          setPosts(data.data.posts);
+        } else {
+          setPosts([]);
+        }
       }
     } catch (err) {
       console.error(err);
@@ -36,26 +35,28 @@ export const CommunityModerator = () => {
     }
   };
 
-  const handleDelete = async (postId) => {
-    if (!confirm("Are you sure you want to delete this post? This action is irreversible.")) return;
+  const handleAdminDelete = async (postId) => {
+    if (!confirm("ADMIN ACTION: Are you sure you want to force delete this post?")) return;
     
     try {
-      const res = await fetch(`/api/v1/posts/${postId}`, {
+      // Use the new Admin-specific endpoint
+      const res = await fetch(`/api/v1/posts/${postId}/admin`, {
         method: 'DELETE',
         headers: { 
-          'Content-Type': 'application/json',
           'Authorization': `Bearer ${user?.token}` 
-        },
-        body: JSON.stringify({ user_id: user.uid })
+        }
       });
       
-      if (res.ok) {
-        setPosts(posts.filter(p => p.id !== postId && p._id !== postId));
+      const data = await res.json();
+
+      if (res.ok && data.success) {
+        setPosts(prev => prev.filter(p => (p.id || p._id) !== postId));
       } else {
-        alert("Failed to delete. You might not have permission.");
+        alert(data.message || "Failed to delete post.");
       }
     } catch (err) {
       console.error(err);
+      alert("Network error occurred.");
     }
   };
 
@@ -64,7 +65,7 @@ export const CommunityModerator = () => {
       <div className="flex justify-between items-center">
         <div>
           <h2 className="text-3xl font-serif font-bold text-white">Community Moderation</h2>
-          <p className="text-white/50 text-sm mt-1">Review and manage community content</p>
+          <p className="text-white/50 text-sm mt-1">Review and remove inappropriate content</p>
         </div>
       </div>
 
@@ -76,7 +77,6 @@ export const CommunityModerator = () => {
         ) : (
           posts.map(post => (
             <div key={post.id || post._id} className="bg-[#1e293b] border border-white/5 rounded-xl p-6 flex gap-4 group hover:border-white/10 transition-colors">
-              {/* User Avatar */}
               <div className="w-12 h-12 rounded-full bg-[#D4A574] flex items-center justify-center text-[#0f172a] font-bold text-lg flex-shrink-0 overflow-hidden">
                 {post.author?.profileImage ? (
                   <img src={post.author.profileImage} alt="avatar" className="w-full h-full object-cover" />
@@ -92,9 +92,9 @@ export const CommunityModerator = () => {
                     <span className="text-xs text-white/40">{new Date(post.createdAt).toLocaleDateString()} at {new Date(post.createdAt).toLocaleTimeString()}</span>
                   </div>
                   <button 
-                    onClick={() => handleDelete(post.id || post._id)}
+                    onClick={() => handleAdminDelete(post.id || post._id)}
                     className="p-2 bg-red-500/10 text-red-400 rounded-lg hover:bg-red-500 hover:text-white transition-all opacity-0 group-hover:opacity-100"
-                    title="Delete Post"
+                    title="Force Delete (Admin)"
                   >
                     <Trash2 size={18} />
                   </button>
