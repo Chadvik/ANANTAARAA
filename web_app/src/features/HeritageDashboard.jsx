@@ -1,10 +1,12 @@
 import React, { useState, useEffect, memo } from "react";
 import { useNavigate } from "react-router-dom";
-import { Scan, Box, Moon, MapPin, Sun, Sparkles, Compass, ChevronLeft, ChevronRight, X, Globe, Satellite, AlertTriangle, Loader2, Zap, Triangle, Cylinder, Hammer } from "lucide-react";
+// ADDED: Box to imports
+import { Scan, Box, Moon, MapPin, Sun, Sparkles, Compass, ChevronLeft, ChevronRight, X, Globe, Satellite, AlertTriangle, Loader2, Zap, Triangle, Cylinder, Hammer, Play } from "lucide-react";
 import { Header } from "../components/layout/Header";
 import { SpotlightCard, WebCard } from "../components/ui/Shared";
 import { YANTRAS } from "../data/constants";
 import { fetchNASAData } from "../utils/nasaApi";
+// REMOVED: import { fetchAstronomyEvents } from "../utils/astronomyApi";
 
 // ----- Helper components (stable) -----
 const ViewerArea = memo(({ selectedYantra, yantraSrcMap, yantraNames, yantraImages, openInNewTab, goPrev, goNext }) => (
@@ -189,50 +191,50 @@ export const HeritageDashboard = () => {
               </div>
             ) : (
               <div className="space-y-4 relative z-10">
-                {/* 1. Asteroid Flyby (NeoWs) */}
+                {/* 1. Asteroid Flyby */}
                 <div className="flex justify-between items-center border-b border-white/10 pb-3">
                   <span className="text-sm text-white/70 flex items-center gap-2">
                     <Satellite size={14} className="text-white/50" /> Asteroid Flyby
                   </span>
                   <div className="text-right">
                     <span className="text-sm font-bold text-white block">
-                      {nasaData.asteroid.name}
+                      {nasaData?.asteroid?.name || "-"}
                     </span>
                     <span className="text-[10px] text-white/40 font-mono">
-                      Dist: {nasaData.asteroid.missDistance}
+                      Dist: {nasaData?.asteroid?.missDistance || "-"}
                     </span>
                   </div>
                 </div>
 
-                {/* 2. Space Weather (DONKI GST) */}
+                {/* 2. Space Weather */}
                 <div className="flex justify-between items-center border-b border-white/10 pb-3">
                   <span className="text-sm text-white/70 flex items-center gap-2">
                     <Zap size={14} className="text-[#fbbf24]" /> Space Weather
                   </span>
                   <div className="text-right">
                     <span className="text-sm font-bold text-white block">
-                      {nasaData.storm.kpIndex}
+                      {nasaData?.storm?.kpIndex || "No Storm"}
                     </span>
                     <span className="text-[10px] text-white/40">
-                      {nasaData.storm.startTime}
+                      Detected: {nasaData?.storm?.startTime || "N/A"}
                     </span>
                   </div>
                 </div>
 
-                {/* 3. Solar Activity (DONKI FLR) */}
+                {/* 3. Solar Activity */}
                 <div className="flex justify-between items-center">
                   <span className="text-sm text-white/70 flex items-center gap-2">
                     <Sun size={14} className="text-[#fbbf24]" /> Solar Flares
                   </span>
-                  <span className="text-sm font-bold" style={{color: nasaData.solar.color}}>
-                    {nasaData.solar.status}
+                  <span className="text-sm font-bold" style={{color: nasaData?.solar?.color || '#fff'}}>
+                    {nasaData?.solar?.status || "Normal"}
                   </span>
                 </div>
               </div>
             )}
           </SpotlightCard>
           
-          {/* APOD Card */}
+          {/* APOD Card (Modified to handle Videos) */}
           {loading ? (
              <div className="h-40 bg-[#38bdf8]/10 rounded-[32px] animate-pulse"></div>
           ) : nasaData && nasaData.apod ? (
@@ -240,13 +242,34 @@ export const HeritageDashboard = () => {
               className="h-40 bg-black rounded-[32px] p-6 relative overflow-hidden text-white flex flex-col justify-end group cursor-pointer hover:shadow-[0_0_30px_rgba(56,189,248,0.3)] transition-all hover:-translate-y-1"
               onClick={() => window.open(nasaData.apod.url, "_blank")}
             >
-              <img 
-                src={nasaData.apod.url} 
-                alt="NASA APOD" 
-                className="absolute inset-0 w-full h-full object-cover opacity-60 group-hover:opacity-80 transition-opacity"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-transparent" />
-              <div className="relative z-10">
+              {/* Conditional Rendering for Video vs Image */}
+              {nasaData.apod.media_type === "video" ? (
+                <div className="absolute inset-0 flex items-center justify-center bg-black/60 group-hover:bg-black/50 transition-colors">
+                  <div className="relative z-10 flex flex-col items-center">
+                    <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center backdrop-blur-md mb-2">
+                      <Play size={24} className="text-white fill-white ml-1" />
+                    </div>
+                  </div>
+                  {/* Try to show thumbnail if available */}
+                  {nasaData.apod.thumbnail_url && (
+                    <img 
+                      src={nasaData.apod.thumbnail_url} 
+                      alt="APOD Video Thumbnail" 
+                      className="absolute inset-0 w-full h-full object-cover opacity-50"
+                    />
+                  )}
+                </div>
+              ) : (
+                <img 
+                  src={nasaData.apod.url} 
+                  alt="NASA APOD" 
+                  className="absolute inset-0 w-full h-full object-cover opacity-60 group-hover:opacity-80 transition-opacity"
+                />
+              )}
+
+              <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-transparent pointer-events-none" />
+              
+              <div className="relative z-10 pointer-events-none">
                 <span className="text-[10px] font-bold uppercase tracking-widest border border-white/30 px-2 py-1 rounded inline-block w-max mb-2 bg-black/40 backdrop-blur-sm">
                   NASA Picture of the Day
                 </span>
@@ -255,38 +278,6 @@ export const HeritageDashboard = () => {
               </div>
             </div>
           ) : null}
-        </div>
-
-        {/* --- 3D INSTRUMENT BUILDERS --- */}
-        <div className="col-span-12 mt-4">
-          <div className="flex items-center gap-3 mb-6 border-b border-white/10 pb-4">
-            <Hammer className="text-[#D4A574]" size={24} />
-            <h3 className="text-2xl font-serif font-bold text-white">Create Your Instrument</h3>
-            <span className="ml-auto text-xs text-white/40 uppercase tracking-widest">3D Builders</span>
-          </div>
-          
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-             <SpotlightCard className="group cursor-pointer hover:border-[#FFBA4A]/50 transition-all" onClick={() => navigate('/samrat-yantra-3d')}>
-                <div className="h-40 bg-[#FFBA4A]/10 rounded-xl mb-4 flex items-center justify-center group-hover:bg-[#FFBA4A]/20 transition-colors border border-[#FFBA4A]/20">
-                    <Triangle size={48} className="text-[#FFBA4A]" />
-                </div>
-                <h4 className="text-lg font-bold text-white mb-2 group-hover:text-[#FFBA4A] transition-colors">Samrat Yantra</h4>
-             </SpotlightCard>
-
-             <SpotlightCard className="group cursor-pointer hover:border-[#8B5CF6]/50 transition-all" onClick={() => navigate('/rama-yantra-3d')}>
-                <div className="h-40 bg-[#8B5CF6]/10 rounded-xl mb-4 flex items-center justify-center group-hover:bg-[#8B5CF6]/20 transition-colors border border-[#8B5CF6]/20">
-                    <Cylinder size={48} className="text-[#8B5CF6]" />
-                </div>
-                <h4 className="text-lg font-bold text-white mb-2 group-hover:text-[#8B5CF6] transition-colors">Rama Yantra</h4>
-             </SpotlightCard>
-
-             <SpotlightCard className="group cursor-pointer hover:border-[#10B981]/50 transition-all" onClick={() => navigate('/yantra-3d')}>
-                <div className="h-40 bg-[#10B981]/10 rounded-xl mb-4 flex items-center justify-center group-hover:bg-[#10B981]/20 transition-colors border border-[#10B981]/20">
-                    <Box size={48} className="text-[#10B981]" />
-                </div>
-                <h4 className="text-lg font-bold text-white mb-2 group-hover:text-[#10B981] transition-colors">Shanku Yantra</h4>
-             </SpotlightCard>
-          </div>
         </div>
       </div>
     </div>
