@@ -201,6 +201,7 @@ export const SamratYantraDetail = ({ yantra, onBack }) => {
               yantraId={yantra.id}
               solarTime={solarTime}
               declination={declination}
+              showLocationPanel={false} // keep preview clean inside detail layout
             />
           </div>
 

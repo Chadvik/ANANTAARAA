@@ -318,6 +318,7 @@ export const YantraDetail = ({ yantra, onBack }) => {
                   dayOfYear={dayOfYear}
                   timeOfDay={timeOfDay}
                   sunPath={sunPath}
+                  showLocationPanel={!isSamrat} // hide right tab for Samrat preview embeds
                 />
               </div>
               <div className="absolute top-6 right-6 flex gap-3">

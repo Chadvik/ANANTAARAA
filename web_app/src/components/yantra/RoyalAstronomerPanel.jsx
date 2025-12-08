@@ -3,7 +3,8 @@ import { Sparkles, ChevronDown, ChevronUp } from "lucide-react";
 
 const GEMINI_ENDPOINT =
   "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent";
-const GEMINI_KEY = "AIzaSyBPS7Dit919Uie8ZwL7w6ZIk4pT-mm6YxY";
+// Read from env so keys aren't hardcoded in the bundle
+const GEMINI_KEY = import.meta.env.VITE_GEMINI_API_KEY || "";
 
 const systemInstruction =
   "You are the Royal Astronomer at Jantar Mantar. Explain readings in poetic yet concise scientific language under 120 words.";
