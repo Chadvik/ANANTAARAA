@@ -15,13 +15,19 @@ import { YantraDetailPage } from "./features/YantraDetailPage.jsx";
 import { PlanetaryMotion } from "./features/PlanetaryMotion.jsx";
 import { Glossary } from "./features/Glossary.jsx";
 import { CommunityPage } from "./features/CommunityPage.jsx";
+import { YantraComparison } from "./features/YantraComparison.jsx";
+import { ProfilePage } from "./features/ProfilePage.jsx";
+import { Yantra3DEditor } from "./features/Yantra3DEditor.jsx";
+import { RamaYantra3DEditor } from "./features/RamaYantra3DEditor.jsx";
+import { SamratYantra3DEditor } from "./features/SamratYantra3DEditor.jsx";
+import { PostDetailPage } from "./features/PostDetailPage.jsx";
 
 // Admin Components
 import { AdminLayout } from "./features/admin/AdminLayout.jsx";
 import { YantraManager } from "./features/admin/YantraManager.jsx";
 import { UserManager } from "./features/admin/UserManager.jsx";
 import { CommunityModerator } from "./features/admin/CommunityModerator.jsx";
-import { GlossaryManager } from "./features/admin/GlossaryManager.jsx"; 
+import { GlossaryManager } from "./features/admin/GlossaryManager.jsx";
 
 // UI
 import { DayBackground, StarField } from "./components/ui/Backgrounds.jsx";
@@ -138,6 +144,10 @@ export default function App() {
           
           <Route path="/heritage" element={<HeritageDashboard />} />
           <Route path="/scientist" element={<ScientistDashboard />} />
+          <Route
+            path="/scientist/yantra-comparison"
+            element={<YantraComparison />}
+          />
           <Route path="/scientist/:yantraId" element={<YantraDetailPage />} />
           <Route path="/calendar" element={<HinduCalendar />} />
           <Route path="/stellarium" element={<Stellarium />} />
@@ -145,6 +155,11 @@ export default function App() {
           <Route path="/planetary-motion" element={<PlanetaryMotion />} />
           <Route path="/glossary" element={<Glossary />} />
           <Route path="/community" element={<CommunityPage />} />
+          <Route path="/community/post/:id" element={<PostDetailPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/yantra-3d" element={<Yantra3DEditor />} />
+          <Route path="/rama-yantra-3d" element={<RamaYantra3DEditor />} />
+          <Route path="/samrat-yantra-3d" element={<SamratYantra3DEditor />} />
 
           {/* Admin Routes */}
           <Route path="/admin" element={<AdminLayout />}>
@@ -158,4 +173,4 @@ export default function App() {
       </main>
     </div>
   );
-}
+}   

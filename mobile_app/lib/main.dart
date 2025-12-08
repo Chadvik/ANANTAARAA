@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:livekit_client/livekit_client.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'core/app_theme.dart';
 import 'view_models/app_view_model.dart';
 import 'screens/auth_screen.dart';
@@ -15,6 +18,7 @@ import 'screens/placeholder_screens.dart';
 import 'screens/voice_assistant_wrapper.dart';
 import 'screens/hindu_calendar_screen.dart';
 import 'screens/stellarium_screen.dart';
+import 'screens/fcm_token_debug_screen.dart';
 import 'widgets/side_menu.dart';
 import 'widgets/nav_button.dart';
 import 'models/app_mode.dart';
@@ -22,8 +26,21 @@ import 'models/user_model.dart';
 import 'screens/panorama_screen.dart';
 import 'screens/glossary_screen.dart';
 import 'screens/kundali_generator_screen.dart';
+import 'services/fcm_service.dart';
+import 'services/location_service.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  
+  // Initialize Firebase
+  try {
+    await Firebase.initializeApp();
+    print('✅ Firebase initialized successfully');
+  } catch (e) {
+    print('❌ Firebase initialization failed: $e');
+    // Continue without Firebase if initialization fails
+  }
+  
   runApp(const AnantaraApp());
 }
 
@@ -57,6 +74,40 @@ class _MainScreenState extends State<MainScreen> {
   @override
   void initState() {
     super.initState();
+    
+    // Request notification and location permissions as soon as app opens
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        // Initialize FCM service
+        final fcmService = FcmService();
+        await fcmService.requestPermissionAndInitialize();
+        
+        // Set up notification tap callback to navigate to sky map
+        fcmService.setNotificationTapCallback((RemoteMessage message) {
+          if (message.data['type'] == 'astronomy_visibility') {
+            // Navigate to sky map screen when astronomy notification is tapped
+            final viewModel = Provider.of<AppViewModel>(context, listen: false);
+            viewModel.navigateToScreen(AppScreen.skyMap);
+          }
+        });
+        
+        debugPrint('✅ FCM permission requested and initialized on app startup');
+      } catch (e) {
+        debugPrint('❌ Failed to initialize FCM on app startup: $e');
+        // Continue app initialization even if FCM fails
+      }
+      
+      try {
+        // Initialize Location service
+        final locationService = LocationService();
+        await locationService.requestPermissionAndInitialize();
+        debugPrint('✅ Location permission requested and initialized on app startup');
+      } catch (e) {
+        debugPrint('❌ Failed to initialize Location service on app startup: $e');
+        // Continue app initialization even if location fails
+      }
+    });
+    
     // Initialize auth check
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final viewModel = Provider.of<AppViewModel>(context, listen: false);
@@ -352,6 +403,8 @@ class _MainScreenState extends State<MainScreen> {
         return StellariumScreen(
           onBack: () => viewModel.navigateToScreen(AppScreen.home),
         );
+      case AppScreen.fcmToken:
+        return const FcmTokenDebugScreen();
       default:
         return const SizedBox();
     }

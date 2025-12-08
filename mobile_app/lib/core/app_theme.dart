@@ -24,6 +24,7 @@ enum AppScreen {
   docs,
   hinduCalendar,
   panorama,
+  fcmToken,
   glossary,
   kundali,
   // Legacy screens - kept for compatibility but not used

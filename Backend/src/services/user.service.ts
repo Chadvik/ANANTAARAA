@@ -113,5 +113,22 @@ export class UserService {
 
     return user.toObject();
   }
+
+  /**
+   * Delete user
+   * This logic is shared - works for both Web and Mobile
+   */
+  async deleteUser(userId: string): Promise<void> {
+    if (!mongoose.Types.ObjectId.isValid(userId)) {
+      throw new CustomError('Invalid user ID', 400);
+    }
+
+    const user = await UserModel.findById(userId);
+    if (!user) {
+      throw new CustomError('User not found', 404);
+    }
+
+    await UserModel.findByIdAndDelete(userId);
+  }
 }
 

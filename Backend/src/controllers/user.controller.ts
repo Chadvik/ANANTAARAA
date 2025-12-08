@@ -80,5 +80,20 @@ export class UserController {
       data: { user }
     });
   });
+
+  /**
+   * Delete user
+   * DELETE /api/v1/users/:id
+   */
+  deleteUser = asyncHandler(async (req: Request, res: Response, next: NextFunction) => {
+    const { id } = req.params;
+
+    await this.userService.deleteUser(id);
+
+    res.status(200).json({
+      success: true,
+      message: 'User deleted successfully'
+    });
+  });
 }
 
