@@ -995,6 +995,23 @@
                 document.getElementById('time-display').innerText = `${h12}:${m.toString().padStart(2,'0')} ${ampm}`;
             }
 
+            // Calculate shadow length (approximate based on gnomon height)
+            const gnomonHeight = 2; // Default gnomon height in meters
+            const shadowLength = altDeg > 0 ? gnomonHeight / Math.tan(THREE.MathUtils.degToRad(altDeg)) : 0;
+            const azDeg = THREE.MathUtils.radToDeg(azRad);
+            
+            // Send findings to parent window (for iframe embedding)
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage({
+                    type: 'findings',
+                    findings: {
+                        shadowLength: shadowLength,
+                        azimuth: azDeg,
+                        altitude: altDeg,
+                    }
+                }, '*');
+            }
+            
             // Solar Time String (only update if element exists)
             if (document.getElementById('solar-time-val')) {
                 let solarH = Math.floor(solarTimeHrs);
