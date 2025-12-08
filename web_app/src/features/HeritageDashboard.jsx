@@ -1,14 +1,16 @@
-import React, { useState, memo } from "react";
+import React, { useState, useEffect, memo } from "react";
 import { useNavigate } from "react-router-dom";
-import { Scan, Box, Moon, MapPin, Sun, Sparkles, Compass, ChevronLeft, ChevronRight, X } from "lucide-react";
+// ADDED: Box to imports
+import { Scan, Box, Moon, MapPin, Sun, Sparkles, Compass, ChevronLeft, ChevronRight, X, Globe, Satellite, AlertTriangle, Loader2, Zap, Triangle, Cylinder, Hammer, Play } from "lucide-react";
 import { Header } from "../components/layout/Header";
 import { SpotlightCard, WebCard } from "../components/ui/Shared";
 import { YANTRAS } from "../data/constants";
+import { fetchNASAData } from "../utils/nasaApi";
+// REMOVED: import { fetchAstronomyEvents } from "../utils/astronomyApi";
 
-// ----- Helper components (stable, defined outside the main component) -----
+// ----- Helper components (stable) -----
 const ViewerArea = memo(({ selectedYantra, yantraSrcMap, yantraNames, yantraImages, openInNewTab, goPrev, goNext }) => (
   <div className="relative flex flex-col rounded-xl overflow-hidden shadow-lg bg-black/30 border border-white/10 group">
-    {/* Header with Name and Image - Opaque to ensure visibility */}
     <div className="absolute bottom-6 left-6 z-20 flex items-center gap-4 bg-[#050608]/90 backdrop-blur-md p-4 rounded-2xl border border-white/10 shadow-2xl max-w-md pointer-events-none transition-transform duration-300 hover:scale-105">
       <div className="w-24 h-24 rounded-xl overflow-hidden border border-white/20 flex-shrink-0 shadow-inner">
         <img
@@ -25,17 +27,13 @@ const ViewerArea = memo(({ selectedYantra, yantraSrcMap, yantraNames, yantraImag
       </div>
     </div>
 
-    {/* 3D view area with Overlay */}
     <div className="relative h-[500px] w-full bg-gray-900">
-      {/* The Iframe - pointer-events-none ensures the mouse sees the overlay instead */}
       <iframe
         src={yantraSrcMap[selectedYantra]}
         className="w-full h-full border-0 opacity-80 transition-opacity duration-300 group-hover:opacity-100"
         title="Yantra 3D Viewer"
         style={{ pointerEvents: 'none' }}
       />
-
-      {/* The Overlay - Fixes cursor issue and handles click */}
       <div
         className="absolute inset-0 z-10 cursor-pointer flex items-center justify-center bg-black/0 hover:bg-black/20 transition-all duration-300"
         onClick={() => openInNewTab(selectedYantra)}
@@ -45,19 +43,15 @@ const ViewerArea = memo(({ selectedYantra, yantraSrcMap, yantraNames, yantraImag
           <span>Click to Launch Simulation</span>
         </div>
       </div>
-
-      {/* Navigation arrows - z-30 to sit above overlay */}
       <button
         onClick={(e) => { e.stopPropagation(); goPrev(); }}
         className="absolute left-4 top-1/2 -translate-y-1/2 z-30 bg-black/50 backdrop-blur-sm text-white rounded-full p-3 hover:bg-[#D4A574] hover:text-[#2D3E5F] transition-all border border-white/10 hover:scale-110"
-        aria-label="Previous yantra"
       >
         <ChevronLeft size={24} />
       </button>
       <button
         onClick={(e) => { e.stopPropagation(); goNext(); }}
         className="absolute right-4 top-1/2 -translate-y-1/2 z-30 bg-black/50 backdrop-blur-sm text-white rounded-full p-3 hover:bg-[#D4A574] hover:text-[#2D3E5F] transition-all border border-white/10 hover:scale-110"
-        aria-label="Next yantra"
       >
         <ChevronRight size={24} />
       </button>
@@ -65,23 +59,46 @@ const ViewerArea = memo(({ selectedYantra, yantraSrcMap, yantraNames, yantraImag
   </div>
 ));
 
-// ----- Main HeritageDashboard component -----
 export const HeritageDashboard = () => {
   const navigate = useNavigate();
   const [selectedYantra, setSelectedYantra] = useState("samrat");
+  
+  // Data States
+  const [nasaData, setNasaData] = useState({
+    solar: { status: "Loading...", color: "#fff" },
+    storm: { kpIndex: "-", startTime: "-" },
+    asteroid: { name: "-", missDistance: "-" },
+    apod: null
+  });
+  const [loading, setLoading] = useState(true);
+
+  // Fetch Data on Load
+  useEffect(() => {
+    const fetchAll = async () => {
+      try {
+        const nasa = await fetchNASAData();
+        if (nasa) setNasaData(nasa);
+      } catch (e) {
+        console.error("Data Fetch Error", e);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchAll();
+  }, []);
 
   const yantraSrcMap = {
     samrat: "/samrat_yantra_standalone.html",
     rama: "/rama_samrat_yantra.html",
     shanku: "/shanku_illustration.html",
-    nadivalaya: "/nadi_valaya.html",
+    nadivalaya: "/samrat_yantra_standalone.html", 
   };
 
   const yantraNames = {
     samrat: "Samrat Yantra (Supreme Instrument)",
     rama: "Rama Yantra",
     shanku: "Shanku Yantra",
-    nadivalaya: "Nadi Valaya Yantra",
+    nadivalaya: "Nadivalaya Yantra",
   };
 
   const yantraImages = {
@@ -93,9 +110,7 @@ export const HeritageDashboard = () => {
 
   const openInNewTab = (key) => {
     const url = yantraSrcMap[key];
-    if (url) {
-      window.open(url, '_blank');
-    }
+    if (url) window.open(url, '_blank');
   };
 
   const yantraKeys = Object.keys(yantraSrcMap);
@@ -139,6 +154,7 @@ export const HeritageDashboard = () => {
             goNext={goNext}
           />
         </div>
+        
         {/* Interactive Tour image */}
         <div
           className="col-span-8 relative h-[400px] rounded-[32px] overflow-hidden group cursor-pointer shadow-2xl border border-white/10 hover:border-[#D4A574]/50 transition-all duration-500"
@@ -157,35 +173,111 @@ export const HeritageDashboard = () => {
             <Box size={24} />
           </div>
         </div>
-        {/* Daily Panchangam and Ekadashi */}
+        
+        {/* Global Astronomical Events (PURE NASA DATA) */}
         <div className="col-span-4 flex flex-col gap-6">
-          <SpotlightCard className="flex-1 bg-gradient-to-br from-[#3D4E6F] to-[#2D3E5F] p-6 shadow-xl relative">
+          <SpotlightCard className="flex-1 bg-gradient-to-br from-[#1e293b] to-[#0f172a] p-6 shadow-xl relative border-white/10">
             <div className="absolute top-0 right-0 p-6 opacity-10">
-              <Moon size={120} />
+              <Globe size={120} />
             </div>
-            <h3 className="text-[#D4A574] font-serif font-bold text-xl mb-1">Daily Panchangam</h3>
-            <p className="text-white/50 text-xs mb-6 flex items-center gap-1"><MapPin size={12} /> Ujjain • {new Date().toLocaleDateString()}</p>
-            <div className="space-y-4 relative z-10">
-              <div className="flex justify-between items-center border-b border-white/10 pb-3">
-                <span className="text-sm text-white/70">Tithi</span>
-                <span className="text-base font-bold text-white">Shukla Ekadashi</span>
+            <h3 className="text-[#38bdf8] font-serif font-bold text-xl mb-1">Global Events</h3>
+            <p className="text-white/50 text-xs mb-6 flex items-center gap-1">
+              <Globe size={12} /> Live from NASA • {new Date().toLocaleDateString()}
+            </p>
+            
+            {loading ? (
+              <div className="h-40 flex items-center justify-center text-white/30">
+                <Loader2 className="animate-spin" size={24} />
               </div>
-              <div className="flex justify-between items-center border-b border-white/10 pb-3">
-                <span className="text-sm text-white/70">Nakshatra</span>
-                <span className="text-base font-bold text-white">Rohini</span>
+            ) : (
+              <div className="space-y-4 relative z-10">
+                {/* 1. Asteroid Flyby */}
+                <div className="flex justify-between items-center border-b border-white/10 pb-3">
+                  <span className="text-sm text-white/70 flex items-center gap-2">
+                    <Satellite size={14} className="text-white/50" /> Asteroid Flyby
+                  </span>
+                  <div className="text-right">
+                    <span className="text-sm font-bold text-white block">
+                      {nasaData?.asteroid?.name || "-"}
+                    </span>
+                    <span className="text-[10px] text-white/40 font-mono">
+                      Dist: {nasaData?.asteroid?.missDistance || "-"}
+                    </span>
+                  </div>
+                </div>
+
+                {/* 2. Space Weather */}
+                <div className="flex justify-between items-center border-b border-white/10 pb-3">
+                  <span className="text-sm text-white/70 flex items-center gap-2">
+                    <Zap size={14} className="text-[#fbbf24]" /> Space Weather
+                  </span>
+                  <div className="text-right">
+                    <span className="text-sm font-bold text-white block">
+                      {nasaData?.storm?.kpIndex || "No Storm"}
+                    </span>
+                    <span className="text-[10px] text-white/40">
+                      Detected: {nasaData?.storm?.startTime || "N/A"}
+                    </span>
+                  </div>
+                </div>
+
+                {/* 3. Solar Activity */}
+                <div className="flex justify-between items-center">
+                  <span className="text-sm text-white/70 flex items-center gap-2">
+                    <Sun size={14} className="text-[#fbbf24]" /> Solar Flares
+                  </span>
+                  <span className="text-sm font-bold" style={{color: nasaData?.solar?.color || '#fff'}}>
+                    {nasaData?.solar?.status || "Normal"}
+                  </span>
+                </div>
               </div>
-              <div className="flex justify-between items-center">
-                <span className="text-sm text-white/70">Sunrise</span>
-                <span className="text-base font-bold text-[#D4A574] flex items-center gap-2"><Sun size={16} className="animate-spin-slow" /> 06:12 AM</span>
-              </div>
-            </div>
+            )}
           </SpotlightCard>
-          <div className="h-40 bg-[#D4A574] rounded-[32px] p-6 relative overflow-hidden text-[#2D3E5F] flex flex-col justify-center group cursor-pointer hover:shadow-[0_0_30px_rgba(212,165,116,0.3)] transition-all hover:-translate-y-1">
-            <Sparkles className="absolute top-4 right-4 opacity-20 animate-pulse" size={64} />
-            <span className="relative z-10 text-[10px] font-bold uppercase tracking-widest border border-[#2D3E5F]/30 px-2 py-1 rounded inline-block w-max mb-2 bg-white/10 backdrop-blur-sm">Today's Insight</span>
-            <h3 className="relative z-10 text-xl font-bold leading-tight mb-1">Significance of Ekadashi</h3>
-            <p className="relative z-10 text-xs opacity-80">Scientific impact on digestion &amp; focus.</p>
-          </div>
+          
+          {/* APOD Card (Modified to handle Videos) */}
+          {loading ? (
+             <div className="h-40 bg-[#38bdf8]/10 rounded-[32px] animate-pulse"></div>
+          ) : nasaData && nasaData.apod ? (
+            <div 
+              className="h-40 bg-black rounded-[32px] p-6 relative overflow-hidden text-white flex flex-col justify-end group cursor-pointer hover:shadow-[0_0_30px_rgba(56,189,248,0.3)] transition-all hover:-translate-y-1"
+              onClick={() => window.open(nasaData.apod.url, "_blank")}
+            >
+              {/* Conditional Rendering for Video vs Image */}
+              {nasaData.apod.media_type === "video" ? (
+                <div className="absolute inset-0 flex items-center justify-center bg-black/60 group-hover:bg-black/50 transition-colors">
+                  <div className="relative z-10 flex flex-col items-center">
+                    <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center backdrop-blur-md mb-2">
+                      <Play size={24} className="text-white fill-white ml-1" />
+                    </div>
+                  </div>
+                  {/* Try to show thumbnail if available */}
+                  {nasaData.apod.thumbnail_url && (
+                    <img 
+                      src={nasaData.apod.thumbnail_url} 
+                      alt="APOD Video Thumbnail" 
+                      className="absolute inset-0 w-full h-full object-cover opacity-50"
+                    />
+                  )}
+                </div>
+              ) : (
+                <img 
+                  src={nasaData.apod.url} 
+                  alt="NASA APOD" 
+                  className="absolute inset-0 w-full h-full object-cover opacity-60 group-hover:opacity-80 transition-opacity"
+                />
+              )}
+
+              <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-transparent pointer-events-none" />
+              
+              <div className="relative z-10 pointer-events-none">
+                <span className="text-[10px] font-bold uppercase tracking-widest border border-white/30 px-2 py-1 rounded inline-block w-max mb-2 bg-black/40 backdrop-blur-sm">
+                  NASA Picture of the Day
+                </span>
+                <h3 className="text-sm font-bold leading-tight mb-1 truncate">{nasaData.apod.title}</h3>
+                <p className="text-[10px] opacity-80 truncate">{nasaData.apod.copyright ? `© ${nasaData.apod.copyright}` : 'Public Domain'}</p>
+              </div>
+            </div>
+          ) : null}
         </div>
       </div>
     </div>
