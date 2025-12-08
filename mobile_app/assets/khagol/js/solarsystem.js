@@ -146,7 +146,7 @@ class SolarSystemSVG {
             class: 'sun-label',
             'text-anchor': 'middle',
             'dominant-baseline': 'central',
-            fill: '#000000', // Contrasting color for label
+            fill: '#D4A574', // Gold color for label
             'font-size': '10px'
         })).textContent = 'सूर्य'; // Sun symbol
     }
@@ -277,7 +277,7 @@ class SolarSystemSVG {
                 class: 'planet-label',
                 'text-anchor': 'middle',
                 'dominant-baseline': 'central',
-                fill: '#000000',
+                fill: pConfig.color || '#D4A574',
                 'font-size': `${Math.max(8, planetRadius)}px`
             })).textContent = planet.retrograde?planet.name+"*":planet.name || '?';
             planetGroup.appendChild(group);
@@ -510,6 +510,7 @@ class SolarSystemSVG {
             class: 'selection-angle-text', // Add a class for styling
             'text-anchor': 'start', // Align text start at the coordinates
             'dominant-baseline': 'central',
+            fill: '#D4A574',
             'font-size': '10px'
         });
         this.angleTextElement.textContent = textContent;

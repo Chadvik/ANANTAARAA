@@ -52,7 +52,7 @@ class StellariumViewModel extends ChangeNotifier {
   String _analysis = 'Select an object to initiate scan.';
   bool _isAnalyzing = false;
   bool _isChatOpen = false;
-  bool _controlsOpen = true;
+  bool _controlsOpen = false;
   bool _isSendingMessage = false;
 
   String? _statusBanner;
