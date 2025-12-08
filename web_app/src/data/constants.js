@@ -8,6 +8,8 @@ export const COLORS = {
   text: "#F8FAFC",
 };
 
+const SAMRAT_LAT_DEFAULT = 26.92;
+
 // The new components expect "YANTRAS", not "YANTRA_DATA"
 export const YANTRAS = [
   {
@@ -24,8 +26,43 @@ export const YANTRAS = [
     baseAzimuth: 210,
     details: {
       theory: "The Samrat Yantra is an equinoctial dial. Its gnomon is parallel to the earth's axis.",
-      formula: "T = H + E + C\nWhere:\nT = Standard Time\nH = Hour Angle\nE = Equation of Time",
-      dimensions: "Height: 27m | Base: 44m",
+      formula:
+        "GNOMON DIMENSIONS:\n" +
+        "Base Length: B = H / tan(phi)\n" +
+        "Hypotenuse Length: L = H / sin(phi)\n\n" +
+        "Where:\n" +
+        "- H = Gnomon height (74 feet = 22.555 m)\n" +
+        "- phi = Latitude angle (26.9239° for Jaipur)\n\n" +
+        "QUADRANT / DIAL DIMENSIONS:\n" +
+        "Dial Tilt: theta = 90° - phi\n" +
+        "Dial Radius: R = H / (2 × sin(phi))\n\n" +
+        "HOUR LINE COORDINATES (on equatorial dial):\n" +
+        "For hour angle h (in degrees from noon):\n" +
+        "x = R × sin(h)\n" +
+        "y = R × cos(h)\n\n" +
+        "Hour lines are spaced at 15° intervals:\n" +
+        "- -6h to +6h from noon (6 AM to 6 PM)\n" +
+        "- Each hour = 15° of hour angle\n\n" +
+        "SOLAR TIME CALCULATION:\n" +
+        "Hour Angle: h = (Solar Time - 12) × 15°\n\n" +
+        "Solar Altitude (for declination delta):\n" +
+        "sin(alpha) = sin(phi) × sin(delta) + cos(phi) × cos(delta) × cos(h)\n\n" +
+        "Solar Azimuth:\n" +
+        "tan(A) = sin(h) / (cos(h) × sin(phi) - tan(delta) × cos(phi))\n\n" +
+        "LOCAL TIME CONVERSION:\n" +
+        "Local Standard Time = Solar Time + Time Correction\n\n" +
+        "Time Correction = -EoT + Longitude Correction\n\n" +
+        "Equation of Time (EoT):\n" +
+        "B = (360/365) × (dayOfYear - 81)\n" +
+        "EoT = 9.87×sin(2B) - 7.53×cos(B) - 1.5×sin(B) [minutes]\n\n" +
+        "Longitude Correction:\n" +
+        "For IST (82.5°E standard meridian):\n" +
+        "Correction = (longitude - 82.5°) × 4 [minutes]\n\n" +
+        "DIAL CURVATURE:\n" +
+        "The quadrant follows a circular arc:\n" +
+        "x² + y² = R²\n\n" +
+        "This ensures uniform time spacing along the dial.",
+      dimensions: "Height: 27m | Base: 44m | Slope Angle: " + SAMRAT_LAT_DEFAULT + "°",
       materials: "Marble, Red Sandstone",
       accuracy: "2 Seconds",
     },

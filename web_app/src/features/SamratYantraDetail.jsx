@@ -18,6 +18,8 @@ export const SamratYantraDetail = ({ yantra, onBack }) => {
   const [solarTime, setSolarTime] = useState(9.0);
   const [declination, setDeclination] = useState(0.0);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [latitude, setLatitude] = useState(DEFAULT_LAT);
+  const [longitude, setLongitude] = useState(DEFAULT_LON);
 
   const calculations = React.useMemo(
     () => calculateSamratYantra(solarTime, declination),
@@ -25,18 +27,18 @@ export const SamratYantraDetail = ({ yantra, onBack }) => {
   );
 
   const geometryFacts = React.useMemo(() => {
-    const latRad = degToRad(DEFAULT_LAT);
+    const latRad = degToRad(latitude);
     const gnomonHeight = BASE_LENGTH * Math.tan(latRad);
     const hypotenuse = Math.sqrt(BASE_LENGTH * BASE_LENGTH + gnomonHeight * gnomonHeight);
-    const slopeAngle = DEFAULT_LAT;
+    const slopeAngle = latitude;
     return {
       baseLength: BASE_LENGTH,
-      latitude: DEFAULT_LAT,
+      latitude,
       gnomonHeight,
       hypotenuse,
       slopeAngle,
     };
-  }, []);
+  }, [latitude]);
 
   const hourAngleDeg = React.useMemo(() => (solarTime - 12) * 15, [solarTime]);
 
@@ -110,6 +112,14 @@ export const SamratYantraDetail = ({ yantra, onBack }) => {
   ];
 
   const setQuickTime = (val) => setSolarTime(val);
+  const handleLatChange = (val) => {
+    const num = parseFloat(val);
+    if (!Number.isNaN(num)) setLatitude(num);
+  };
+  const handleLonChange = (val) => {
+    const num = parseFloat(val);
+    if (!Number.isNaN(num)) setLongitude(num);
+  };
 
   // Auto-play animation
   useEffect(() => {
@@ -270,8 +280,12 @@ export const SamratYantraDetail = ({ yantra, onBack }) => {
                     {l}
                   </label>
                   <input
-                    type="text"
-                    defaultValue={i === 0 ? "26.92" : "75.78"}
+                    type="number"
+                    value={i === 0 ? latitude : longitude}
+                    onChange={(e) => {
+                      if (i === 0) handleLatChange(e.target.value);
+                      else handleLonChange(e.target.value);
+                    }}
                     className="w-full bg-[#1E293B] border border-white/10 rounded-lg p-2.5 text-sm font-mono text-[#06B6D4] outline-none focus:border-[#06B6D4] transition-all"
                   />
                 </div>
@@ -305,6 +319,10 @@ export const SamratYantraDetail = ({ yantra, onBack }) => {
               <div className="space-y-1 col-span-2">
                 <p className="text-white/50 text-[11px] uppercase tracking-widest">Hypotenuse (S = √(L² + H²))</p>
                 <p className="text-white font-semibold">{geometryFacts.hypotenuse.toFixed(1)} units</p>
+              </div>
+              <div className="space-y-1 col-span-2">
+                <p className="text-white/50 text-[11px] uppercase tracking-widest">Longitude (for time conversion)</p>
+                <p className="text-white font-semibold">{longitude.toFixed(2)}° E</p>
               </div>
             </div>
           </SpotlightCard>

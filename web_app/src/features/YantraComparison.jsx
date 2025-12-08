@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 
 // Helper function inlined to fix import error
+// Returns both shadow length and sun altitude for the selected location/time.
 const calculateShankuYantra = (lat, lon, dayOfYear, timeOfDay) => {
   const PI = Math.PI;
   const rad = (deg) => (deg * PI) / 180;
@@ -52,7 +53,7 @@ const calculateShankuYantra = (lat, lon, dayOfYear, timeOfDay) => {
     shadowLen = 1 / Math.tan(rad(altitude));
   }
 
-  return { shadowLen: Math.max(0, shadowLen) };
+  return { shadowLen: Math.max(0, shadowLen), altitude };
 };
 
 // --- Configuration Data ---
@@ -73,16 +74,16 @@ const YANTRA_TYPES = {
     file: "/samrat_yantra_standalone.html",
     params: ["latitude", "longitude", "solarTime", "declination"],
   },
-  rama: {
-    name: "Rama Yantra",
-    file: "/rama_samrat_yantra.html",
-    params: ["latitude", "longitude", "sunPath"],
-  },
-  nadi: {
-    name: "Nadi Valaya",
-    file: "/nadi_valaya.html",
-    params: ["latitude", "longitude", "dayOfYear", "timeOfDay"],
-  },
+  // rama: {
+  //   name: "Rama Yantra",
+  //   file: "/rama_samrat_yantra.html",
+  //   params: ["latitude", "longitude", "sunPath"],
+  // },
+  // nadi: {
+  //   name: "Nadi Valaya",
+  //   file: "/nadi_valaya.html",
+  //   params: ["latitude", "longitude", "dayOfYear", "timeOfDay"],
+  // },
 };
 
 // --- Date/Time Helpers ---
@@ -230,6 +231,23 @@ export const YantraComparison = () => {
     }, 50);
     return () => clearInterval(interval);
   }, [isPlaying, selectedYantra]);
+
+  // Sync play/pause toggle to both iframes immediately so both simulations react together.
+  useEffect(() => {
+    if (iframe1Loaded) sendParamsToIframe(iframe1Ref, { latitude: lat1, longitude: lon1 });
+    if (iframe2Loaded) sendParamsToIframe(iframe2Ref, { latitude: lat2, longitude: lon2 });
+  }, [isPlaying, iframe1Loaded, iframe2Loaded, lat1, lon1, lat2, lon2, sendParamsToIframe]);
+
+  // Explicit playback broadcast in case embedded yantra pages listen for a dedicated message.
+  useEffect(() => {
+    const msg = { type: "playback", isPlaying };
+    if (iframe1Loaded && iframe1Ref.current?.contentWindow) {
+      iframe1Ref.current.contentWindow.postMessage(msg, "*");
+    }
+    if (iframe2Loaded && iframe2Ref.current?.contentWindow) {
+      iframe2Ref.current.contentWindow.postMessage(msg, "*");
+    }
+  }, [isPlaying, iframe1Loaded, iframe2Loaded]);
   // Helpers
   const handleReset = () => {
     const now = new Date();
@@ -261,12 +279,18 @@ export const YantraComparison = () => {
 
     let specificMetric = null;
     let specificLabel = "";
+    let shankuDetail = null;
     if (selectedYantra === "shanku") {
       try {
         const c1 = calculateShankuYantra(lat1, lon1, dayOfYear, timeOfDay);
         const c2 = calculateShankuYantra(lat2, lon2, dayOfYear, timeOfDay);
         specificMetric = (c2.shadowLen || 0) - (c1.shadowLen || 0);
         specificLabel = "Shadow Diff";
+        shankuDetail = {
+          loc1: c1,
+          loc2: c2,
+          diff: specificMetric,
+        };
       } catch {
         /* ignore calculation errors */
       }
@@ -276,6 +300,7 @@ export const YantraComparison = () => {
       latitudeDiff,
       specificMetric,
       specificLabel,
+      shankuDetail,
     };
   }, [lat1, lon1, lat2, lon2, dayOfYear, timeOfDay, selectedYantra]);
 
@@ -446,12 +471,32 @@ export const YantraComparison = () => {
               </span>
             </div>
 
-            {metrics.specificMetric !== null && (
-              <div className="flex items-center justify-between gap-4">
-                <span className="text-[10px] uppercase tracking-wider text-white/40 font-bold">{metrics.specificLabel}</span>
-                <div className="flex items-center gap-1">
-                  {metrics.specificMetric > 0 ? <TrendingUp size={12} className="text-emerald-400" /> : <TrendingDown size={12} className="text-rose-400" />}
-                  <span className="text-sm font-mono font-bold text-white">{Math.abs(metrics.specificMetric).toFixed(2)}m</span>
+            {selectedYantra === "shanku" && metrics.shankuDetail && (
+              <div className="flex flex-col gap-2 text-xs text-white/70">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-[10px] uppercase tracking-wider text-white/40 font-bold">
+                    {LOCATIONS[location1].name}
+                  </span>
+                  <span className="font-mono text-white">
+                    {metrics.shankuDetail.loc1.shadowLen.toFixed(2)}m{" "}
+                    <span className="text-white/50">(@ {metrics.shankuDetail.loc1.altitude.toFixed(1)}°)</span>
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-[10px] uppercase tracking-wider text-white/40 font-bold">
+                    {LOCATIONS[location2].name}
+                  </span>
+                  <span className="font-mono text-white">
+                    {metrics.shankuDetail.loc2.shadowLen.toFixed(2)}m{" "}
+                    <span className="text-white/50">(@ {metrics.shankuDetail.loc2.altitude.toFixed(1)}°)</span>
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-3 border-t border-white/10 pt-2">
+                  <span className="text-[10px] uppercase tracking-wider text-white/40 font-bold">Shadow Diff</span>
+                  <div className="flex items-center gap-1">
+                    {metrics.shankuDetail.diff > 0 ? <TrendingUp size={12} className="text-emerald-400" /> : <TrendingDown size={12} className="text-rose-400" />}
+                    <span className="text-sm font-mono font-bold text-white">{Math.abs(metrics.shankuDetail.diff).toFixed(2)}m</span>
+                  </div>
                 </div>
               </div>
             )}

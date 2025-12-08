@@ -651,6 +651,76 @@
       return tex;
     }
 
+    // --- Embedded mode & parent sync handlers ---
+    // Hide UI chrome when opened inside the comparison iframes
+    (function detectEmbed() {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("embed") === "1") {
+        document.body.classList.add("embedded");
+      }
+    })();
+
+    function applyExternalUpdate(data) {
+      const prevLat = CONFIG.lat;
+      const prevLon = CONFIG.lon;
+      const prevDay = CONFIG.day;
+      const prevTime = CONFIG.time;
+
+      if (typeof data.latitude === "number") CONFIG.lat = data.latitude;
+      if (typeof data.longitude === "number") CONFIG.lon = data.longitude;
+      if (typeof data.dayOfYear === "number") CONFIG.day = data.dayOfYear;
+      if (typeof data.timeOfDay === "number") CONFIG.time = data.timeOfDay;
+      if (typeof data.isPlaying === "boolean") isPlaying = data.isPlaying;
+
+      // Reflect in controls if present (they're hidden in embedded mode but harmless).
+      const latInput = document.getElementById("lat-input");
+      const lonInput = document.getElementById("lon-input");
+      const daySlider = document.getElementById("day-slider");
+      const dayPicker = document.getElementById("date-picker");
+      const timeSlider = document.getElementById("time-slider");
+      const timePicker = document.getElementById("time-picker");
+
+      if (latInput) latInput.value = CONFIG.lat.toFixed(4);
+      if (lonInput) lonInput.value = CONFIG.lon.toFixed(4);
+      if (daySlider) daySlider.value = CONFIG.day;
+      if (dayPicker) {
+        const year = new Date().getFullYear();
+        const d = new Date(year, 0);
+        d.setDate(CONFIG.day);
+        dayPicker.valueAsDate = d;
+      }
+      if (timeSlider) timeSlider.value = CONFIG.time;
+      if (timePicker) {
+        const h = Math.floor(CONFIG.time);
+        const m = Math.floor((CONFIG.time - h) * 60);
+        timePicker.value = `${h.toString().padStart(2, "0")}:${m.toString().padStart(2, "0")}`;
+      }
+
+      // If location changes, rebuild static solar tracks (Tropic/Equator lines)
+      if (CONFIG.lat !== prevLat || CONFIG.lon !== prevLon) {
+        generateStaticTracks();
+      }
+      // Recompute frame for any change in inputs
+      if (
+        CONFIG.lat !== prevLat ||
+        CONFIG.lon !== prevLon ||
+        CONFIG.day !== prevDay ||
+        CONFIG.time !== prevTime
+      ) {
+        updateSimulation();
+      }
+    }
+
+    window.addEventListener("message", (event) => {
+      const data = event.data || {};
+      if (data.type === "updateParams") {
+        applyExternalUpdate(data);
+      }
+      if (data.type === "playback" && typeof data.isPlaying === "boolean") {
+        isPlaying = data.isPlaying;
+      }
+    });
+
     function createStoneTexture() {
       const canvas = document.createElement('canvas');
       canvas.width = 512; canvas.height = 512;
