@@ -48,6 +48,9 @@ export const YantraDetail = ({ yantra, onBack }) => {
     azimuth: yantra.baseAzimuth || 210,
     altitude: 45.2,
   });
+  
+  // Findings from HTML files
+  const [htmlFindings, setHtmlFindings] = useState(null);
 
   // Determine yantra type
   const isSamrat = yantra.id === "samrat";
@@ -84,6 +87,19 @@ export const YantraDetail = ({ yantra, onBack }) => {
   useEffect(() => {
     setCalculations(calculationsMemo);
   }, [calculationsMemo]);
+
+  // Listen for findings from HTML iframe
+  useEffect(() => {
+    const handleMessage = (event) => {
+      // Only accept messages from our HTML files
+      if (event.data && event.data.type === 'findings') {
+        setHtmlFindings(event.data.findings);
+      }
+    };
+    
+    window.addEventListener('message', handleMessage);
+    return () => window.removeEventListener('message', handleMessage);
+  }, []);
 
   const simBaseLength = 280;
   const simLat = latitude;
@@ -249,12 +265,11 @@ export const YantraDetail = ({ yantra, onBack }) => {
       </header>
 
       {/* Quick cards */}
-      <section className="relative z-10 px-6 md:px-12 pb-10">
-        <div className="grid gap-4 md:grid-cols-3">
+      <section className="relative z-10 px-6 md:px-12 pb-10 space-y-6">
+        <div className="grid gap-4 md:grid-cols-2">
           {[
             { label: "Dimensions", value: yantra.details?.dimensions || "—" },
             { label: "Materials", value: yantra.details?.materials || "—" },
-            { label: "Accuracy", value: yantra.details?.accuracy || "—" },
           ].map((stat) => (
             <div
               key={stat.label}
@@ -267,11 +282,53 @@ export const YantraDetail = ({ yantra, onBack }) => {
             </div>
           ))}
         </div>
+
+        {/* Main Findings - Simple cards matching the style above */}
+        <div className="grid gap-4 md:grid-cols-3">
+          {(() => {
+            // Use findings from HTML if available, otherwise use calculations
+            const findings = htmlFindings || {
+              shadowLength: calculations.shadowLen,
+              azimuth: calculations.azimuth,
+              altitude: calculations.altitude,
+            };
+
+            if (isShanku || isNadi) {
+              return [
+                { label: "Shadow Length", value: `${findings.shadowLength?.toFixed(2) || calculations.shadowLen.toFixed(2)}m` },
+                { label: "Sun Altitude", value: `${findings.altitude?.toFixed(1) || calculations.altitude.toFixed(1)}°` },
+                { label: "Azimuth", value: `${findings.azimuth?.toFixed(1) || calculations.azimuth.toFixed(1)}°` },
+              ];
+            } else if (isSamrat) {
+              return [
+                { label: "Shadow Length", value: `${findings.shadowLength?.toFixed(2) || calculations.shadowLen.toFixed(2)}m` },
+                { label: "Azimuth", value: `${findings.azimuth?.toFixed(1) || calculations.azimuth.toFixed(1)}°` },
+                { label: "Altitude", value: `${findings.altitude?.toFixed(1) || calculations.altitude.toFixed(1)}°` },
+              ];
+            } else {
+              return [
+                { label: "Shadow Length", value: `${findings.shadowLength?.toFixed(2) || calculations.shadowLen.toFixed(2)}m` },
+                { label: "Azimuth", value: `${findings.azimuth?.toFixed(1) || calculations.azimuth.toFixed(1)}°` },
+                { label: "Altitude", value: `${findings.altitude?.toFixed(1) || calculations.altitude.toFixed(1)}°` },
+              ];
+            }
+          })().map((finding) => (
+            <div
+              key={finding.label}
+              className="rounded-[24px] border border-white/10 bg-white/5/40 backdrop-blur-sm p-4 flex flex-col gap-2"
+            >
+              <span className="text-[11px] uppercase tracking-[0.4em] text-white/50 font-semibold">
+                {finding.label}
+              </span>
+              <span className="text-lg font-semibold text-white">{finding.value}</span>
+            </div>
+          ))}
+        </div>
       </section>
 
       {/* Main layout */}
       <main className="relative z-10 px-6 md:px-12 pb-20 max-w-[1600px] mx-auto">
-        <div className="grid gap-8 lg:grid-cols-[360px_minmax(0,1fr)_320px] items-start">
+        <div className="grid gap-8 lg:grid-cols-[360px_minmax(0,1fr)] items-start">
           {/* Knowledge column */}
           <div className="flex flex-col gap-6">
             <div className="rounded-[32px] border border-white/10 bg-[#0a1224]/80 p-6 space-y-6">
@@ -320,11 +377,11 @@ export const YantraDetail = ({ yantra, onBack }) => {
             </div>
           </div>
 
-          {/* Illustration + findings */}
+          {/* Illustration - Expanded */}
           <div className="flex flex-col gap-6">
             <div className="rounded-[40px] border border-white/10 bg-gradient-to-br from-[#010511] via-[#08122d] to-[#15264e] shadow-[0_45px_140px_rgba(0,0,0,0.55)] overflow-hidden relative">
               <div className="absolute inset-0 pointer-events-none opacity-70 bg-[radial-gradient(circle_at_25%_20%,rgba(255,255,255,0.15),transparent_45%)]" />
-              <div className="relative min-h-[560px] flex items-center justify-center">
+              <div className="relative min-h-[700px] flex items-center justify-center">
                 <YantraIllustration
                   yantraId={yantra.id}
                   solarTime={solarTime}
@@ -335,6 +392,7 @@ export const YantraDetail = ({ yantra, onBack }) => {
                   timeOfDay={timeOfDay}
                   sunPath={sunPath}
                   showLocationPanel={!isSamrat} // hide right tab for Samrat preview embeds
+                  onFindingsUpdate={setHtmlFindings}
                 />
               </div>
               <div className="absolute top-6 right-6 flex gap-3">
@@ -349,36 +407,17 @@ export const YantraDetail = ({ yantra, onBack }) => {
                 </button>
               </div>
             </div>
-
-            <div className="rounded-[28px] border border-white/10 bg-[#070d1c]/80 p-5">
-              {isShanku || isNadi ? (
-                <ShankuFindings
-                  latitude={latitude}
-                  longitude={longitude}
-                  dayOfYear={dayOfYear}
-                  shadowLength={calculations.shadowLen}
-                  sunAltitude={calculations.altitude}
-                />
-              ) : (
-                <YantraFindings
-                  shadowLen={calculations.shadowLen}
-                  azimuth={calculations.azimuth}
-                  altitude={calculations.altitude}
-                  yantraName={yantra.name}
-                />
-              )}
-            </div>
           </div>
 
-          {/* Control dock */}
-          <div className="flex flex-col gap-6">
+          {/* Control dock - Moved below illustration */}
+          <div className="lg:col-span-2 flex flex-col gap-6">
             {isSamrat && (
               <div className="rounded-[28px] border border-white/10 bg-[#070d1c]/80 p-5 space-y-4">
                 <div className="flex items-center gap-2">
                   <BookOpen size={16} className="text-[#d4a574]" />
                   <p className="text-xs uppercase tracking-[0.5em] text-white/60">Simulation Snapshot</p>
                 </div>
-                <div className="grid grid-cols-2 gap-3 text-sm font-mono text-white/80">
+                <div className="grid grid-cols-2 md:grid-cols-5 gap-3 text-sm font-mono text-white/80">
                   <div>
                     <p className="text-[11px] uppercase tracking-widest text-white/50">Solar Time</p>
                     <p className="text-[#06B6D4] font-semibold">{formatTime(solarTime)}</p>
@@ -422,51 +461,6 @@ export const YantraDetail = ({ yantra, onBack }) => {
                 </div>
               </div>
             )}
-            <div className="rounded-[32px] border border-white/10 bg-[#0a162f]/80 p-5 shadow-xl">
-              <div className="flex items-center gap-2 mb-5">
-                <BookOpen size={16} className="text-[#d4a574]" />
-                <p className="text-xs uppercase tracking-[0.5em] text-white/60">Simulation Dock</p>
-              </div>
-              {isSamrat && (
-                <SimulationControls
-                  solarTime={solarTime}
-                  declination={declination}
-                  isPlaying={isPlaying}
-                  onSolarTimeChange={setSolarTime}
-                  onDeclinationChange={setDeclination}
-                  onTogglePlaying={() => setIsPlaying(!isPlaying)}
-                  onReset={handleReset}
-                  timeDisplay={formatTime(solarTime)}
-                  declinationDisplay={formatDeclination(declination)}
-                />
-              )}
-              {(isShanku || isNadi) && (
-                <ShankuControls
-                  latitude={latitude}
-                  longitude={longitude}
-                  dayOfYear={dayOfYear}
-                  timeOfDay={timeOfDay}
-                  isPlaying={isPlaying}
-                  onLatitudeChange={setLatitude}
-                  onLongitudeChange={setLongitude}
-                  onDayOfYearChange={setDayOfYear}
-                  onTimeOfDayChange={setTimeOfDay}
-                  onTogglePlaying={() => setIsPlaying(!isPlaying)}
-                  onReset={handleReset}
-                />
-              )}
-              {isRama && (
-                <RamaControls
-                  sunPath={sunPath}
-                  isPlaying={isPlaying}
-                  onSunPathChange={setSunPath}
-                  onTogglePlaying={() => setIsPlaying(!isPlaying)}
-                  onReset={handleReset}
-                />
-              )}
-            </div>
-
-            <RoyalAstronomerPanel context={analysisContext} />
           </div>
         </div>
       </main>

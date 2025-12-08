@@ -202,12 +202,12 @@ class KundaliSVG {
         const { outerSquare, center, innerDiamond } = this.housePoints;
 
         const mainStyle = {
-            stroke: '#555',
+            stroke: 'rgba(212, 165, 116, 0.5)',
             'stroke-width': 1,
             fill: 'none'
         };
         const innerStyle = {
-            stroke: '#555',
+            stroke: 'rgba(212, 165, 116, 0.3)',
             'stroke-width': 1, // Thinner lines
             fill: 'none'
         };
@@ -263,7 +263,7 @@ class KundaliSVG {
                 y: anchorPoints.rashiLabelPos.y,
                 class: 'house-label',
                 'font-size': '12px',
-                fill: '#444',
+                fill: 'rgba(255, 255, 255, 0.9)',
                 'text-anchor': 'middle',
                 'dominant-baseline': 'central'
             });
@@ -362,7 +362,7 @@ class KundaliSVG {
                     x: coords.x,
                     y: coords.y,
                     class: 'planet-symbol',
-                    fill: pConfig.color || '#000',
+                    fill: pConfig.color || '#D4A574',
                 });
                 textElement.textContent = planetData.retrograde?planetData.name+"*":planetData.name || '?';
                 group.appendChild(textElement); // Text on top of circle

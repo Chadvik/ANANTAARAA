@@ -22,8 +22,10 @@ class StellariumChatPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 360,
-      margin: const EdgeInsets.only(left: 16),
+      constraints: const BoxConstraints(
+        maxWidth: 360,
+        maxHeight: 500,
+      ),
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: AppColors.deepNavy.withOpacity(0.96),

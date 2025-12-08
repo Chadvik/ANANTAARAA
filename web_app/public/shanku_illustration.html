@@ -1151,6 +1151,22 @@
       document.getElementById('sunset-disp').textContent = fmt(times.sunset);
 
       updateDailyPath(date, CONFIG.lat, CONFIG.lon);
+      
+      // Send findings to parent window (for iframe embedding)
+      if (window.parent && window.parent !== window) {
+        const altDeg = r2d(sunPos.altitude);
+        const azDeg = 180 + r2d(sunPos.azimuth);
+        const shadowLen = tip && sunPos.altitude > 0 ? tip.length : 0;
+        
+        window.parent.postMessage({
+          type: 'findings',
+          findings: {
+            shadowLength: shadowLen,
+            azimuth: azDeg,
+            altitude: altDeg,
+          }
+        }, '*');
+      }
     }
 
     function updateDailyPath(date, lat, lon) {

@@ -10,6 +10,7 @@ export const YantraIllustration = ({
   timeOfDay,
   sunPath,
   showLocationPanel = true, // hide external UI when embedding in preview contexts
+  onFindingsUpdate, // callback to receive findings from HTML
 }) => {
   const iframeRef = useRef(null);
 
@@ -120,6 +121,21 @@ export const YantraIllustration = ({
   useEffect(() => {
     setIframeLoaded(false);
   }, [yantraId, showLocationPanel]);
+
+  // Listen for findings from HTML iframe
+  useEffect(() => {
+    if (!onFindingsUpdate) return;
+
+    const handleMessage = (event) => {
+      // Accept messages from same origin (our HTML files)
+      if (event.data && event.data.type === 'findings') {
+        onFindingsUpdate(event.data.findings);
+      }
+    };
+
+    window.addEventListener('message', handleMessage);
+    return () => window.removeEventListener('message', handleMessage);
+  }, [onFindingsUpdate]);
 
   const handleIframeLoad = () => {
     setIframeLoaded(true);

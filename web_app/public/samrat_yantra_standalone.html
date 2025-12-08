@@ -913,6 +913,23 @@
             if(document.getElementById('hud-lmt')) document.getElementById('hud-lmt').innerText  = hmFromMinutes(totalLMTmin);
             if(document.getElementById('hud-last')) document.getElementById('hud-last').innerText = hmFromMinutes(totalLASTmin);
             if(document.getElementById('hud-alt')) document.getElementById('hud-alt').innerText = `${altDeg.toFixed(1)}°`;
+            
+            // Calculate shadow length and send findings to parent
+            const azDeg = THREE.MathUtils.radToDeg(az);
+            const gnomonHeight = CONFIG.baseLength * Math.tan(latRad);
+            const shadowLength = altDeg > 0 ? gnomonHeight / Math.tan(THREE.MathUtils.degToRad(altDeg)) : 0;
+            
+            // Send findings to parent window (for iframe embedding)
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage({
+                    type: 'findings',
+                    findings: {
+                        shadowLength: shadowLength,
+                        azimuth: azDeg,
+                        altitude: altDeg,
+                    }
+                }, '*');
+            }
         }
 
         let anim;
