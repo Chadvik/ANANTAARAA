@@ -3,43 +3,25 @@
   <head>
     <meta charset="utf-8" />
     <title>Panorama Viewer</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, orientation=landscape"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
     <style>
       * { box-sizing:border-box; margin:0; padding:0; }
-      html, body { height:100%; background:#000; color:#fff; font-family:Arial, Helvetica, sans-serif; }
-      
-      /* Force landscape on mobile */
-      @media screen and (max-width: 768px) and (orientation: portrait) {
-        html {
-          transform: rotate(90deg);
-          transform-origin: center center;
-          position: fixed;
-          width: 100vh;
-          height: 100vw;
-          top: 50%;
-          left: 50%;
-          margin-left: -50vh;
-          margin-top: -50vw;
-        }
-        body {
-          width: 100vh;
-          height: 100vw;
-          overflow: hidden;
-        }
-        #panoWrapper {
-          width: 100vh;
-          height: 100vw;
-        }
+      html, body { 
+        height:100%; 
+        width:100%;
+        background:#000; 
+        color:#fff; 
+        font-family:Arial, Helvetica, sans-serif;
+        overflow:hidden;
+        position:fixed;
       }
       
-      @media screen and (max-width: 768px) and (orientation: landscape) {
-        html, body {
-          width: 100%;
-          height: 100%;
-        }
+      #panoWrapper { 
+        position:relative; 
+        width:100%; 
+        height:100%; 
+        overflow:hidden; 
       }
-      
-      #panoWrapper { position:relative; width:100%; height:100%; overflow:hidden; }
       #panoDIV {
         position:absolute;
         inset:0;
@@ -47,6 +29,34 @@
         -webkit-user-select:none;
         user-select:none;
       }
+      
+      /* Mobile: always rotate pano to align with phone's long edge */
+      @media screen and (max-width: 768px) {
+        html, body {
+          width:100vw;
+          height:100vh;
+          overflow:hidden;
+          position:fixed;
+          top:0;
+          left:0;
+        }
+        #panoWrapper {
+          width:100vw;
+          height:100vh;
+          position:relative;
+        }
+        #panoDIV {
+          inset:auto;
+          width:100vh;  /* swap to match rotation */
+          height:100vw; /* swap to match rotation */
+          position:absolute;
+          top:50%;
+          left:50%;
+          transform:translate(-50%, -50%) rotate(90deg); /* rotate clockwise */
+          transform-origin:center center;
+        }
+      }
+      
       #motionPermissionButton {
         position:absolute;
         left:50%;
@@ -284,9 +294,10 @@
         };
 
         if (mode === 'vr') {
-          options.xml = 'indexdata/index.xml';
-          options.html5 = isPrimary ? 'prefer' : 'prefer+css3d';
-          options.vars = { skipintro:true, norotation:true };
+          // Use same configuration as standard/AR mode for consistent view
+          options.swf = 'indexdata/index.swf';
+          options.html5 = 'prefer';
+          options.wmode = getWmodeValue();
         } else {
           options.swf = 'indexdata/index.swf';
           options.html5 = 'prefer';
@@ -333,6 +344,16 @@
         if (isPrimary) {
           window.parent && window.parent.postMessage({ type:'viewerReady', pane }, '*');
         }
+        
+        // Handle orientation after player is ready
+        setTimeout(function() {
+          if (playerInstance) {
+            try {
+              playerInstance.call('updatescreen();');
+            } catch(e) {}
+          }
+          handleOrientationChange();
+        }, 300);
       }
 
       function startPrimaryBroadcast() {
@@ -387,36 +408,40 @@
         loadPlayer();
       });
       
-      // Force landscape orientation on mobile
-      function handleOrientation() {
-        if (window.innerWidth < window.innerHeight && window.innerWidth <= 768) {
-          // Device is in portrait mode on mobile
-          const isLandscape = window.matchMedia("(orientation: landscape)").matches;
-          if (!isLandscape) {
-            // Try to lock orientation if supported
-            if (screen.orientation && screen.orientation.lock) {
-              screen.orientation.lock('landscape').catch(function(err) {
-                console.log('Orientation lock failed:', err);
-              });
+      // Handle orientation changes and update panorama view (same as AR mode)
+      function handleOrientationChange() {
+        const isMobile = window.innerWidth <= 768 || window.innerHeight <= 768;
+        
+        if (isMobile) {
+          // Update viewport for current orientation
+          document.documentElement.style.width = '100vw';
+          document.documentElement.style.height = '100vh';
+          document.body.style.width = '100vw';
+          document.body.style.height = '100vh';
+          
+          // Update panorama player if available
+          if (playerInstance) {
+            try {
+              playerInstance.call('updatescreen();');
+            } catch(e) {
+              console.log('Panorama update error:', e);
             }
           }
         }
       }
       
-      // Check orientation on load and resize
-      handleOrientation();
-      window.addEventListener('resize', handleOrientation);
+      // Handle orientation on load
+      handleOrientationChange();
+      
+      // Handle orientation changes
       window.addEventListener('orientationchange', function() {
-        setTimeout(handleOrientation, 100);
+        setTimeout(handleOrientationChange, 200);
       });
       
-      // Try to lock orientation on mobile devices
-      if (screen.orientation && screen.orientation.lock) {
-        screen.orientation.lock('landscape').catch(function(err) {
-          // Orientation lock not supported or failed
-        });
-      }
+      // Handle resize events
+      window.addEventListener('resize', function() {
+        setTimeout(handleOrientationChange, 200);
+      });
     </script>
   </body>
 </html>
-

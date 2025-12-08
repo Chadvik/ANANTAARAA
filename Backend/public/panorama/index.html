@@ -3,40 +3,86 @@
   <head>
     <meta charset="utf-8" />
     <title>Ujjain Observatory | Dual Panorama</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, orientation=landscape"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
     <style>
       * { box-sizing:border-box; margin:0; padding:0; }
-      html, body { height:100%; background:#000; color:#fff; font-family:Arial, Helvetica, sans-serif; }
+      html, body { 
+        height:100%; 
+        width:100%;
+        background:#000; 
+        color:#fff; 
+        font-family:Arial, Helvetica, sans-serif;
+        overflow:hidden;
+        position:fixed;
+      }
       body.dual { background:#000; }
       
-      /* Force landscape on mobile */
-      @media screen and (max-width: 768px) and (orientation: portrait) {
-        html {
-          transform: rotate(90deg);
-          transform-origin: center center;
-          position: fixed;
-          width: 100vh;
-          height: 100vw;
-          top: 50%;
-          left: 50%;
-          margin-left: -50vh;
-          margin-top: -50vw;
-        }
-        body {
-          width: 100vh;
-          height: 100vw;
-          overflow: hidden;
+      /* Landscape orientation on mobile - landscape view */
+      @media screen and (max-width: 768px) and (orientation: landscape) {
+        html, body {
+          width:100vw;
+          height:100vh;
+          overflow:hidden;
+          position:fixed;
+          top:0;
+          left:0;
         }
         #appContainer {
-          width: 100vh;
-          height: 100vw;
+          width:100vw;
+          height:100vh;
+          display:flex;
+          flex-direction:column;
+        }
+        #controlBar {
+          padding:6px 10px;
+          flex-shrink:0;
+        }
+        #controlBar h1 {
+          font-size:0.75rem;
+        }
+        #vrToggleBtn {
+          padding:0.35rem 0.9rem;
+          font-size:0.75rem;
+        }
+        #framesWrapper {
+          flex:1;
+          min-height:0;
+          display:flex;
+          flex-direction:column;
+          width:100%;
         }
       }
       
-      @media screen and (max-width: 768px) and (orientation: landscape) {
+      /* Portrait orientation on mobile */
+      @media screen and (max-width: 768px) and (orientation: portrait) {
         html, body {
-          width: 100%;
-          height: 100%;
+          width:100vw;
+          height:100vh;
+          overflow:hidden;
+          position:fixed;
+        }
+        #appContainer {
+          width:100vw;
+          height:100vh;
+          display:flex;
+          flex-direction:column;
+        }
+        #controlBar {
+          padding:8px 12px;
+          flex-shrink:0;
+        }
+        #controlBar h1 {
+          font-size:0.85rem;
+        }
+        #vrToggleBtn {
+          padding:0.4rem 1rem;
+          font-size:0.85rem;
+        }
+        #framesWrapper {
+          flex:1;
+          min-height:0;
+          display:flex;
+          flex-direction:column;
         }
       }
       
@@ -55,6 +101,7 @@
         gap:16px;
         box-shadow:0 6px 18px rgba(0,0,0,0.35);
         z-index:2;
+        flex-shrink:0;
       }
       #controlBar h1 {
         font-size:1rem;
@@ -76,22 +123,41 @@
       #framesWrapper {
         flex:1;
         display:flex;
+        flex-direction:column;
         background:#000;
+        min-height:0;
+        width:100%;
+        overflow:hidden;
       }
       iframe {
         border:none;
+        min-width:0;
+        min-height:0;
+      }
+      /* Standard mode - single panorama full height */
+      iframe.primary {
         flex:1;
         height:100%;
       }
       iframe.secondary {
         display:none;
       }
+      /* Dual/VR mode - split top and bottom */
+      body.dual #framesWrapper {
+        flex-direction:column;
+      }
+      body.dual iframe.primary {
+        flex:0 0 50%;
+        width:100%;
+        height:50%;
+        order:1;
+      }
       body.dual iframe.secondary {
         display:block;
-      }
-      body.dual iframe.primary,
-      body.dual iframe.secondary {
-        width:50%;
+        flex:0 0 50%;
+        width:100%;
+        height:50%;
+        order:2;
       }
     </style>
   </head>
@@ -186,36 +252,43 @@
       updateButtonLabel();
       loadViewers();
       
-      // Force landscape orientation on mobile
-      function handleOrientation() {
-        if (window.innerWidth < window.innerHeight && window.innerWidth <= 768) {
-          // Device is in portrait mode on mobile
-          const isLandscape = window.matchMedia("(orientation: landscape)").matches;
-          if (!isLandscape) {
-            // Try to lock orientation if supported
-            if (screen.orientation && screen.orientation.lock) {
-              screen.orientation.lock('landscape').catch(function(err) {
-                console.log('Orientation lock failed:', err);
-              });
-            }
+      // Handle orientation changes and adapt view (same as AR mode)
+      function handleOrientationChange() {
+        const isMobile = window.innerWidth <= 768 || window.innerHeight <= 768;
+        
+        if (isMobile) {
+          // Update viewport and layout for current orientation
+          document.documentElement.style.width = '100vw';
+          document.documentElement.style.height = '100vh';
+          document.body.style.width = '100vw';
+          document.body.style.height = '100vh';
+          
+          // Force layout update
+          if (primaryFrame && primaryFrame.contentWindow) {
+            try {
+              primaryFrame.contentWindow.postMessage({ type: 'resize' }, '*');
+            } catch(e) {}
+          }
+          if (secondaryFrame && secondaryFrame.contentWindow) {
+            try {
+              secondaryFrame.contentWindow.postMessage({ type: 'resize' }, '*');
+            } catch(e) {}
           }
         }
       }
       
-      // Check orientation on load and resize
-      handleOrientation();
-      window.addEventListener('resize', handleOrientation);
+      // Handle orientation on load
+      handleOrientationChange();
+      
+      // Handle orientation changes
       window.addEventListener('orientationchange', function() {
-        setTimeout(handleOrientation, 100);
+        setTimeout(handleOrientationChange, 100);
       });
       
-      // Try to lock orientation on mobile devices
-      if (screen.orientation && screen.orientation.lock) {
-        screen.orientation.lock('landscape').catch(function(err) {
-          // Orientation lock not supported or failed
-        });
-      }
+      // Handle resize events
+      window.addEventListener('resize', function() {
+        setTimeout(handleOrientationChange, 100);
+      });
     </script>
   </body>
 </html>
-
