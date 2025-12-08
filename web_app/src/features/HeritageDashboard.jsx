@@ -195,7 +195,6 @@ export const HeritageDashboard = () => {
   });
   const [loading, setLoading] = useState(true);
 
-  // Fetch Data on Load
   useEffect(() => {
     const fetchAll = async () => {
       try {
@@ -328,6 +327,7 @@ export const HeritageDashboard = () => {
           {/* 1. Hindu Calendar Widget (Compact & Polished) */}
           <div className="flex-1">
              <HinduCalendarWidget lat={userLocation.lat} lon={userLocation.lon} locationName={locationName} />
+             <HinduCalendarWidget lat={userLocation.lat} lon={userLocation.lon} locationName={locationName} />
           </div>
 
           {/* 2. NASA / Space Weather Widget */}
@@ -388,6 +388,7 @@ export const HeritageDashboard = () => {
               )}
               <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent" />
               <div className="relative z-10 p-4">
+                <span className="text-[9px] font-bold uppercase tracking-widest text-[#38bdf8] mb-1 block">NASA Pic/Video of Day</span>
                 <span className="text-[9px] font-bold uppercase tracking-widest text-[#38bdf8] mb-1 block">NASA Pic/Video of Day</span>
                 <h3 className="text-xs font-bold leading-tight truncate">{nasaData.apod.title}</h3>
               </div>

@@ -2,7 +2,8 @@ import React, { useEffect, useState, useRef } from "react";
 import { X, MessageSquare, Send, Star, Crosshair, RefreshCw, Wand2, Settings2, ChevronLeft } from "lucide-react";
 import "./Stellarium.css";
 
-const GEMINI_API_KEY = "AIzaSyBPS7Dit919Uie8ZwL7w6ZIk4pT-mm6YxY"; 
+// Read from env so keys aren't hardcoded in the bundle
+const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY || ""; 
 const PLANET_NAMES = ["Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Sun", "Moon"];
 
 export default function Stellarium() {

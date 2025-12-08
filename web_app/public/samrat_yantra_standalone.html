@@ -1,1197 +1,1052 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Samrat Yantra Simulator</title>
-  <link rel="preconnect" href="https://cdn.jsdelivr.net" />
-  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-  <script type="importmap">
-      {
-        "imports": {
-          "three": "https://cdn.jsdelivr.net/npm/three@0.164/build/three.module.js",
-          "three/examples/jsm/controls/OrbitControls.js": "https://cdn.jsdelivr.net/npm/three@0.164/examples/jsm/controls/OrbitControls.js",
-          "gsap": "https://cdn.jsdelivr.net/npm/gsap@3.12.5/index.js"
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Samrat Yantra - Anantaaraa Style</title>
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+            }
         }
-      }
     </script>
-  <style>
-    :root {
-      color-scheme: dark;
-      font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
-      background-color: #050608;
-      color: #f4f5f7;
-    }
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;700&display=swap');
+        
+        body { margin: 0; overflow: hidden; background-color: #0f172a; font-family: 'Inter', sans-serif; color: #e2e8f0; }
+        #canvas-container { width: 100vw; height: 100vh; position: absolute; top: 0; left: 0; z-index: 0; }
+        
+        /* THEME COLORS */
+        :root {
+            --bg-dark: #0f172a;      /* Navy Background */
+            --bg-panel: rgba(15, 23, 42, 0.95); /* Slate-900 with high opacity */
+            --bg-card: rgba(30, 41, 59, 0.6);   /* Lighter card bg */
+            --accent: #f59e0b;       /* Amber/Gold */
+            --accent-hover: #d97706;
+            --text-main: #f1f5f9;    
+            --text-muted: #94a3b8;   
+            --border: rgba(148, 163, 184, 0.2);
+        }
 
-    *,
-    *::before,
-    *::after {
-      box-sizing: border-box;
-    }
+        /* --- SCROLLBAR --- */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-dark); }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
 
-    body {
-      margin: 0;
-      min-height: 100vh;
-      overflow: hidden;
-    }
+        /* --- UI LAYOUT --- */
+        #ui-layer {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none;
+            padding: 24px; box-sizing: border-box; z-index: 10;
+            display: flex; justify-content: space-between; align-items: flex-start;
+        }
 
-    #app {
-      position: relative;
-      width: 100vw;
-      height: 100vh;
-    }
+        /* Minimal embed mode (hide right-side location tab for previews) */
+        body.preview-embed .location-panel {
+            display: none;
+        }
 
-    #scene {
-      width: 100%;
-      height: 100%;
-      display: block;
-      background: radial-gradient(circle at 50% 20%, #1b2742, #03040a 60%);
-    }
+        /* TOGGLE BUTTON ANIMATION */
+        @keyframes pulse-glow {
+            0% { box-shadow: 0 4px 12px rgba(0,0,0,0.3); border-color: var(--border); }
+            50% { box-shadow: 0 4px 20px rgba(245, 158, 11, 0.4); border-color: var(--accent); }
+            100% { box-shadow: 0 4px 12px rgba(0,0,0,0.3); border-color: var(--border); }
+        }
 
-    .hud {
-      position: absolute;
-      top: 1.75rem;
-      left: 1.75rem;
-      max-width: 420px;
-      padding: 1.25rem 1.5rem;
-      border-radius: 18px;
-      background: rgba(5, 6, 8, 0.8);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      backdrop-filter: blur(12px);
-      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.4);
-    }
+        /* TOGGLE BUTTON */
+        .toggle-btn {
+            pointer-events: auto;
+            background: var(--bg-panel); color: var(--accent);
+            border: 1px solid var(--border);
+            padding: 12px 20px; border-radius: 12px;
+            font-weight: 600; cursor: pointer;
+            backdrop-filter: blur(8px);
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1); 
+            display: flex; align-items: center; gap: 10px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            animation: pulse-glow 3s infinite;
+        }
+        .toggle-btn:hover { 
+            background: var(--accent); color: #000; border-color: var(--accent); 
+            transform: translateY(-2px);
+            animation: none;
+            box-shadow: 0 8px 25px rgba(245, 158, 11, 0.5);
+        }
+        .toggle-btn span { letter-spacing: 0.5px; }
 
-    .hud h1 {
-      font-size: 1.25rem;
-      margin: 0 0 0.35rem;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
+        /* LOCATION PANEL (TOP RIGHT) */
+        .location-panel {
+            pointer-events: auto;
+            width: 320px;
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+            display: flex; flex-direction: column; gap: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+            backdrop-filter: blur(12px);
+            transition: all 0.3s ease;
+        }
+        
+        .panel-header {
+            font-family: 'Cinzel', serif; font-weight: 700; color: var(--accent);
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-bottom: 4px;
+        }
 
-    .hud p {
-      margin: 0 0 1rem;
-      color: #bdc5d6;
-      line-height: 1.4;
-    }
+        /* SIDEBAR */
+        .sidebar {
+            position: fixed; top: 0; left: 0; 
+            width: 380px; max-width: 90vw; /* Responsive width */
+            height: 100vh; 
+            background: var(--bg-panel); 
+            border-right: 1px solid var(--border);
+            backdrop-filter: blur(12px);
+            
+            /* TRANSFORM ANIMATION for better performance */
+            transform: translateX(-105%); 
+            transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1); /* Smooth 'ease-out' feel */
+            
+            pointer-events: auto; overflow-y: auto;
+            z-index: 20; display: flex; flex-direction: column;
+            box-shadow: 10px 0 40px rgba(0,0,0,0.6);
+        }
+        .sidebar.open { transform: translateX(0); }
 
-    .toggle-controls-btn {
-      background: rgba(255, 186, 74, 0.1);
-      border: 1px solid rgba(255, 186, 74, 0.3);
-      color: #ffba4a;
-      padding: 0.4rem 0.8rem;
-      border-radius: 8px;
-      cursor: pointer;
-      font-size: 0.75rem;
-      font-weight: 600;
-      transition: all 0.2s;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-    }
+        .sidebar-header {
+            padding: 20px 24px;
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 1px solid var(--border);
+            background: rgba(15, 23, 42, 0.9);
+            position: sticky; top: 0; z-index: 10;
+        }
+        .sidebar-title { font-family: 'Cinzel', serif; font-size: 1.4rem; font-weight: 700; color: var(--accent); text-shadow: 0 0 10px rgba(245, 158, 11, 0.3); }
+        .close-btn { background: none; border: none; color: var(--text-muted); font-size: 1.5rem; cursor: pointer; transition: all 0.2s; }
+        .close-btn:hover { color: var(--accent); transform: rotate(90deg); }
 
-    .toggle-controls-btn:hover {
-      background: rgba(255, 186, 74, 0.2);
-      border-color: #ffba4a;
-    }
+        /* CONTENT CONTAINER */
+        .sidebar-content { padding: 24px; display: flex; flex-direction: column; gap: 24px; }
 
-    .controls-wrapper {
-      max-height: 0;
-      overflow: hidden;
-      transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-    }
+        /* DATA CARDS */
+        .data-card {
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px;
+            /* Card entry animation */
+            opacity: 0; transform: translateY(10px);
+            transition: opacity 0.4s ease, transform 0.4s ease;
+        }
+        /* Staggered animation when open */
+        .sidebar.open .data-card { opacity: 1; transform: translateY(0); }
+        .sidebar.open .data-card:nth-child(1) { transition-delay: 0.1s; }
+        .sidebar.open .data-card:nth-child(2) { transition-delay: 0.2s; }
 
-    .controls-wrapper.expanded {
-      max-height: 1000px;
-    }
+        .card-label { 
+            font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); font-weight: 600; 
+            display: flex; justify-content: space-between; align-items: center;
+        }
 
-    .controls label {
-      display: flex;
-      flex-direction: column;
-      gap: 0.35rem;
-      font-size: 0.9rem;
-    }
+        /* STATS GRID */
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .stat-box {
+            background: rgba(0,0,0,0.2); border-radius: 8px; padding: 8px 12px;
+            display: flex; flex-direction: column; gap: 2px; border: 1px solid transparent;
+        }
+        .stat-box:hover { border-color: rgba(255,255,255,0.1); }
+        .stat-title { font-size: 0.7rem; color: var(--text-muted); }
+        .stat-val { font-family: 'JetBrains Mono', monospace; font-size: 0.95rem; color: var(--text-main); font-weight: 600; }
+        .stat-val.highlight { color: var(--accent); }
 
-    .controls input[type="range"] {
-      width: 100%;
-      accent-color: #ffba4a;
-    }
+        /* SLIDERS */
+        .slider-group { display: flex; flex-direction: column; gap: 8px; }
+        .slider-header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 4px; }
+        .slider-label { font-size: 0.85rem; font-weight: 500; color: var(--text-main); }
+        .slider-value { font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; color: var(--accent); background: rgba(245, 158, 11, 0.1); padding: 2px 6px; border-radius: 4px; }
+        
+        input[type="range"] {
+            width: 100%; height: 6px; background: #334155; border-radius: 3px;
+            accent-color: var(--accent); cursor: pointer; appearance: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none; appearance: none;
+            width: 18px; height: 18px; background: var(--accent); border-radius: 50%;
+            cursor: pointer; border: 2px solid #fff; box-shadow: 0 0 10px rgba(245, 158, 11, 0.5);
+            transition: transform 0.1s;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.2); }
 
-    #time-readout {
-      font-family: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
-      font-size: 1.25rem;
-      color: #ffe7b4;
-    }
+        /* INPUTS & BUTTONS */
+        .search-row { display: flex; gap: 8px; }
+        .input-std {
+            flex: 1; background: rgba(0,0,0,0.3); border: 1px solid var(--border);
+            color: #fff; padding: 10px; border-radius: 8px; font-size: 0.9rem; outline: none;
+            transition: border-color 0.2s;
+        }
+        .input-std:focus { border-color: var(--accent); }
+        
+        /* Picker specific styling */
+        input[type="time"], input[type="date"] {
+            background: rgba(0,0,0,0.3); border: 1px solid var(--border); color: #fff;
+            padding: 4px 8px; border-radius: 6px; font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem; cursor: pointer;
+        }
+        input[type="time"]::-webkit-calendar-picker-indicator,
+        input[type="date"]::-webkit-calendar-picker-indicator {
+            filter: invert(1); cursor: pointer;
+        }
 
-    #local-time-readout {
-      font-family: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
-      font-size: 1.1rem;
-      color: #4ade80;
-      margin-top: 0.5rem;
-    }
+        .btn-std {
+            background: var(--accent); color: #0f172a; border: none; padding: 0 16px;
+            border-radius: 8px; font-weight: 700; cursor: pointer; transition: background 0.2s;
+        }
+        .btn-std:hover { background: var(--accent-hover); }
 
-    .dimensions-display {
-      margin-top: 1rem;
-      padding-top: 1rem;
-      border-top: 1px solid rgba(255, 255, 255, 0.1);
-      font-size: 0.85rem;
-      color: #bdc5d6;
-    }
+        .btn-loc {
+            background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border); color: var(--text-muted);
+            padding: 8px; border-radius: 6px; cursor: pointer; transition: all 0.2s;
+            font-size: 0.8rem; font-weight: 500; text-align: center;
+        }
+        .btn-loc:hover, .btn-loc.active { background: rgba(245, 158, 11, 0.15); color: var(--accent); border-color: var(--accent); }
+        .loc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 
-    .dimensions-display h3 {
-      font-size: 0.95rem;
-      margin: 0 0 0.5rem;
-      color: #f4f5f7;
-    }
+        /* ANIMATION BUTTON */
+        .btn-action {
+            width: 100%; background: transparent; border: 1px solid var(--accent); color: var(--accent);
+            padding: 12px; border-radius: 8px; font-weight: 600; cursor: pointer;
+            text-transform: uppercase; letter-spacing: 1px; transition: all 0.2s;
+            display: flex; justify-content: center; align-items: center; gap: 8px;
+        }
+        .btn-action:hover { background: var(--accent); color: #0f172a; box-shadow: 0 0 15px rgba(245, 158, 11, 0.3); }
 
-    .dimensions-display .dim-row {
-      display: flex;
-      justify-content: space-between;
-      margin: 0.25rem 0;
-    }
+        /* MANUAL DETAILS */
+        details {
+            background: rgba(0,0,0,0.2); border: 1px solid var(--border); border-radius: 8px;
+        }
+        summary {
+            padding: 12px; cursor: pointer; font-size: 0.85rem; font-weight: 600; color: var(--text-muted);
+            list-style: none; display: flex; justify-content: space-between; align-items: center;
+        }
+        summary:hover { color: var(--text-main); }
+        summary::after { content: '+'; font-weight: bold; }
+        details[open] summary::after { content: '-'; }
+        details[open] summary { border-bottom: 1px solid var(--border); color: var(--accent); }
+        .details-content { padding: 12px; }
 
-    .dimensions-display .dim-label {
-      color: #bdc5d6;
-    }
+        /* CHAT (Unchanged UI mostly, just theme match) */
+        .chat-toggle-container { position: absolute; bottom: 24px; right: 24px; z-index: 25; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; pointer-events: none; }
+        .chat-toggle-container > * { pointer-events: auto; }
+        .chat-btn {
+            background: var(--accent); color: #0f172a; border: none; padding: 12px 24px; border-radius: 30px; font-weight: 700; cursor: pointer;
+            box-shadow: 0 4px 15px rgba(245, 158, 11, 0.4); transition: transform 0.2s; display: flex; align-items: center; gap: 8px; font-size: 1rem;
+        }
+        .chat-btn:hover { transform: scale(1.05); }
+        .chat-window {
+            width: 320px; height: 450px; background: #1e293b; border: 1px solid var(--border);
+            border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,0.5); display: none; flex-direction: column; overflow: hidden; margin-bottom: 10px;
+        }
+        .chat-window.active { display: flex; }
+        .chat-header-bar { background: rgba(15, 23, 42, 0.95); padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+        .chat-history { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; font-size: 0.85rem; background: rgba(15, 23, 42, 0.6); }
+        .chat-msg { padding: 8px 12px; border-radius: 8px; max-width: 85%; line-height: 1.4; }
+        .chat-msg.user { align-self: flex-end; background: rgba(245, 158, 11, 0.2); border: 1px solid rgba(245, 158, 11, 0.3); color: #f1f5f9; }
+        .chat-msg.ai { align-self: flex-start; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border); color: #e2e8f0; }
+        .chat-footer { padding: 12px; border-top: 1px solid var(--border); background: #1e293b; display: flex; flex-direction: column; gap: 8px; }
+        .btn-explain { background: rgba(245, 158, 11, 0.1); border: 1px dashed var(--accent); color: var(--accent); padding: 8px; border-radius: 6px; font-size: 0.75rem; cursor: pointer; text-align: center; width: 100%; }
+        .chat-input-row { display: flex; gap: 8px; }
+        .chat-input { flex: 1; background: rgba(15, 23, 42, 0.5); border: 1px solid var(--border); color: #fff; padding: 8px 12px; border-radius: 20px; font-size: 0.85rem; }
+        .chat-send { background: var(--bg-panel); color: var(--accent); border: 1px solid var(--border); border-radius: 50%; width: 36px; height: 36px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+        
+        #loading {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--bg-dark); z-index: 100; display: flex; align-items: center; justify-content: center;
+            font-family: 'Cinzel', serif; font-size: 1.5rem; color: var(--accent);
+        }
 
-    .dimensions-display .dim-value {
-      color: #ffe7b4;
-      font-family: "JetBrains Mono", monospace;
-    }
-
-    .btn-row {
-      display: flex;
-      gap: 0.75rem;
-      margin-top: 0.9rem;
-    }
-
-    button {
-      flex: 1;
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      background: rgba(255, 255, 255, 0.06);
-      color: inherit;
-      padding: 0.5rem 0.75rem;
-      border-radius: 999px;
-      cursor: pointer;
-      font-weight: 600;
-      letter-spacing: 0.03em;
-      transition: background 120ms ease, transform 120ms ease;
-    }
-
-    button:hover {
-      background: rgba(255, 255, 255, 0.18);
-      transform: translateY(-1px);
-    }
-
-    button:active {
-      transform: translateY(0);
-    }
-
-    footer {
-      position: absolute;
-      bottom: 1rem;
-      width: 100%;
-      text-align: center;
-      font-size: 0.85rem;
-      color: rgba(255, 255, 255, 0.65);
-      text-shadow: 0 0 10px rgba(0, 0, 0, 0.7);
-    }
-
-    /* AI Panel */
-    #ai-panel {
-      position: absolute;
-      bottom: 1.75rem;
-      right: 1.75rem;
-      width: 360px;
-      background: rgba(5, 6, 8, 0.9);
-      border-radius: 18px;
-      display: flex;
-      flex-direction: column;
-      z-index: 90;
-      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.4);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      backdrop-filter: blur(12px);
-      transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-      transform: translateY(calc(100% - 60px));
-      overflow: hidden;
-    }
-
-    #ai-header {
-      padding: 18px 20px;
-      background: rgba(5, 6, 8, 0.95);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      cursor: pointer;
-    }
-
-    #ai-title {
-      font-weight: 700;
-      color: #ffba4a;
-      font-size: 1em;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    #chat-container {
-      height: 350px;
-      overflow-y: auto;
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 15px;
-      background: rgba(3, 4, 10, 0.6);
-    }
-
-    .message {
-      padding: 12px 16px;
-      border-radius: 12px;
-      font-size: 0.9em;
-      line-height: 1.5;
-      max-width: 85%;
-    }
-
-    .message.user {
-      align-self: flex-end;
-      background: #ffba4a;
-      color: #050608;
-      border-bottom-right-radius: 2px;
-      font-weight: 500;
-    }
-
-    .message.ai {
-      align-self: flex-start;
-      background: rgba(255, 255, 255, 0.06);
-      color: #f4f5f7;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-bottom-left-radius: 2px;
-    }
-
-    .ai-actions {
-      padding: 15px;
-      background: rgba(5, 6, 8, 0.95);
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
-    }
-
-    .btn-ai {
-      width: 100%;
-      background: transparent;
-      border: 1px solid #ffba4a;
-      color: #ffba4a;
-      padding: 10px;
-      border-radius: 8px;
-      cursor: pointer;
-      font-weight: 600;
-      transition: all 0.2s;
-      text-transform: uppercase;
-      font-size: 0.8em;
-      letter-spacing: 1px;
-    }
-
-    .btn-ai:hover {
-      background: #ffba4a;
-      color: #050608;
-    }
-
-    @media (max-width: 640px) {
-      .hud {
-        right: 1rem;
-        left: 1rem;
-        top: auto;
-        bottom: 4.5rem;
-        max-width: none;
-      }
-
-      footer {
-        font-size: 0.75rem;
-        padding: 0 1.25rem;
-      }
-
-      #ai-panel {
-        right: 1rem;
-        left: 1rem;
-        width: auto;
-        bottom: 1rem;
-      }
-    }
-  </style>
+        @media (max-width: 768px) {
+            #ui-layer { flex-direction: column; gap: 10px; }
+            .location-panel { width: auto; max-width: 300px; align-self: flex-end; }
+        }
+    </style>
 </head>
-
 <body>
-  <main id="app">
-    <canvas id="scene"></canvas>
-    <section class="hud">
-      <header>
-        <h1>
-          <span>Samrat Yantra — Solar Time Simulator</span>
-          <button class="toggle-controls-btn" onclick="toggleControls()">Controls</button>
-        </h1>
-        <p>
-          Three.js + GSAP recreation of the equatorial sundial at Jaipur's
-          Jantar Mantar. Drag to orbit, scroll to zoom, shift-drag to pan.
-        </p>
-      </header>
-      <div class="controls-wrapper" id="controls-wrapper">
-        <div class="controls">
-          <label>
-            Solar Time
-            <input id="time-slider" type="range" min="4" max="20" step="0.1" value="9" />
-            <span id="time-readout">09:00</span>
-            <span id="local-time-readout">Local Time: 09:00</span>
-          </label>
-          <div class="dimensions-display" id="dimensions-display"></div>
-          <div class="btn-row">
-            <button id="play-toggle" data-playing="false">Start Orbit</button>
-            <button id="reset-btn">Reset View</button>
-          </div>
+    <script>
+        // Enable a lightweight embed mode (used by in-app previews)
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get('mode') === 'preview') {
+            document.body.classList.add('preview-embed');
+        }
+    </script>
+
+    <div id="loading">Initializing System...</div>
+    <div id="canvas-container"></div>
+
+    <div id="ui-layer">
+        <!-- Top Left: Toggle Button -->
+        <div style="pointer-events: auto;">
+            <button class="toggle-btn" onclick="toggleSidebar()">
+                <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+                <span>Controls</span>
+            </button>
         </div>
-      </div>
-    </section>
-    <footer>
-      <p>
-        Latitude 26.9239° N approximation • Shadow follows astronomical sun
-        path for equinox. Built with Three.js + GSAP.
-      </p>
-    </footer>
-  </main>
 
-  <!-- AI Assistant Panel -->
-  <div id="ai-panel">
-    <div id="ai-header" onclick="toggleAI()">
-      <div id="ai-title">
-        <span style="font-size:1.2em;">✦</span> Royal Astronomer AI
-      </div>
-      <span style="font-size: 1.2em; color:#666;">▴</span>
+        <!-- TOP RIGHT: LOCATION SETTINGS (MOVED HERE) -->
+        <div class="location-panel">
+            <div class="panel-header">
+                <span>Location Setup</span>
+                <span style="font-size:1.2rem;">🌍</span>
+            </div>
+
+            <!-- SEARCH CITY -->
+            <div class="card-label">Search City</div>
+            <div class="search-row">
+                <input type="text" id="citySearchInput" class="input-std" placeholder="Search city..." onkeypress="handleSearchKey(event)">
+                <button class="btn-std" onclick="searchCity()">Go</button>
+            </div>
+            <button class="btn-std" style="margin-top:8px;" onclick="useMyLocation()">Use My Location</button>
+
+            <!-- PRESETS -->
+            <div class="slider-group">
+                 <span class="slider-label" style="font-size: 0.75rem; color: var(--text-muted);">Quick Presets</span>
+                <div class="loc-grid">
+                    <button class="btn-loc active" onclick="setLoc(26.9, 'Jaipur', this)">Jaipur</button>
+                    <button class="btn-loc" onclick="setLoc(28.6, 'Delhi', this)">Delhi</button>
+                    <button class="btn-loc" onclick="setLoc(23.2, 'Ujjain', this)">Ujjain</button>
+                    <button class="btn-loc" onclick="setLoc(16.3, 'Guntur', this)">Guntur</button>
+                </div>
+            </div>
+
+            <!-- LATITUDE SLIDER -->
+            <div class="slider-group" style="margin-top:4px;">
+                 <div class="slider-header">
+                    <span class="slider-label">Adjust Latitude</span>
+                    <span class="slider-value" id="slider-lat-val">26.9°</span>
+                </div>
+                <input type="range" id="latSlider" min="5" max="60" step="0.1" value="26.9">
+            </div>
+
+            <!-- MANUAL COORDINATES -->
+            <details>
+                <summary>Manual Coordinates</summary>
+                <div class="details-content">
+                    <div style="display: grid; grid-template-rows: 1fr 1fr; gap: 8px;">
+                         <div>
+                            <label style="font-size: 0.7rem; color: var(--text-muted);">Lat</label>
+                            <input type="number" id="inp-lat" value="26.9" step="0.1" class="input-std" style="padding: 6px;">
+                        </div>
+                        <div>
+                            <label style="font-size: 0.7rem; color: var(--text-muted);">Lon</label>
+                            <input type="number" id="inp-lon" value="75.8" step="0.1" class="input-std" style="padding: 6px;">
+                        </div>
+                    </div>
+                    <button class="btn-loc" style="width: 100%; margin-top: 8px; background: rgba(255,255,255,0.1); color: #fff;" onclick="applyManualCoords()">Update Yantra</button>
+                </div>
+            </details>
+        </div>
     </div>
-    <div id="chat-container">
-      <div class="message ai">Namaste. I am the Royal Astronomer. Adjust the solar time and ask me to interpret the
-        shadow's position on the Samrat Yantra.</div>
+
+    <!-- Right Bottom: AI Chat -->
+    <div class="chat-toggle-container">
+        <div class="chat-window" id="chat-window">
+            <div class="chat-header-bar">
+                <span style="font-weight: 700; color: var(--accent);">✨ AI Astronomer</span>
+                <button class="close-btn" style="font-size:1.2rem;" onclick="toggleChat()">×</button>
+            </div>
+            <div class="chat-history" id="chat-history">
+                <div class="chat-msg ai">Namaste! I am your guide to the Samrat Yantra. Ask me anything or click below for a quick explanation!</div>
+            </div>
+            <div class="chat-footer">
+                <button class="btn-explain" onclick="explainState()">✨ Explain Current Shadow</button>
+                <div class="chat-input-row">
+                    <input type="text" id="user-input" class="chat-input" placeholder="Ask a question..." onkeypress="handleKeyPress(event)">
+                    <button class="chat-send" onclick="sendMessage()">➤</button>
+                </div>
+            </div>
+        </div>
+        <button class="chat-btn" onclick="toggleChat()">
+            <span>✨ Ask Guide</span>
+        </button>
     </div>
-    <div class="ai-actions">
-      <button class="btn-ai" onclick="analyzeReading()">Analyze Shadow Position</button>
+
+    <!-- SIDEBAR (LEFT) - TIME & TELEMETRY -->
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-title">Samrat Yantra</div>
+            <button class="close-btn" onclick="toggleSidebar()">×</button>
+        </div>
+
+        <div class="sidebar-content">
+            
+            <!-- SECTION 1: LIVE DATA -->
+            <div class="data-card">
+                <div class="card-label">Live Telemetry</div>
+                <div class="stats-grid">
+                    <!-- Geographical Info -->
+                    <div class="stat-box">
+                        <span class="stat-title">Location</span>
+                        <span class="stat-val" id="hud-location">Jaipur</span>
+                    </div>
+                    <div class="stat-box">
+                        <span class="stat-title">Latitude</span>
+                        <span class="stat-val" id="hud-lat">26.9° N</span>
+                    </div>
+                    
+                    <!-- Time Info (Grouped) -->
+                    <div class="stat-box">
+                        <span class="stat-title">IST (Clock)</span>
+                        <span class="stat-val" id="hud-ist">--:--</span>
+                    </div>
+                    <div class="stat-box">
+                        <span class="stat-title">Local Mean (LMT)</span>
+                        <span class="stat-val" id="hud-lmt">--:--</span>
+                    </div>
+                    <div class="stat-box">
+                        <span class="stat-title">Yantra (LAST)</span>
+                        <span class="stat-val highlight" id="hud-last">--:--</span>
+                    </div>
+                    
+                    <!-- Solar Info -->
+                    <div class="stat-box">
+                        <span class="stat-title">Sun Altitude</span>
+                        <span class="stat-val" id="hud-alt">0°</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION 2: CELESTIAL CONTROL -->
+            <div class="data-card" style="border-color: var(--accent);">
+                <div class="card-label">
+                    <span>Celestial Control</span>
+                    <span style="font-size: 1.2rem;">☀</span>
+                </div>
+                
+                <!-- TIME CONTROL -->
+                <div class="slider-group">
+                    <div class="slider-header">
+                        <span class="slider-label">Time of Day (IST)</span>
+                        <input type="time" id="timePicker" onchange="updateTimeFromPicker(this.value)">
+                    </div>
+                    <input type="range" id="timeSlider" min="5.0" max="19.0" step="0.01" value="9" 
+                           oninput="updateSun()">
+                    <div style="display: flex; justify-content: space-between; font-size: 0.7rem; color: #64748b; margin-top: -4px;">
+                        <span>Sunrise</span>
+                        <span>Noon</span>
+                        <span>Sunset</span>
+                    </div>
+                </div>
+
+                <!-- MONTH/DATE CONTROL -->
+                <div class="slider-group" style="margin-top: 12px;">
+                    <div class="slider-header">
+                        <span class="slider-label">Date (Season)</span>
+                        <input type="date" id="datePicker" onchange="updateDateFromPicker(this.value)">
+                    </div>
+                    <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+                        <span class="slider-value" id="val-month" style="font-size:0.75rem;">Equinox</span>
+                    </div>
+                    <input type="range" id="monthSlider" min="0" max="11.99" step="0.01" value="2.6" oninput="updateSun()">
+                </div>
+
+                <button class="btn-action" onclick="toggleAnimation()" id="animBtn">
+                    <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M11.596 8.697l-6.363 3.692c-.54.313-1.233-.066-1.233-.697V4.308c0-.63.692-1.01 1.233-.696l6.363 3.692a.802.802 0 0 1 0 1.393z"/></svg>
+                    Start Simulation
+                </button>
+            </div>
+
+            <div style="font-size: 0.7rem; color: #475569; text-align: center;">
+                Interactive 3D Simulation • Scroll to Zoom
+            </div>
+        </div>
     </div>
-  </div>
-  <script type="module">
-    import * as THREE from "three";
-    import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-    import gsap from "gsap";
 
-    const canvas = document.querySelector("#scene");
-    const renderer = new THREE.WebGLRenderer({
-      canvas,
-      antialias: true,
-      alpha: true,
-    });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { FontLoader } from 'three/addons/loaders/FontLoader.js';
+        import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
 
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x04060a);
-    scene.fog = new THREE.FogExp2(0x04060a, 0.0065);
-
-    const camera = new THREE.PerspectiveCamera(
-      50,
-      window.innerWidth / window.innerHeight,
-      0.1,
-      500
-    );
-    camera.position.set(90, 60, 100);
-
-    const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
-    controls.dampingFactor = 0.08;
-    controls.target.set(0, 15, 0);
-    controls.maxPolarAngle = Math.PI * 0.49;
-    controls.minDistance = 20;
-    controls.maxDistance = 300;
-
-    const hemisphereLight = new THREE.HemisphereLight(0xdfe9ff, 0x221006, 0.85);
-    scene.add(hemisphereLight);
-
-    const sunLight = new THREE.DirectionalLight(0xffd59c, 2.5);
-    sunLight.castShadow = true;
-    sunLight.shadow.mapSize.set(2048, 2048);
-    sunLight.shadow.camera.near = 10;
-    sunLight.shadow.camera.far = 300;
-    sunLight.shadow.camera.left = -150;
-    sunLight.shadow.camera.right = 150;
-    sunLight.shadow.camera.top = 150;
-    sunLight.shadow.camera.bottom = -150;
-    sunLight.shadow.bias = -0.00005;
-    scene.add(sunLight);
-
-    const sunFocus = new THREE.Object3D();
-    sunFocus.position.set(0, 13.5, 0);
-    scene.add(sunFocus);
-    sunLight.target = sunFocus;
-
-    const sunMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(1.6, 32, 32),
-      new THREE.MeshBasicMaterial({
-        color: 0xffe8ae,
-        toneMapped: false,
-      })
-    );
-    scene.add(sunMesh);
-
-    // Ground Plane
-    const ground = new THREE.Mesh(
-      new THREE.CircleGeometry(300, 90),
-      new THREE.MeshStandardMaterial({
-        color: 0x2b2218,
-        roughness: 0.95,
-        metalness: 0.05,
-      })
-    );
-    ground.rotation.x = -Math.PI / 2;
-    ground.position.y = 0;
-    ground.receiveShadow = true;
-    scene.add(ground);
-
-    const plaza = new THREE.Mesh(
-      new THREE.CircleGeometry(150, 64),
-      new THREE.MeshStandardMaterial({
-        color: 0x403023,
-        roughness: 0.85,
-        metalness: 0.03,
-      })
-    );
-    plaza.rotation.x = -Math.PI / 2;
-    plaza.position.y = 0.05;
-    plaza.receiveShadow = true;
-    scene.add(plaza);
-
-    // --- CONSTANTS ---
-    let LATITUDE_DEG = 26.9239; // Jaipur (user configurable)
-    let LONGITUDE_DEG = 75.8247; // Jaipur (user configurable)
-    const LATITUDE = THREE.MathUtils.degToRad(LATITUDE_DEG);
-    let DECLINATION = 0; // Equinox (mutable for Flutter updates)
-
-    const FEET = 0.3048;
-    let GNOMON_HEIGHT = 74 * FEET; // user configurable
-    let DIAL_RADIUS = null; // will be calculated or set by user
-
-    // --- SAMRAT YANTRA DIMENSION CALCULATOR (from Python) ---
-    function calculateSamratYantraDimensions(latitudeDeg, gnomonHeight, dialRadius) {
-      const φ = THREE.MathUtils.degToRad(latitudeDeg);
-
-      // 1. GNOMON DIMENSIONS
-      const H = gnomonHeight;
-      const base = H / Math.tan(φ);
-      const hyp = H / Math.sin(φ);
-
-      const gnomon = {
-        tiltAngleDeg: latitudeDeg,
-        height: Math.round(H * 1000) / 1000,
-        baseLength: Math.round(base * 1000) / 1000,
-        hypotenuseLength: Math.round(hyp * 1000) / 1000
-      };
-
-      // 2. QUADRANT / DIAL DIMENSIONS
-      const dialTilt = 90 - latitudeDeg;
-      const R = dialRadius || (H / (2 * Math.sin(φ))); // Use provided or calculate
-
-      const quadrant = {
-        dialTiltDeg: Math.round(dialTilt * 1000) / 1000,
-        dialRadius: Math.round(R * 1000) / 1000,
-        hourLineAngleSpacingDeg: 15
-      };
-
-      // 3. HOUR LINE COORDINATES
-      const hourLines = {};
-      for (let h = -6; h <= 6; h++) {
-        const hourAngleDeg = 15 * h;
-        const H_rad = THREE.MathUtils.degToRad(hourAngleDeg);
-        const x = R * Math.sin(H_rad);
-        const y = R * Math.cos(H_rad);
-        hourLines[`${h >= 0 ? '+' : ''}${h}h_from_noon`] = {
-          hourAngleDeg: hourAngleDeg,
-          xCoord: Math.round(x * 1000) / 1000,
-          yCoord: Math.round(y * 1000) / 1000
+        // --- Configuration & Constants ---
+        const IST_MERIDIAN = 82.5; 
+        
+        const SITES = {
+            Jaipur: { lat: 26.9, lon: 75.8 },
+            Delhi:  { lat: 28.6, lon: 77.2 },
+            Ujjain: { lat: 23.2, lon: 75.8 },
+            Guntur: { lat: 16.3, lon: 80.4 }
         };
-      }
 
-      // 4. DIAL CURVATURE
-      const curvature = {
-        curveRadius: Math.round(R * 1000) / 1000,
-        curveEquation: "x^2 + y^2 = R^2"
-      };
-
-      return {
-        INPUTS: {
-          latitudeDeg: latitudeDeg,
-          gnomonHeight: gnomonHeight,
-          dialRadius: R
-        },
-        GNOMON_DIMENSIONS: gnomon,
-        QUADRANT_DIMENSIONS: quadrant,
-        HOUR_LINE_COORDINATES: hourLines,
-        CURVATURE: curvature
-      };
-    }
-
-    // Calculate initial dimensions
-    const yantraDimensions = calculateSamratYantraDimensions(
-      LATITUDE_DEG,
-      GNOMON_HEIGHT,
-      DIAL_RADIUS
-    );
-
-    DIAL_RADIUS = yantraDimensions.INPUTS.dialRadius;
-
-    const DIMENSIONS = {
-      latitude: LATITUDE,
-      latitudeDeg: LATITUDE_DEG,
-      gnomonHeight: GNOMON_HEIGHT,
-      gnomonWidth: 10 * FEET,
-      quadrantWidth: 10 * FEET,
-      plinthRise: 2 * FEET,
-      quadrantRadius: DIAL_RADIUS,
-    };
-
-    // 1. Calculate Hypotenuse Length (The Axis)
-    DIMENSIONS.styleLength =
-      DIMENSIONS.gnomonHeight / Math.sin(DIMENSIONS.latitude);
-
-    // 2. Calculate Base Length
-    DIMENSIONS.baseLength = Math.sqrt(
-      DIMENSIONS.styleLength ** 2 - DIMENSIONS.gnomonHeight ** 2
-    );
-
-    // --- SCENE OBJECTS ---
-    const yantra = createSamratYantra();
-    scene.add(yantra);
-
-    // --- SIMULATION STATE ---
-    const state = { time: 9 }; // hour in solar time
-    const slider = document.querySelector("#time-slider");
-    const readout = document.querySelector("#time-readout");
-    const localTimeReadout = document.querySelector("#local-time-readout");
-    const dimensionsDisplay = document.querySelector("#dimensions-display");
-    const playBtn = document.querySelector("#play-toggle");
-    const resetBtn = document.querySelector("#reset-btn");
-
-    // Initialize autoplay animation (must be defined before event listeners)
-    const autoplay = gsap.fromTo(
-      state,
-      { time: 5.5 },
-      {
-        time: 18.5,
-        duration: 20,
-        repeat: -1,
-        ease: "none",
-        onUpdate: () => applySolarTime(state.time, true),
-        paused: true, // Start paused by default
-      }
-    );
-
-    // Toggle controls function
-    function toggleControls() {
-      const wrapper = document.getElementById('controls-wrapper');
-      wrapper.classList.toggle('expanded');
-    }
-
-    // Expose toggleControls globally
-    window.toggleControls = toggleControls;
-
-    // Listen for messages from Flutter
-    window.addEventListener("message", (event) => {
-      if (event.data && event.data.type === "updateParams") {
-        if (event.data.solarTime !== undefined) {
-          applySolarTime(event.data.solarTime, false);
-        }
-        if (event.data.declination !== undefined) {
-          DECLINATION = event.data.declination;
-          updateSunPosition(state.time);
-        }
-        if (event.data.isPlaying !== undefined) {
-          if (event.data.isPlaying) {
-            autoplay.progress(timeToProgress(state.time));
-            autoplay.play();
-            setPlaying(true);
-          } else {
-            autoplay.pause();
-            setPlaying(false);
-          }
-        }
-        // Handle dimension updates
-        if (event.data.latitude !== undefined) {
-          LATITUDE_DEG = event.data.latitude;
-          const newDims = calculateSamratYantraDimensions(
-            LATITUDE_DEG,
-            GNOMON_HEIGHT,
-            DIAL_RADIUS
-          );
-          Object.assign(yantraDimensions, newDims);
-          DIAL_RADIUS = newDims.INPUTS.dialRadius;
-          DIMENSIONS.latitude = THREE.MathUtils.degToRad(LATITUDE_DEG);
-          DIMENSIONS.latitudeDeg = LATITUDE_DEG;
-          DIMENSIONS.quadrantRadius = DIAL_RADIUS;
-          updateDimensionsDisplay();
-        }
-        if (event.data.gnomonHeight !== undefined) {
-          GNOMON_HEIGHT = event.data.gnomonHeight;
-          const newDims = calculateSamratYantraDimensions(
-            LATITUDE_DEG,
-            GNOMON_HEIGHT,
-            DIAL_RADIUS
-          );
-          Object.assign(yantraDimensions, newDims);
-          DIAL_RADIUS = newDims.INPUTS.dialRadius;
-          DIMENSIONS.gnomonHeight = GNOMON_HEIGHT;
-          DIMENSIONS.quadrantRadius = DIAL_RADIUS;
-          updateDimensionsDisplay();
-        }
-        if (event.data.dialRadius !== undefined) {
-          DIAL_RADIUS = event.data.dialRadius;
-          const newDims = calculateSamratYantraDimensions(
-            LATITUDE_DEG,
-            GNOMON_HEIGHT,
-            DIAL_RADIUS
-          );
-          Object.assign(yantraDimensions, newDims);
-          DIMENSIONS.quadrantRadius = DIAL_RADIUS;
-          updateDimensionsDisplay();
-        }
-        if (event.data.longitude !== undefined) {
-          LONGITUDE_DEG = event.data.longitude;
-          updateLocalTime();
-        }
-      }
-    });
-
-    if (slider) {
-      slider.addEventListener("input", (event) => {
-        const val = parseFloat(event.target.value);
-        autoplay.pause();
-        setPlaying(false);
-        applySolarTime(val, false);
-      });
-    }
-
-    if (playBtn) {
-      playBtn.addEventListener("click", () => {
-        if (playBtn.dataset.playing === "true") {
-          autoplay.pause();
-          setPlaying(false);
-        } else {
-          autoplay.progress(timeToProgress(state.time));
-          autoplay.play();
-          setPlaying(true);
-        }
-      });
-    }
-
-    if (resetBtn) {
-      resetBtn.addEventListener("click", () => {
-        controls.reset();
-      });
-    }
-
-    function applySolarTime(time, skipSlider) {
-      state.time = THREE.MathUtils.clamp(time, 4, 20);
-      updateSunPosition(state.time);
-      updateReadout();
-      if (!skipSlider && slider) {
-        slider.value = state.time.toFixed(1);
-      }
-    }
-
-    function setPlaying(isPlaying) {
-      if (!playBtn) return;
-      playBtn.dataset.playing = String(isPlaying);
-      playBtn.textContent = isPlaying ? "Pause Orbit" : "Resume Orbit";
-    }
-
-    function timeToProgress(time) {
-      return (time - 5.5) / (18.5 - 5.5);
-    }
-
-    function updateReadout() {
-      if (!readout) return;
-      const hrs = Math.floor(state.time);
-      const mins = Math.round((state.time - hrs) * 60);
-      readout.textContent = `${String(hrs).padStart(2, "0")}:${String(
-        mins
-      ).padStart(2, "0")}`;
-
-      // Calculate and display local time
-      updateLocalTime();
-    }
-
-    // Calculate local time from shadow position on the dial
-    function calculateLocalTimeFromShadow(solarTime) {
-      // The Samrat Yantra is an equatorial sundial
-      // The hour angle is directly related to the shadow position
-      // Solar time is already the local apparent solar time
-
-      // To convert to Local Standard Time, we need to account for:
-      // 1. Equation of Time (EoT) correction
-      // 2. Longitude correction (difference from standard meridian)
-
-      // Calculate day of year (1-365)
-      const now = new Date();
-      const startOfYear = new Date(now.getFullYear(), 0, 1);
-      const dayOfYear = Math.floor((now - startOfYear) / (1000 * 60 * 60 * 24)) + 1;
-
-      // Calculate Equation of Time (EoT) in minutes
-      const B = (360 / 365) * (dayOfYear - 81);
-      const B_rad = THREE.MathUtils.degToRad(B);
-      const eot = 9.87 * Math.sin(2 * B_rad) -
-        7.53 * Math.cos(B_rad) -
-        1.5 * Math.sin(B_rad);
-
-      // Longitude correction (IST uses 82.5°E as standard meridian)
-      // For India Standard Time (IST): standard meridian = 82.5°E
-      // Each degree of longitude = 4 minutes of time difference
-      const standardMeridian = 82.5; // IST standard meridian
-      const longitudeCorrection = (LONGITUDE_DEG - standardMeridian) * 4; // minutes
-
-      // Local Standard Time = Solar Time - EoT correction + Longitude correction
-      // Note: EoT is subtracted because it represents the difference between
-      // apparent solar time and mean solar time
-      const timeCorrection = (-eot + longitudeCorrection) / 60; // convert to hours
-      const localStandardTime = solarTime + timeCorrection;
-
-      // Normalize to 0-24 range
-      let normalizedTime = localStandardTime;
-      while (normalizedTime < 0) normalizedTime += 24;
-      while (normalizedTime >= 24) normalizedTime -= 24;
-
-      return normalizedTime;
-    }
-
-    function updateLocalTime() {
-      if (!localTimeReadout) return;
-      const localTime = calculateLocalTimeFromShadow(state.time);
-      const hrs = Math.floor(localTime);
-      const mins = Math.round((localTime - hrs) * 60);
-      localTimeReadout.textContent = `Local Time: ${String(hrs).padStart(2, "0")}:${String(
-        mins
-      ).padStart(2, "0")}`;
-    }
-
-    function updateDimensionsDisplay() {
-      if (!dimensionsDisplay) return;
-
-      const dims = yantraDimensions;
-      dimensionsDisplay.innerHTML = `
-          <h3>Yantra Dimensions</h3>
-          <div class="dim-row">
-            <span class="dim-label">Latitude:</span>
-            <span class="dim-value">${dims.INPUTS.latitudeDeg.toFixed(4)}°</span>
-          </div>
-          <div class="dim-row">
-            <span class="dim-label">Gnomon Height:</span>
-            <span class="dim-value">${dims.GNOMON_DIMENSIONS.height.toFixed(3)} m</span>
-          </div>
-          <div class="dim-row">
-            <span class="dim-label">Base Length:</span>
-            <span class="dim-value">${dims.GNOMON_DIMENSIONS.baseLength.toFixed(3)} m</span>
-          </div>
-          <div class="dim-row">
-            <span class="dim-label">Hypotenuse:</span>
-            <span class="dim-value">${dims.GNOMON_DIMENSIONS.hypotenuseLength.toFixed(3)} m</span>
-          </div>
-          <div class="dim-row">
-            <span class="dim-label">Dial Radius:</span>
-            <span class="dim-value">${dims.QUADRANT_DIMENSIONS.dialRadius.toFixed(3)} m</span>
-          </div>
-          <div class="dim-row">
-            <span class="dim-label">Dial Tilt:</span>
-            <span class="dim-value">${dims.QUADRANT_DIMENSIONS.dialTiltDeg.toFixed(2)}°</span>
-          </div>
-        `;
-    }
-
-    // Calculate solar time from shadow position on the dial
-    // For equatorial sundial: hour angle = angle of shadow from noon line
-    function calculateSolarTimeFromShadow(shadowAngleDeg) {
-      // Shadow angle is measured from the noon line (0° at noon)
-      // Positive angles are east (morning), negative are west (afternoon)
-      // Hour angle = shadow angle (in equatorial plane)
-      const hourAngleDeg = shadowAngleDeg;
-      const solarTime = 12 + (hourAngleDeg / 15); // 15 degrees per hour
-      return solarTime;
-    }
-
-    // Expose calculation functions globally for external access
-    window.SamratYantraCalculator = {
-      calculateDimensions: calculateSamratYantraDimensions,
-      calculateLocalTime: calculateLocalTimeFromShadow,
-      calculateSolarTimeFromShadow: calculateSolarTimeFromShadow,
-      getDimensions: () => yantraDimensions,
-      getCurrentLocalTime: () => calculateLocalTimeFromShadow(state.time),
-      getCurrentSolarTime: () => state.time
-    };
-
-    function updateSunPosition(time) {
-      const hourAngle = -THREE.MathUtils.degToRad((time - 12) * 15);
-
-      const sinAlt =
-        Math.sin(LATITUDE) * Math.sin(DECLINATION) +
-        Math.cos(LATITUDE) * Math.cos(DECLINATION) * Math.cos(hourAngle);
-      const altitude = Math.asin(THREE.MathUtils.clamp(sinAlt, -1, 1));
-
-      const cosAlt = Math.cos(altitude);
-
-      const sinAz =
-        (Math.cos(DECLINATION) * Math.sin(hourAngle)) /
-        Math.max(0.0001, cosAlt);
-      const cosAz =
-        (Math.sin(DECLINATION) -
-          Math.sin(altitude) * Math.sin(LATITUDE)) /
-        (Math.max(0.0001, cosAlt) * Math.cos(LATITUDE));
-
-      const azimuth = Math.atan2(sinAz, cosAz);
-
-      const radius = 200;
-      const x = radius * Math.sin(azimuth) * cosAlt;
-      const z = radius * Math.cos(azimuth) * cosAlt;
-      const y = radius * Math.sin(altitude);
-
-      sunLight.position.set(x, y, z);
-      sunMesh.position.copy(sunLight.position);
-    }
-
-    applySolarTime(state.time, false);
-    updateDimensionsDisplay();
-
-    function animate() {
-      requestAnimationFrame(animate);
-      controls.update();
-      renderer.render(scene, camera);
-    }
-    animate();
-
-    window.addEventListener("resize", () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    });
-
-    // --- GEOMETRY BUILDERS ---
-
-    function createSamratYantra() {
-      const group = new THREE.Group();
-
-      const palette = {
-        plaster: new THREE.MeshStandardMaterial({
-          color: 0xf4ead4,
-          roughness: 0.6,
-          metalness: 0.02,
-        }),
-        sandstone: new THREE.MeshStandardMaterial({
-          color: 0xa65e3a,
-          roughness: 0.7,
-          metalness: 0.04,
-        }),
-        marble: new THREE.MeshStandardMaterial({
-          color: 0xfffcf5,
-          roughness: 0.4,
-          metalness: 0.05,
-          side: THREE.DoubleSide
-        }),
-      };
-
-      // Base Podium
-      const podium = new THREE.Mesh(
-        new THREE.BoxGeometry(
-          DIMENSIONS.baseLength * 2.0,
-          DIMENSIONS.plinthRise,
-          DIMENSIONS.baseLength * 2.5 // Extended for larger quadrants
-        ),
-        palette.sandstone
-      );
-      podium.position.set(0, DIMENSIONS.plinthRise / 2, 0);
-      podium.receiveShadow = true;
-      group.add(podium);
-
-      group.add(buildGnomon(palette));
-      group.add(buildQuadrant(palette, false)); // Left Wing
-      group.add(buildQuadrant(palette, true));  // Right Wing
-
-      return group;
-    }
-
-    function buildGnomon({ plaster, sandstone }) {
-      const group = new THREE.Group();
-      const { baseLength: B, gnomonHeight: H, gnomonWidth: W, plinthRise } =
-        DIMENSIONS;
-
-      const shape = new THREE.Shape();
-      shape.moveTo(-B / 2, 0);
-      shape.lineTo(B / 2, 0);
-      shape.lineTo(B / 2, H);
-      shape.closePath();
-
-      const wallGeo = new THREE.ExtrudeGeometry(shape, {
-        depth: W,
-        bevelEnabled: false,
-      });
-      wallGeo.translate(0, 0, -W / 2);
-
-      const wall = new THREE.Mesh(wallGeo, plaster);
-      wall.rotation.y = Math.PI / 2;
-      wall.position.set(0, plinthRise, 0);
-      wall.castShadow = true;
-      wall.receiveShadow = true;
-      group.add(wall);
-
-      const stairRun = new THREE.Mesh(
-        new THREE.BoxGeometry(W * 0.6, 0.8, DIMENSIONS.styleLength),
-        sandstone
-      );
-      stairRun.castShadow = true;
-      stairRun.receiveShadow = true;
-      stairRun.rotation.x = DIMENSIONS.latitude;
-      stairRun.position.set(0, plinthRise, -B / 2);
-      stairRun.translateZ(DIMENSIONS.styleLength / 2);
-      group.add(stairRun);
-
-      return group;
-    }
-
-    function buildQuadrant({ marble, sandstone }, isRightWing) {
-      const { quadrantRadius: R, quadrantWidth: W, gnomonHeight: H, plinthRise, baseLength: B } =
-        DIMENSIONS;
-
-      // Move base point towards the other edge of the triangle
-      // For right wing: move towards left edge (-B/2), so shift center left
-      // For left wing: move towards right edge (B/2), so shift center right
-      const basePointOffset = B * 0.2; // Move 20% of base length towards the edge
-      const centerOffsetX = isRightWing ? -basePointOffset : basePointOffset;
-
-      // Define arc angles in the Local Equatorial Plane (XY)
-      // Adjust angles to account for the shifted center
-      const baseAngle = -Math.PI / 2; // Base point is always at -PI/2
-      const startAngle = isRightWing ? baseAngle : -Math.PI;
-      const endAngle = isRightWing ? 0 : baseAngle;
-
-      // Create a curved hollow semicircle with curved inner surface
-      // Build as a curved tube following the arc path
-      const segments = 64;
-      const depth = W * 0.8;
-      const halfDepth = depth / 2;
-
-      const outerRadius = R;
-      const innerRadius = R - W;
-
-      const vertices = [];
-      const uvs = [];
-      const indices = [];
-
-      // Generate vertices for curved inner and outer surfaces
-      // Each segment has 4 vertices: outer-top, outer-bottom, inner-top, inner-bottom
-      for (let i = 0; i <= segments; i++) {
-        const angle = startAngle + (endAngle - startAngle) * (i / segments);
-        const cosA = Math.cos(angle);
-        const sinA = Math.sin(angle);
-
-        // Outer surface vertices (curved along the arc, offset by center shift)
-        vertices.push(
-          centerOffsetX + outerRadius * cosA, outerRadius * sinA, halfDepth,   // outer top
-          centerOffsetX + outerRadius * cosA, outerRadius * sinA, -halfDepth   // outer bottom
-        );
-
-        // Inner surface vertices (curved along the arc, offset by center shift)
-        vertices.push(
-          centerOffsetX + innerRadius * cosA, innerRadius * sinA, halfDepth,   // inner top
-          centerOffsetX + innerRadius * cosA, innerRadius * sinA, -halfDepth   // inner bottom
-        );
-
-        // UVs
-        const u = i / segments;
-        uvs.push(
-          u, 1,  // outer top
-          u, 0,  // outer bottom
-          u, 1,  // inner top
-          u, 0   // inner bottom
-        );
-      }
-
-      // Create indices for all surfaces
-      for (let i = 0; i < segments; i++) {
-        const base = i * 4;
-        const nextBase = (i + 1) * 4;
-
-        // Outer curved surface (facing outward)
-        indices.push(base, nextBase, base + 1);
-        indices.push(base + 1, nextBase, nextBase + 1);
-
-        // Inner curved surface (facing inward)
-        indices.push(base + 2, base + 3, nextBase + 2);
-        indices.push(base + 3, nextBase + 3, nextBase + 2);
-
-        // Top edge (connecting outer and inner)
-        indices.push(base, base + 2, nextBase);
-        indices.push(base + 2, nextBase + 2, nextBase);
-
-        // Bottom edge (connecting outer and inner)
-        indices.push(base + 1, nextBase + 1, base + 3);
-        indices.push(base + 3, nextBase + 1, nextBase + 3);
-      }
-
-      // End caps (start and end of the arc)
-      // Start end cap
-      indices.push(0, 2, 1);
-      indices.push(1, 2, 3);
-      // End end cap
-      const endBase = segments * 4;
-      indices.push(endBase, endBase + 1, endBase + 2);
-      indices.push(endBase + 1, endBase + 3, endBase + 2);
-
-      const dialGeo = new THREE.BufferGeometry();
-      dialGeo.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
-      dialGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-      dialGeo.setIndex(indices);
-      dialGeo.computeVertexNormals();
-
-      dialGeo.translate(0, 0, -W * 0.4);
-
-      const dial = new THREE.Mesh(dialGeo, marble);
-      dial.castShadow = true;
-      dial.receiveShadow = true;
-
-      const group = new THREE.Group();
-      // Pivot at center of the style (hypotenuse)
-      // The pivot stays at center, but the arc geometry is shifted
-      const centerY = plinthRise + H * 0.5;
-      group.position.set(0, centerY, 0);
-
-      // Tilt 90 - Latitude to align Z with Celestial Pole
-      group.rotation.x = (Math.PI / 2) - DIMENSIONS.latitude;
-      group.add(dial);
-
-      // --- UPDATED Buttress/Support ---
-      // The buttress supports the "Horizon" end of the arc.
-      // Because the arc Radius is now large enough to touch the ground at the bottom,
-      // the "Horizon" end is quite high up.
-
-      const horizonAngle = isRightWing ? 0 : -Math.PI; // 0 is East, -PI is West
-      const supportRadius = R - W / 2;
-
-      // Calculate buttress height needed to reach the Plinth
-      // In world space, the group center is at Y = centerY.
-      // The Horizon end (local Y=0) is at World Y = centerY.
-      // So the buttress needs to be centerY tall.
-
-      const buttressH = centerY;
-
-      const buttress = new THREE.Mesh(
-        new THREE.BoxGeometry(W * 0.6, buttressH, W * 0.6),
-        sandstone
-      );
-
-      // Local Position in tilted group, adjusted for arc center offset
-      const bx = centerOffsetX + supportRadius * Math.cos(horizonAngle);
-      // Shift down by half height so its top is at the arc level
-      const by = supportRadius * Math.sin(horizonAngle) - buttressH * 0.5;
-
-      buttress.position.set(bx, by, W * 0.6);
-
-      // Counter-tilt so it stands straight up
-      buttress.rotation.x = -group.rotation.x;
-
-      buttress.castShadow = true;
-      buttress.receiveShadow = true;
-      group.add(buttress);
-
-      return group;
-    }
-
-    // --- GEMINI AI INTEGRATION ---
-    const apiKey = "AIzaSyBPS7Dit919Uie8ZwL7w6ZIk4pT-mm6YxY";
-
-    function toggleAI() {
-      const panel = document.getElementById('ai-panel');
-      if (!panel.style.transform || panel.style.transform.includes('100%')) {
-        panel.style.transform = 'translateY(0%)';
-      } else {
-        panel.style.transform = 'translateY(calc(100% - 60px))';
-      }
-    }
-
-    function appendMessage(role, text) {
-      const container = document.getElementById('chat-container');
-      const div = document.createElement('div');
-      div.className = `message ${role}`;
-      div.innerHTML = marked.parse(text);
-      container.appendChild(div);
-      container.scrollTop = container.scrollHeight;
-    }
-
-    async function callGemini(prompt, systemInstruction) {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
-      const payload = {
-        contents: [{ parts: [{ text: prompt }] }],
-        systemInstruction: { parts: [{ text: systemInstruction }] }
-      };
-
-      try {
-        const response = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
+        const CONFIG = {
+            lat: 26.9239, 
+            lon: 75.8, 
+            locationName: 'Jaipur',
+            baseLength: 280,
+            radius: 60,   
+            scaleWidth: 10,  
+            axialWidth: 60,  
+            gnomonWidth: 16  
+        };
+        
+        let font = null;
+
+        // --- Materials ---
+        const matRedStone = new THREE.MeshStandardMaterial({ 
+            color: 0x9e4736, roughness: 0.8, metalness: 0.0, side: THREE.DoubleSide
         });
-        const data = await response.json();
-        return data.candidates[0].content.parts[0].text;
-      } catch (e) {
-        return "Connection error.";
-      }
-    }
+        const matMarble = new THREE.MeshStandardMaterial({ 
+            color: 0xffffff, roughness: 0.4, metalness: 0.05, side: THREE.DoubleSide
+        });
+        const matLine = new THREE.LineBasicMaterial({ color: 0x000000, linewidth: 1 });
+        const matText = new THREE.MeshBasicMaterial({ color: 0x111111 });
+        const matGrass = new THREE.MeshStandardMaterial({ color: 0x3b5e28, roughness: 1.0 });
 
-    async function analyzeReading() {
-      const panel = document.getElementById('ai-panel');
-      panel.style.transform = 'translateY(0%)';
+        // --- Scene ---
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0f172a); 
+        scene.fog = new THREE.Fog(0x0f172a, 300, 1200);
 
-      const solarTime = state.time;
-      const localTime = calculateLocalTimeFromShadow(solarTime);
-      const hrs = Math.floor(solarTime);
-      const mins = Math.round((solarTime - hrs) * 60);
-      const timeStr = `${String(hrs).padStart(2, "0")}:${String(mins).padStart(2, "0")}`;
+        const camera = new THREE.PerspectiveCamera(40, window.innerWidth/window.innerHeight, 1, 3000);
+        camera.position.set(200, 150, 250);
 
-      appendMessage('user', `Analyze Shadow: Solar Time ${timeStr}, Local Time ${String(Math.floor(localTime)).padStart(2, "0")}:${String(Math.round((localTime - Math.floor(localTime)) * 60)).padStart(2, "0")}`);
+        const renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        document.getElementById('canvas-container').appendChild(renderer.domElement);
 
-      const hourAngle = -THREE.MathUtils.degToRad((solarTime - 12) * 15);
-      const sinAlt = Math.sin(LATITUDE) * Math.sin(DECLINATION) +
-        Math.cos(LATITUDE) * Math.cos(DECLINATION) * Math.cos(hourAngle);
-      const altitude = Math.asin(THREE.MathUtils.clamp(sinAlt, -1, 1));
-      const altitudeDeg = THREE.MathUtils.radToDeg(altitude);
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.screenSpacePanning = true; 
+        controls.minDistance = 2; 
+        controls.maxDistance = 1000;
+        controls.maxPolarAngle = Math.PI; 
 
-      const declinationDeg = THREE.MathUtils.radToDeg(DECLINATION);
+        const yantraGroup = new THREE.Group();
+        scene.add(yantraGroup);
 
-      const prompt = `
-          Context: Samrat Yantra (Equatorial Sundial) at Jantar Mantar, Jaipur.
-          Data: Solar Time ${timeStr}, Local Time ${String(Math.floor(localTime)).padStart(2, "0")}:${String(Math.round((localTime - Math.floor(localTime)) * 60)).padStart(2, "0")}.
-          Sun Altitude: ${altitudeDeg.toFixed(2)}°, Declination: ${declinationDeg.toFixed(2)}°.
-          Latitude: ${LATITUDE_DEG.toFixed(4)}° N.
-          
-          As the Royal Astronomer, interpret this shadow reading on the Samrat Yantra.
-          Explain what time of day this represents, the shadow's position on the equatorial dial,
-          and the astronomical significance. Mention the relationship between solar time and local time.
-          Give all the points in single line bulletpoints.
-          The word limit should be less than 100 words do not exceed the word limit.
-        `;
+        // --- Loader ---
+        const loader = new FontLoader();
+        loader.load('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/fonts/helvetiker_bold.typeface.json', function (response) {
+            font = response;
+            document.getElementById('loading').style.display = 'none';
+            buildSamratYantra(); 
+            updateSun();
+        });
 
-      const loadingDiv = document.createElement('div');
-      loadingDiv.className = 'message ai';
-      loadingDiv.innerText = "Observing...";
-      document.getElementById('chat-container').appendChild(loadingDiv);
+        // --- Builder ---
+        function buildSamratYantra() {
+            while(yantraGroup.children.length > 0){ 
+                const child = yantraGroup.children[0];
+                if(child.geometry) child.geometry.dispose();
+                yantraGroup.remove(child); 
+            }
 
-      const response = await callGemini(prompt, "You are a wise 18th-century astronomer specializing in equatorial sundials.");
-      loadingDiv.remove();
-      appendMessage('ai', response);
-    }
+            const root = new THREE.Group();
+            const latRad = THREE.MathUtils.degToRad(CONFIG.lat);
 
-    // Expose analyzeReading globally
-    window.analyzeReading = analyzeReading;
-    window.toggleAI = toggleAI;
-  </script>
+            // Gnomon
+            const L = CONFIG.baseLength;
+            const H = L * Math.tan(latRad);
+            const hypLen = Math.sqrt(L*L + H*H);
+            const W = CONFIG.gnomonWidth;
+            const vecAxis = new THREE.Vector3(0, Math.cos(latRad), Math.sin(latRad)).normalize();
+            
+            const gShape = new THREE.Shape();
+            gShape.moveTo(0,0); gShape.lineTo(0, H); gShape.lineTo(L, 0); gShape.lineTo(0,0);
+            const gGeo = new THREE.ExtrudeGeometry(gShape, { depth: W, bevelEnabled: false });
+            gGeo.translate(0, 0, -W/2); gGeo.rotateY(-Math.PI/2); gGeo.rotateX(Math.PI/2); gGeo.translate(0, L, 0);
+            const gnomon = new THREE.Mesh(gGeo, matRedStone);
+            gnomon.castShadow = true; gnomon.receiveShadow = true;
+            root.add(gnomon);
+
+            // Wings
+            const vecU = new THREE.Vector3(1, 0, 0); 
+            const vecV = new THREE.Vector3().crossVectors(vecU, vecAxis).normalize(); 
+            
+            function createSolidWing(isWest) {
+                const R = CONFIG.radius; 
+                const ringW = CONFIG.scaleWidth; 
+                let minDistance = R / Math.sin(latRad);
+                if (!isFinite(minDistance)) minDistance = 0;
+                const axStart = minDistance + 5; 
+                const axEnd = axStart + CONFIG.axialWidth;
+                
+                let startAng, endAng, centerX;
+                if (isWest) {
+                    centerX = W/2; startAng = -Math.PI; endAng = -Math.acos(-W/R); 
+                } else {
+                    centerX = -W/2; startAng = 0; endAng = -Math.acos(W/R); 
+                }
+                
+                const centerOffset = vecU.clone().multiplyScalar(centerX);
+                const segments = 100; 
+                
+                const getP = (r, a, d) => {
+                    const center = vecAxis.clone().multiplyScalar(d).add(centerOffset);
+                    return center.clone()
+                        .addScaledVector(vecU, r * Math.cos(a))
+                        .addScaledVector(vecV, r * Math.sin(a));
+                };
+
+                // Marble Ribbon (Visual)
+                const mPos = []; const mInd = [];
+                for(let i=0; i<=segments; i++) {
+                    const t = i/segments;
+                    const ang = startAng + t * (endAng - startAng);
+                    const p1 = getP(R, ang, axStart); const p2 = getP(R, ang, axEnd);   
+                    mPos.push(p1.x, p1.y, p1.z, p2.x, p2.y, p2.z);
+                }
+                for(let i=0; i<segments; i++) {
+                    const base = i * 2;
+                    mInd.push(base, base+2, base+3, base, base+3, base+1);
+                }
+                const mGeo = new THREE.BufferGeometry();
+                mGeo.setAttribute('position', new THREE.Float32BufferAttribute(mPos, 3));
+                mGeo.setIndex(mInd);
+                mGeo.computeVertexNormals();
+                const marbleMesh = new THREE.Mesh(mGeo, matMarble);
+                marbleMesh.castShadow = true; marbleMesh.receiveShadow = true;
+                root.add(marbleMesh);
+                
+                // Red Body (Visual)
+                const wPos = []; const wInd = [];
+                for(let i=0; i<=segments; i++) {
+                    const t = i/segments;
+                    const ang = startAng + t * (endAng - startAng);
+                    const pIT = getP(R, ang, axEnd); const pIB = getP(R, ang, axStart);
+                    const pOT = getP(R + ringW, ang, axEnd); const pOB = getP(R + ringW, ang, axStart);
+                    const pG = new THREE.Vector3(pOB.x, pOB.y, -2);
+                    wPos.push(pIT.x, pIT.y, pIT.z, pIB.x, pIB.y, pIB.z, pOT.x, pOT.y, pOT.z, pOB.x, pOB.y, pOB.z, pG.x, pG.y, pG.z);
+                }
+                for(let i=0; i<segments; i++) {
+                    const b = i * 5; const n = (i + 1) * 5;
+                    wInd.push(b+2, b+3, n+3, b+2, n+3, n+2); wInd.push(b+0, b+2, n+2, b+0, n+2, n+0);
+                    wInd.push(b+1, n+3, b+3, b+1, n+1, n+3); wInd.push(b+3, b+4, n+4, b+3, n+4, n+3);
+                }
+                wInd.push(0, 1, 3, 0, 3, 2, 3, 1, 4, 3, 4, 4); 
+                const last = segments * 5; wInd.push(last+0, last+2, last+3, last+0, last+3, last+1); 
+                const wGeo = new THREE.BufferGeometry();
+                wGeo.setAttribute('position', new THREE.Float32BufferAttribute(wPos, 3));
+                wGeo.setIndex(wInd);
+                wGeo.computeVertexNormals();
+                const wallMesh = new THREE.Mesh(wGeo, matRedStone);
+                wallMesh.castShadow = true; wallMesh.receiveShadow = true;
+                root.add(wallMesh);
+
+                // Markings
+                const markingGeo = new THREE.BufferGeometry();
+                const markPoints = [];
+                const minuteStep = 0.25 * (Math.PI/180); 
+                const totalMinutes = Math.floor(Math.abs(endAng - startAng) / minuteStep);
+                
+                for(let k=0; k<=totalMinutes; k++) {
+                    const delta = k * minuteStep * (isWest ? 1 : -1);
+                    const ang = startAng + delta;
+                    if(isWest && ang > endAng) continue;
+                    if(!isWest && ang < endAng) continue;
+
+                    let lenRatio = 0.1; let isHour = false;
+                    if (k % 60 === 0) { lenRatio = 1.0; isHour = true; } 
+                    else if (k % 30 === 0) { lenRatio = 0.6; } 
+                    else if (k % 15 === 0) { lenRatio = 0.4; } 
+                    else if (k % 5 === 0) { lenRatio = 0.25; }
+
+                    const lineStart = axStart; const lineEnd = axStart + (axEnd - axStart) * lenRatio;
+                    const pStart = getP(R + 0.05, ang, lineStart); const pEnd = getP(R + 0.05, ang, lineEnd);
+                    markPoints.push(pStart.x, pStart.y, pStart.z, pEnd.x, pEnd.y, pEnd.z);
+
+                    if(isHour && font) {
+                        const angleFromWall = Math.abs(ang - (-Math.PI/2)) * (180/Math.PI);
+                        const hoursFromNoon = Math.round(angleFromWall / 15);
+                        let labelTxt = "";
+                        if (isWest) { const h = 12 - hoursFromNoon; labelTxt = h === 0 ? "12" : h.toString(); } 
+                        else { const h = hoursFromNoon === 0 ? 12 : hoursFromNoon; labelTxt = h.toString(); }
+
+                        const textGeo = new TextGeometry(labelTxt, { font: font, size: 2.0, height: 0.1 });
+                        textGeo.center();
+                        const textMesh = new THREE.Mesh(textGeo, matText);
+                        const tPos = getP(R + 0.1, ang, lineEnd + 2);
+                        textMesh.position.copy(tPos);
+                        textMesh.lookAt(tPos.clone().add(vecAxis)); textMesh.rotateX(Math.PI/2); textMesh.rotateY(Math.PI/2); 
+                        const lookTarg = tPos.clone().addScaledVector(vecU, Math.cos(ang)*10).addScaledVector(vecV, Math.sin(ang)*10);
+                        textMesh.lookAt(lookTarg); textMesh.rotateZ(Math.PI/2); textMesh.rotateX(-Math.PI/2); 
+                        root.add(textMesh);
+                    }
+                }
+                markingGeo.setAttribute('position', new THREE.Float32BufferAttribute(markPoints, 3));
+                const marks = new THREE.LineSegments(markingGeo, matLine);
+                root.add(marks);
+            }
+            createSolidWing(true); createSolidWing(false);
+            root.rotation.x = -Math.PI / 2;
+            yantraGroup.add(root);
+
+            const centerTarget = new THREE.Vector3(0, H/3, -L/2);
+            controls.target.copy(centerTarget);
+            controls.update();
+        }
+
+        // Environment
+        const ground = new THREE.Mesh(new THREE.PlaneGeometry(2000,2000), matGrass);
+        ground.rotation.x = -Math.PI/2; ground.position.y = -1; ground.receiveShadow = true; 
+        scene.add(ground);
+
+        const amb = new THREE.AmbientLight(0xffffff, 0.2); scene.add(amb);
+        const sunLight = new THREE.DirectionalLight(0xfffaed, 0.0);
+        sunLight.castShadow = true; sunLight.shadow.mapSize.set(4096, 4096);
+        sunLight.shadow.camera.left = -400; sunLight.shadow.camera.right = 400;
+        sunLight.shadow.camera.top = 400; sunLight.shadow.camera.bottom = -400;
+        sunLight.shadow.camera.near = 1; sunLight.shadow.camera.far = 1500;
+        sunLight.shadow.bias = -0.00002; scene.add(sunLight);
+        const sunSphere = new THREE.Mesh(new THREE.SphereGeometry(15, 32, 32), new THREE.MeshBasicMaterial({color: 0xffaa00}));
+        scene.add(sunSphere);
+
+        // --- Astronomical Helpers ---
+        function getDayOfYearFromSlider(mIndex) {
+            const mids = [15, 46, 74, 105, 135, 166, 196, 227, 258, 288, 319, 349];
+            return mids[Math.round(mIndex)] || 1;
+        }
+
+        function equationOfTime(dayOfYear) {
+            const B = 2 * Math.PI * (dayOfYear - 81) / 364.0;
+            return 9.87 * Math.sin(2*B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B);
+        }
+
+        function hmFromMinutes(minTotal) {
+            let min = ((minTotal % 1440) + 1440) % 1440;
+            const h = Math.floor(min / 60);
+            const m = Math.round(min % 60);
+            return `${h.toString().padStart(2,'0')}:${m.toString().padStart(2,'0')}`;
+        }
+
+        // --- UI Helpers for Pickers ---
+        window.updateTimeFromPicker = (val) => {
+            if(!val) return;
+            const parts = val.split(':');
+            const hours = parseInt(parts[0]);
+            const minutes = parseInt(parts[1]);
+            const decimalTime = hours + (minutes / 60);
+            document.getElementById('timeSlider').value = decimalTime;
+            updateSun();
+        };
+
+        window.updateDateFromPicker = (val) => {
+            if(!val) return;
+            const date = new Date(val);
+            const start = new Date(date.getFullYear(), 0, 0);
+            const diff = date - start;
+            const oneDay = 1000 * 60 * 60 * 24;
+            const dayOfYear = Math.floor(diff / oneDay);
+            // Approximate back to month index (0-11.99)
+            // 365 days -> 12 indices. Factor = 12/365
+            const mIndex = (dayOfYear / 365) * 12;
+            document.getElementById('monthSlider').value = mIndex;
+            updateSun();
+        };
+
+        // --- Logic ---
+        window.updateSun = function() {
+            const hIST = parseFloat(document.getElementById('timeSlider').value);
+            const mIndex = parseFloat(document.getElementById('monthSlider').value);
+            
+            // Sync Time Picker UI
+            const pH = Math.floor(hIST);
+            const pM = Math.round((hIST - pH) * 60);
+            const timeStr = `${pH.toString().padStart(2,'0')}:${pM.toString().padStart(2,'0')}`;
+            const tPicker = document.getElementById('timePicker');
+            if(tPicker && document.activeElement !== tPicker) tPicker.value = timeStr;
+
+            // Sync Date Picker UI (Approximate)
+            const dPicker = document.getElementById('datePicker');
+            if(dPicker && document.activeElement !== dPicker) {
+                // Convert index 0-12 back to day of year roughly
+                const dayOfYear = (mIndex / 12) * 365;
+                const date = new Date(new Date().getFullYear(), 0, dayOfYear);
+                const dStr = date.toISOString().split('T')[0];
+                dPicker.value = dStr;
+            }
+
+            // Note: We use CONFIG.lat which might come from Search or Manual
+            const latRad = THREE.MathUtils.degToRad(CONFIG.lat);
+
+            // 1. Declination
+            const decDeg = 23.45 * Math.sin((mIndex - 2.6) * (Math.PI * 2 / 12));
+            const dec = THREE.MathUtils.degToRad(decDeg);
+
+            // Month Label Update
+            const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+            document.getElementById('val-month').innerText = months[Math.round(mIndex)%12] || "Equinox";
+
+            // 2. Equation of Time
+            const day = getDayOfYearFromSlider(mIndex);
+            const E = equationOfTime(day); 
+
+            // 3. Longitude Correction
+            let lonCorr = 0;
+            if (CONFIG.lon != null) {
+                lonCorr = 4 * (CONFIG.lon - IST_MERIDIAN); 
+            }
+
+            // 4. Time Conversions
+            const totalISTmin = hIST * 60.0;
+            const totalLMTmin = totalISTmin + lonCorr;
+            const totalLASTmin = totalLMTmin + E;
+            const hLAST = totalLASTmin / 60.0;
+
+            // 5. Hour Angle
+            const ha = THREE.MathUtils.degToRad((hLAST - 12.0) * 15.0);
+
+            // 6. Horizontal Coords
+            const sinAlt = Math.sin(latRad) * Math.sin(dec) + Math.cos(latRad) * Math.cos(dec) * Math.cos(ha);
+            let alt = Math.asin(sinAlt);
+            let az = Math.acos((Math.sin(dec) - Math.sin(alt) * Math.sin(latRad)) / (Math.cos(alt) * Math.cos(latRad)));
+            if (Math.sin(ha) > 0) az = 2 * Math.PI - az;
+
+            const dist = 600;
+            const x = dist * Math.cos(alt) * Math.sin(az);
+            const y = dist * Math.sin(alt);
+            const z = -dist * Math.cos(alt) * Math.cos(az);
+
+            sunLight.position.set(x, y, z);
+            sunSphere.position.set(x, y, z);
+
+            const altDeg = THREE.MathUtils.radToDeg(alt);
+            let skyColor = new THREE.Color(0x0f172a); 
+            let sunIntensity = 0; let ambIntensity = 0.2;
+
+            if (altDeg < -5) { skyColor.setHex(0x0f172a); } 
+            else if (altDeg < 5) { 
+                const t = (altDeg + 5) / 10;
+                skyColor.setHSL(0.05 + t*0.05, 0.8, 0.2 + t*0.3);
+                sunIntensity = t * 1.5; ambIntensity = 0.2 + t * 0.2;
+            } else if (altDeg < 20) { 
+                const t = (altDeg - 5) / 15;
+                const c1 = new THREE.Color().setHSL(0.1, 0.8, 0.5); const c2 = new THREE.Color(0x87CEEB);
+                skyColor.lerpColors(c1, c2, t);
+                sunIntensity = 1.5 + t * 1.0; ambIntensity = 0.4 + t * 0.2;
+            } else { 
+                skyColor.setHex(0x87CEEB); sunIntensity = 2.5; ambIntensity = 0.6;
+            }
+
+            scene.background = skyColor; scene.fog.color = skyColor;
+            sunLight.intensity = sunIntensity; amb.intensity = ambIntensity;
+            
+            // HUD Updates
+            if(document.getElementById('hud-ist')) document.getElementById('hud-ist').innerText  = hmFromMinutes(totalISTmin);
+            if(document.getElementById('hud-lmt')) document.getElementById('hud-lmt').innerText  = hmFromMinutes(totalLMTmin);
+            if(document.getElementById('hud-last')) document.getElementById('hud-last').innerText = hmFromMinutes(totalLASTmin);
+            if(document.getElementById('hud-alt')) document.getElementById('hud-alt').innerText = `${altDeg.toFixed(1)}°`;
+        }
+
+        let anim;
+        window.toggleAnimation = () => {
+            const btn = document.getElementById('animBtn');
+            if(anim) { 
+                clearInterval(anim); 
+                anim=null; 
+                btn.innerHTML = `<svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M11.596 8.697l-6.363 3.692c-.54.313-1.233-.066-1.233-.697V4.308c0-.63.692-1.01 1.233-.696l6.363 3.692a.802.802 0 0 1 0 1.393z"/></svg> Start Animation`;
+                btn.style.color = 'var(--accent)';
+                btn.style.borderColor = 'var(--accent)';
+            }
+            else {
+                btn.innerHTML = `<svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M5.5 3.5A1.5 1.5 0 0 1 7 5v6a1.5 1.5 0 0 1-3 0V5a1.5 1.5 0 0 1 1.5-1.5zm5 0A1.5 1.5 0 0 1 12 5v6a1.5 1.5 0 0 1-3 0V5a1.5 1.5 0 0 1 1.5-1.5z"/></svg> Stop`;
+                btn.style.color = '#ef4444';
+                btn.style.borderColor = '#ef4444';
+                
+                anim = setInterval(() => {
+                    let v = parseFloat(document.getElementById('timeSlider').value) + 0.02;
+                    if(v>19) v=5;
+                    document.getElementById('timeSlider').value = v;
+                    updateSun();
+                }, 30);
+            }
+        };
+        
+        // --- SEARCH LOGIC ---
+        window.handleSearchKey = (e) => { if(e.key === 'Enter') searchCity(); }
+
+        window.useMyLocation = () => {
+            if (!navigator.geolocation) {
+                alert("Geolocation is not supported on this device/browser.");
+                return;
+            }
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    const { latitude, longitude } = pos.coords || {};
+                    if (latitude == null || longitude == null) {
+                        alert("Could not read your coordinates.");
+                        return;
+                    }
+                    setLoc(latitude, "My Location", null, longitude);
+                },
+                (err) => {
+                    console.error(err);
+                    alert("Unable to fetch location. Please allow permission and try again.");
+                },
+                { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+            );
+        };
+
+        window.searchCity = async () => {
+            const query = document.getElementById('citySearchInput').value;
+            if(!query) return;
+            
+            try {
+                // Nominatim API (Free OpenStreetMap)
+                const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=1`);
+                const data = await res.json();
+                
+                if(data && data.length > 0) {
+                    const lat = parseFloat(data[0].lat);
+                    const lon = parseFloat(data[0].lon);
+                    const name = data[0].name || query; 
+                    setLoc(lat, name, null, lon);
+                } else {
+                    console.log("City not found");
+                }
+            } catch(e) {
+                console.error(e);
+            }
+        };
+
+        window.setLoc = (lat, name, btn, lon = null) => {
+            CONFIG.lat = lat;
+            CONFIG.locationName = name;
+            // Update Longitude
+            if(lon !== null) CONFIG.lon = lon;
+            else if(btn) { 
+                const presetLons = { 'Jaipur': 75.8, 'Delhi': 77.2, 'Ujjain': 75.8, 'Guntur': 80.4 };
+                if(presetLons[name]) CONFIG.lon = presetLons[name];
+            }
+            
+            // UI Updates
+            document.getElementById('hud-location').innerText = name;
+            document.getElementById('hud-lat').innerText = `${lat.toFixed(1)}° N`;
+            document.getElementById('slider-lat-val').innerText = `${lat.toFixed(1)}°`;
+            
+            // Sync Manual Inputs
+            document.getElementById('inp-lat').value = lat;
+            document.getElementById('inp-lon').value = CONFIG.lon || 0;
+
+            // Reset preset buttons styling
+            document.querySelectorAll('.btn-loc').forEach(b => b.classList.remove('active'));
+            if(btn) btn.classList.add('active');
+
+            if(font) buildSamratYantra(); 
+            updateSun();
+        };
+
+        window.applyManualCoords = () => {
+            const lat = parseFloat(document.getElementById('inp-lat').value);
+            const lon = parseFloat(document.getElementById('inp-lon').value);
+            setLoc(lat, "Manual", null, lon);
+        };
+        
+        window.toggleSidebar = () => { document.getElementById('sidebar').classList.toggle('open'); }
+        window.toggleChat = () => { document.getElementById('chat-window').classList.toggle('active'); }
+
+        // --- SAFE INITIALIZATION ---
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('timeSlider').addEventListener('input', updateSun);
+            document.getElementById('monthSlider').addEventListener('input', updateSun);
+            document.getElementById('latSlider').addEventListener('input', (e) => {
+                const val = parseFloat(e.target.value);
+                CONFIG.lat = val;
+                document.getElementById('hud-lat').innerText = `${val.toFixed(1)}° N`;
+                document.getElementById('slider-lat-val').innerText = `${val.toFixed(1)}°`;
+                if(font) buildSamratYantra(); 
+                updateSun();
+            });
+        });
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth/window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // --- GEMINI LLM ---
+        // Pull Gemini key from a local-only source to avoid hardcoding secrets.
+        // You can set it via: localStorage.setItem("GEMINI_API_KEY", "<your-key>")
+        // or by defining window.GEMINI_API_KEY before this script runs.
+        const apiKey = window.GEMINI_API_KEY || localStorage.getItem("GEMINI_API_KEY") || ""; 
+
+        async function callGemini(userPrompt, systemContext) {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+            const finalPrompt = systemContext + "\n\nUser: " + userPrompt;
+            const payload = { contents: [{ parts: [{ text: finalPrompt }] }] };
+
+            try {
+                let retries = 0;
+                while (retries < 5) {
+                    try {
+                        const response = await fetch(url, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+                        if (!response.ok) throw new Error(response.statusText);
+                        const data = await response.json();
+                        return data.candidates?.[0]?.content?.parts?.[0]?.text || "I couldn't calculate that.";
+                    } catch (e) {
+                        retries++;
+                        await new Promise(r => setTimeout(r, Math.pow(2, retries) * 1000));
+                        if(retries === 5) return "Connection error. Please try again.";
+                    }
+                }
+            } catch (error) {
+                return "Error contacting the astronomer.";
+            }
+        }
+
+        window.handleKeyPress = (e) => { if (e.key === 'Enter') window.sendMessage(); }
+
+        window.sendMessage = async () => {
+            const input = document.getElementById('user-input');
+            const history = document.getElementById('chat-history');
+            const msg = input.value.trim();
+            if(!msg) return;
+
+            const userDiv = document.createElement('div'); userDiv.className = 'chat-msg user'; userDiv.innerText = msg;
+            history.appendChild(userDiv);
+            input.value = ''; history.scrollTop = history.scrollHeight;
+
+            const loadingDiv = document.createElement('div'); loadingDiv.className = 'chat-msg ai'; loadingDiv.innerText = "Consulting the stars...";
+            history.appendChild(loadingDiv);
+
+            const ctx = `You are an expert ancient astronomer at the Jantar Mantar observatory. 
+            Current Simulation State: Location: ${CONFIG.locationName} (${CONFIG.lat}° N), Solar Time: ${document.getElementById('hud-last').innerText}, Sun Altitude: ${document.getElementById('hud-alt').innerText}. 
+            Answer concisely.`;
+
+            const reply = await callGemini(msg, ctx);
+            loadingDiv.innerText = reply;
+            history.scrollTop = history.scrollHeight;
+        };
+
+        window.explainState = async () => {
+            const history = document.getElementById('chat-history');
+            const loadingDiv = document.createElement('div');
+            loadingDiv.className = 'chat-msg ai';
+            loadingDiv.innerText = "Observing the shadows...";
+            history.appendChild(loadingDiv);
+            history.scrollTop = history.scrollHeight;
+
+            const time = document.getElementById('hud-last').innerText; // Using Solar Time
+            const h = parseFloat(document.getElementById('timeSlider').value);
+            const wing = h < 12 ? "West Wing (Morning)" : "East Wing (Afternoon)";
+            
+            const prompt = `Explain the Samrat Yantra state: Loc: ${CONFIG.locationName}, Solar Time: ${time}, Shadow on: ${wing}.`;
+            const ctx = "You are a museum guide.";
+            
+            const reply = await callGemini(prompt, ctx);
+            loadingDiv.innerText = reply;
+            history.scrollTop = history.scrollHeight;
+        };
+
+        function loop() { requestAnimationFrame(loop); controls.update(); renderer.render(scene, camera); }
+        loop();
+
+    </script>
 </body>
-
 </html>

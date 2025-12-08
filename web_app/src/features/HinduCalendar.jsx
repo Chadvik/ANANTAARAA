@@ -41,6 +41,7 @@ export const NAKSHATRA_INFO = {
   Revati: { deity: "Pushan", ruler: "Mercury", daily_vibe: "Nourishing, completing, and traveling.", guide: "The final star. Excellent for finishing projects, caring for animals, or starting a long journey." },
 };
 
+// --- 2. CALCULATION & DATA CONFIG ---
 export const FESTIVALS_2025 = {
   "1-14": "Makara Sankranti", "1-29": "Mauni Amavasya",
   "2-2": "Vasant Panchami", "2-12": "Magha Purnima", "2-26": "Maha Shivaratri",
@@ -181,6 +182,7 @@ export const calculatePanchangParams = (date, lat, lon) => {
 export const RealisticMoon3D = ({ phaseAngle = 0, className = "h-[320px]", isWidget = false }) => {
   const mountRef = useRef(null);
   const lightRef = useRef(null);
+  const sceneRef = useRef(null);
 
   useEffect(() => {
     const mount = mountRef.current;
@@ -188,6 +190,7 @@ export const RealisticMoon3D = ({ phaseAngle = 0, className = "h-[320px]", isWid
     
     while (mount.firstChild) mount.removeChild(mount.firstChild);
 
+    // Setup Scene
     const scene = new THREE.Scene();
     const width = mount.clientWidth || 300; 
     const height = mount.clientHeight || 300; 
@@ -202,6 +205,7 @@ export const RealisticMoon3D = ({ phaseAngle = 0, className = "h-[320px]", isWid
     renderer.setPixelRatio(window.devicePixelRatio);
     mount.appendChild(renderer.domElement);
 
+    // Controls
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enablePan = false; 
     controls.enableZoom = false; 
@@ -242,6 +246,7 @@ export const RealisticMoon3D = ({ phaseAngle = 0, className = "h-[320px]", isWid
     };
     animate();
 
+    // Resize Handler
     const handleResize = () => {
       if (!mount) return;
       const w = mount.clientWidth; 
@@ -262,9 +267,11 @@ export const RealisticMoon3D = ({ phaseAngle = 0, className = "h-[320px]", isWid
     };
   }, [isWidget]);
 
+  // Update Light Position based on Phase
   useEffect(() => {
     if (lightRef.current) {
         const rad = THREE.MathUtils.degToRad(phaseAngle); 
+        // Orbit the light around the moon
         lightRef.current.position.set(Math.sin(rad) * 25, 0, -Math.cos(rad) * 25);
     }
   }, [phaseAngle]);

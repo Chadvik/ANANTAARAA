@@ -8,7 +8,8 @@ export const YantraIllustration = ({
   longitude,
   dayOfYear,
   timeOfDay,
-  sunPath
+  sunPath,
+  showLocationPanel = true, // hide external UI when embedding in preview contexts
 }) => {
   const iframeRef = useRef(null);
 
@@ -55,6 +56,7 @@ export const YantraIllustration = ({
   };
 
   const [iframeLoaded, setIframeLoaded] = useState(false);
+  const iframeSrc = `${htmlFileMap[yantraId] || htmlFileMap.samrat}${showLocationPanel ? "" : "?mode=preview"}`;
 
   // Function to send parameters to iframe
   const sendParamsToIframe = () => {
@@ -117,7 +119,7 @@ export const YantraIllustration = ({
   // Reset loaded state when yantra changes
   useEffect(() => {
     setIframeLoaded(false);
-  }, [yantraId]);
+  }, [yantraId, showLocationPanel]);
 
   const handleIframeLoad = () => {
     setIframeLoaded(true);
@@ -131,7 +133,7 @@ export const YantraIllustration = ({
     <div className="w-full h-full relative bg-[#03040a] rounded-xl overflow-hidden border border-white/10">
       <iframe
         ref={iframeRef}
-        src={htmlFileMap[yantraId] || htmlFileMap.samrat}
+        src={iframeSrc}
         className="w-full h-full border-0"
         title={`${yantraId} Illustration`}
         style={{ minHeight: '500px' }}
