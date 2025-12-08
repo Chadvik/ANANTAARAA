@@ -51,7 +51,8 @@ class YantraModel {
         subtitle: "Supreme Sun Dial",
         desc: "The world's largest sundial, capable of measuring time with an accuracy of 2 seconds.",
         tags: ["Solar Time", "Declination"],
-        img: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='400'%3E%3Crect width='600' height='400' fill='%232D3E5F'/%3E%3Ctext x='50%25' y='50%25' font-family='Arial' font-size='24' fill='%23D4A574' text-anchor='middle' dominant-baseline='middle'%3ESamrat Yantra%3C/text%3E%3C/svg%3E",
+        img:
+            "https://media.istockphoto.com/id/183806089/photo/dinner-mantar-jaipur.jpg?s=1024x1024&w=is&k=20&c=3dJPFDoTRHM2d4cWWRUfUeAXJnhI-M6BThQO5OxYTfI=",
         icon: Icons.wb_sunny,
         time: "20 min sim",
         baseShadow: 1.45,
@@ -70,7 +71,8 @@ class YantraModel {
         subtitle: "Ancient solar compass",
         desc: "Inverted hemispherical bowls representing the celestial sphere for mapping star positions.",
         tags: ["Azimuth", "Altitude"],
-        img: "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/16/31/00/a9/shanku-yantra.jpg?w=1400&h=-1&s=1",
+        img:
+            "https://images.bhaskarassets.com/web2images/521/2021/09/23/orig_11220921shankuyantra-1_1632347155.jpg",
         icon: Icons.star,
         time: "15 min sim",
         baseShadow: 0.8,
@@ -89,7 +91,8 @@ class YantraModel {
         subtitle: "Equinoctial Dial",
         desc: "Two circular dials facing North and South to determine the sun's hemisphere orientation.",
         tags: ["Equinox", "Hemisphere"],
-        img: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c4/Nadi_Valaya_Yantra.jpg/640px-Nadi_Valaya_Yantra.jpg",
+        img:
+            "https://upload.wikimedia.org/wikipedia/commons/3/3d/Jantar_Mantar%2C_Jaipur_-_Narivalaya_Yantra.jpg",
         icon: Icons.explore,
         time: "10 min sim",
         baseShadow: 2.1,
@@ -108,7 +111,8 @@ class YantraModel {
         subtitle: "Dual Pillar Observatory",
         desc: "A split-design observatory with two complementary yantras to capture the full 360° movement of the sun.",
         tags: ["Azimuth", "Altitude"],
-        img: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='400'%3E%3Crect width='600' height='400' fill='%232D3E5F'/%3E%3Ctext x='50%25' y='50%25' font-family='Arial' font-size='24' fill='%23D4A574' text-anchor='middle' dominant-baseline='middle'%3ERama Yantra%3C/text%3E%3C/svg%3E",
+        img:
+            "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTfVQG-N4b-TDoX3aBtdhSb2neFeLmLQS2jng&s",
         icon: Icons.account_tree,
         time: "15 min sim",
         baseShadow: 1.2,

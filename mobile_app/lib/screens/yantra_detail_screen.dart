@@ -8,10 +8,13 @@ import '../models/yantra_model.dart';
 import '../view_models/yantra_detail_view_model.dart';
 import '../widgets/glass_card.dart';
 import '../widgets/samrat_simulator.dart';
+import '../widgets/samrat_illustration_preview.dart';
+import 'package:open_filex/open_filex.dart';
 import '../widgets/shanku_simulator.dart';
 import '../utils/shanku_json_generator.dart';
 import '../utils/samrat_calculator.dart';
 import 'samrat_simulator_fullscreen.dart';
+import 'samrat_illustration_fullscreen.dart';
 import 'rama_illustration_fullscreen.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:provider/provider.dart';
@@ -238,10 +241,476 @@ class YantraDetailScreen extends StatelessWidget {
     final isShanku = yantra.id == 'shanku';
     final isRama = yantra.id == 'rama';
     final isNadi = yantra.id == 'nadi';
+    final currentLat = isSamrat
+        ? viewModel.samratLatitude
+        : isNadi
+            ? viewModel.nadiLatitude
+            : viewModel.latitude;
+    final currentLon = isSamrat
+        ? viewModel.samratLongitude
+        : isNadi
+            ? viewModel.nadiLongitude
+            : viewModel.longitude;
+    
+    Widget coordField({
+      required String label,
+      required double value,
+      required ValueChanged<String> onChanged,
+    }) {
+      final text = value.toStringAsFixed(4);
+      return SizedBox(
+        width: 160,
+        child: TextFormField(
+          key: ValueKey('$label-${viewModel.coordsVersion}'),
+          initialValue: text,
+          style: const TextStyle(
+            fontSize: 12,
+            fontFamily: 'monospace',
+            color: Colors.white,
+          ),
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: InputDecoration(
+            labelText: label,
+            labelStyle: TextStyle(
+              color: Colors.white.withOpacity(0.6),
+              fontSize: 11,
+            ),
+            filled: true,
+            fillColor: AppColors.midNavy.withOpacity(0.35),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: BorderSide(color: Colors.white.withOpacity(0.2)),
+            ),
+          ),
+          onChanged: onChanged,
+          onFieldSubmitted: onChanged,
+        ),
+      );
+    }
+
+    Widget infoChip(String label, String value) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: AppColors.midNavy.withOpacity(0.4),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: Colors.white.withOpacity(0.1)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 11,
+                color: Colors.white.withOpacity(0.6),
+                letterSpacing: 0.6,
+              ),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              value,
+              style: const TextStyle(
+                fontSize: 12,
+                fontFamily: 'monospace',
+                color: Colors.white,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    
+    Widget telemetryTile(String label, String value, {Color? accent}) {
+      return Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: AppColors.midNavy.withOpacity(0.35),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: Colors.white.withOpacity(0.08)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 1.1,
+                color: Colors.white.withOpacity(0.6),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              value,
+              style: TextStyle(
+                fontSize: 16,
+                fontFamily: 'monospace',
+                fontWeight: FontWeight.w700,
+                color: accent ?? Colors.white,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // Quick location configuration (applies to current yantra)
+        GlassCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(Icons.my_location, size: 18, color: AppColors.gold),
+                  const SizedBox(width: 8),
+                  const Text(
+                    'Location & Inputs',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const Spacer(),
+                  TextButton.icon(
+                    onPressed: viewModel.isLocating
+                        ? null
+                        : () async {
+                            await viewModel.useDeviceLocation();
+                          },
+                    icon: viewModel.isLocating
+                        ? const SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: AppColors.gold,
+                            ),
+                          )
+                        : const Icon(Icons.near_me, size: 16, color: AppColors.gold),
+                    label: Text(
+                      viewModel.isLocating ? 'Detecting...' : 'Use my location',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.gold,
+                      ),
+                    ),
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                children: [
+                  coordField(
+                    label: 'Latitude (°)',
+                    value: currentLat,
+                    onChanged: (val) {
+                      final parsed = double.tryParse(val);
+                      if (parsed != null) {
+                        viewModel.applyCoordinates(
+                          parsed,
+                          currentLon,
+                          notify: true,
+                          bumpVersion: false,
+                        );
+                      }
+                    },
+                  ),
+                  coordField(
+                    label: 'Longitude (°)',
+                    value: currentLon,
+                    onChanged: (val) {
+                      final parsed = double.tryParse(val);
+                      if (parsed != null) {
+                        viewModel.applyCoordinates(
+                          currentLat,
+                          parsed,
+                          notify: true,
+                          bumpVersion: false,
+                        );
+                      }
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  infoChip('Lat', '${currentLat.toStringAsFixed(4)}°'),
+                  infoChip('Lon', '${currentLon.toStringAsFixed(4)}°'),
+                  if (isSamrat) infoChip('Local Time', viewModel.getLocalTimeDisplay()),
+                  if (isSamrat) infoChip('Solar Time', viewModel.getTimeDisplay()),
+                ],
+              ),
+              if (viewModel.locationError != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  viewModel.locationError!,
+                  style: const TextStyle(
+                    color: Colors.redAccent,
+                    fontSize: 11,
+                  ),
+                ),
+              ],
+              if (isShanku) ...[
+                const SizedBox(height: 12),
+                Divider(color: Colors.white.withOpacity(0.08), height: 1),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    const Icon(Icons.settings, size: 16, color: AppColors.gold),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Simulation Controls',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white.withOpacity(0.9),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    infoChip('Day', '${viewModel.dayOfYear}'),
+                    infoChip('Time', _formatTimeForShanku(viewModel.timeOfDay)),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                // Day of Year Slider
+                _NumberField(
+                  label: 'Day of Year (1-365)',
+                  value: viewModel.dayOfYear.toDouble(),
+                  min: 1,
+                  max: 365,
+                  onSubmitted: (v) => viewModel.setDayOfYear(v.toInt()),
+                ),
+                const SizedBox(height: 12),
+                // Time of Day Slider
+                _NumberField(
+                  label: 'Time of Day (0-24h)',
+                  value: viewModel.timeOfDay,
+                  min: 0,
+                  max: 24,
+                  onSubmitted: (v) => viewModel.setTimeOfDay(v),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        onPressed: () => viewModel.togglePlaying(),
+                        icon: Icon(
+                          viewModel.isPlaying ? Icons.pause : Icons.play_arrow,
+                          size: 18,
+                        ),
+                        label: Text(viewModel.isPlaying ? 'Pause' : 'Play'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.midNavy,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          viewModel.setLatitude(26.91);
+                          viewModel.setLongitude(75.82);
+                          viewModel.setDayOfYear(viewModel.dayOfYear);
+                        },
+                        icon: const Icon(Icons.refresh, size: 16, color: AppColors.gold),
+                        label: const Text(
+                          'Reset',
+                          style: TextStyle(color: AppColors.gold),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          side: const BorderSide(color: AppColors.gold),
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        // Shanku controls placed before interactive model to reduce scrolling
+        if (false && isShanku) ...[
+          GlassCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      Icons.settings,
+                      size: 18,
+                      color: AppColors.gold,
+                    ),
+                    const SizedBox(width: 8),
+                    const Text(
+                      'Simulation Controls',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    infoChip('Latitude', '${viewModel.latitude.toStringAsFixed(2)}°'),
+                    infoChip('Longitude', '${viewModel.longitude.toStringAsFixed(2)}°'),
+                    infoChip('Day', '${viewModel.dayOfYear}'),
+                    infoChip('Time', _formatTimeForShanku(viewModel.timeOfDay)),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                // Day of Year Slider
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Day of Year',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 1.2,
+                            color: Colors.white.withOpacity(0.5),
+                          ),
+                        ),
+                        Text(
+                          '${viewModel.dayOfYear}',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontFamily: 'monospace',
+                            color: AppColors.cyan,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Slider(
+                      value: viewModel.dayOfYear.toDouble(),
+                      min: 1,
+                      max: 365,
+                      divisions: 364,
+                      activeColor: AppColors.cyan,
+                      inactiveColor: AppColors.midNavy,
+                      onChanged: (value) => viewModel.setDayOfYear(value.toInt()),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                // Time of Day Slider
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Time of Day',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 1.2,
+                            color: Colors.white.withOpacity(0.5),
+                          ),
+                        ),
+                        Text(
+                          _formatTimeForShanku(viewModel.timeOfDay),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontFamily: 'monospace',
+                            color: AppColors.gold,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Slider(
+                      value: viewModel.timeOfDay,
+                      min: 0,
+                      max: 24,
+                      divisions: 480,
+                      activeColor: AppColors.gold,
+                      inactiveColor: AppColors.midNavy,
+                      onChanged: (value) => viewModel.setTimeOfDay(value),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        onPressed: () => viewModel.togglePlaying(),
+                        icon: Icon(
+                          viewModel.isPlaying ? Icons.pause : Icons.play_arrow,
+                          size: 18,
+                        ),
+                        label: Text(viewModel.isPlaying ? 'Pause' : 'Play'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.midNavy,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          viewModel.setLatitude(26.91);
+                          viewModel.setLongitude(75.82);
+                          viewModel.setDayOfYear(viewModel.dayOfYear);
+                        },
+                        icon: const Icon(Icons.refresh, size: 16, color: AppColors.gold),
+                        label: const Text(
+                          'Reset',
+                          style: TextStyle(color: AppColors.gold),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          side: const BorderSide(color: AppColors.gold),
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
         // Interactive Model Section
         GlassCard(
           child: Column(
@@ -282,109 +751,56 @@ class YantraDetailScreen extends StatelessWidget {
                   onPlayingChanged: (playing) => viewModel.togglePlaying(),
                 ),
               ] else if (isSamrat) ...[
-                // 3D Simulator Preview for Samrat Yantra
-                Stack(
-                  children: [
-                    Container(
-                      height: 300,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: Colors.white.withOpacity(0.1),
-                        ),
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: Stack(
-                          children: [
-                            SamratSimulator(
-                              solarTime: viewModel.solarTime,
-                              declination: viewModel.declination,
-                              isPlaying: viewModel.isPlaying,
-                              onTimeChanged: (time) {
-                                if (viewModel.isPlaying) {
-                                  viewModel.setSolarTime(time);
-                                }
-                              },
-                            ),
-                            // Controls overlay
-                            Positioned(
-                              top: 12,
-                              left: 12,
-                              right: 12,
-                              child: Container(
-                                padding: const EdgeInsets.all(12),
-                                decoration: BoxDecoration(
-                                  color: Colors.black.withOpacity(0.6),
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(
-                                    color: Colors.white.withOpacity(0.1),
+                // WebView preview for Samrat Yantra using the standalone HTML
+                Container(
+                  height: 320,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: Colors.white.withOpacity(0.1),
+                    ),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: Stack(
+                      children: [
+                        SamratIllustrationPreview(viewModel: viewModel),
+                        Positioned(
+                          bottom: 12,
+                          right: 12,
+                          child: ElevatedButton.icon(
+                            onPressed: () {
+                              final currentViewModel = Provider.of<YantraDetailViewModel>(
+                                context,
+                                listen: false,
+                              );
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (context) => SamratIllustrationFullscreen(
+                                    viewModel: currentViewModel,
                                   ),
                                 ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const Text(
-                                      'Samrat Yantra — Solar Time Simulator',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.bold,
-                                        color: Colors.white,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      'Drag to orbit, pinch to zoom',
-                                      style: TextStyle(
-                                        fontSize: 10,
-                                        color: Colors.white.withOpacity(0.7),
-                                      ),
-                                    ),
-                                  ],
-                                ),
+                              );
+                            },
+                            icon: const Icon(Icons.open_in_full, size: 18),
+                            label: const Text('Open'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.gold,
+                              foregroundColor: AppColors.deepNavy,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 10,
                               ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    // Open button overlay
-                    Positioned(
-                      bottom: 12,
-                      right: 12,
-                      child: ElevatedButton.icon(
-                        onPressed: () {
-                          // Get the view model from Provider
-                          final currentViewModel = Provider.of<YantraDetailViewModel>(
-                            context,
-                            listen: false,
-                          );
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (context) => SamratSimulatorFullscreen(
-                                viewModel: currentViewModel,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(20),
                               ),
+                              elevation: 4,
                             ),
-                          );
-                        },
-                        icon: const Icon(Icons.open_in_full, size: 18),
-                        label: const Text('Open'),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.gold,
-                          foregroundColor: AppColors.deepNavy,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 10,
                           ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          elevation: 4,
                         ),
-                      ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ] else if (isRama) ...[
                 // WebView Preview for Rama Yantra
@@ -478,7 +894,7 @@ class YantraDetailScreen extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         // Controls - Different for Shanku vs Samrat
-        if (isShanku) ...[
+        if (false) ...[
           // Shanku-specific controls
           GlassCard(
             child: Column(
@@ -503,104 +919,15 @@ class YantraDetailScreen extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 24),
-                // Latitude Slider
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Latitude',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 1.2,
-                            color: Colors.white.withOpacity(0.5),
-                          ),
-                        ),
-                        Text(
-                          '${viewModel.latitude.toStringAsFixed(2)}°',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontFamily: 'monospace',
-                            color: AppColors.gold,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Slider(
-                      value: viewModel.latitude,
-                      min: -90,
-                      max: 90,
-                      divisions: 180,
-                      activeColor: AppColors.gold,
-                      inactiveColor: AppColors.midNavy,
-                      onChanged: (value) => viewModel.setLatitude(value),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 24),
-                // Longitude Input
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Longitude',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 1.2,
-                            color: Colors.white.withOpacity(0.5),
-                          ),
-                        ),
-                        SizedBox(
-                          width: 100,
-                          child: TextField(
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontFamily: 'monospace',
-                              color: AppColors.cyan,
-                            ),
-                            decoration: InputDecoration(
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(8),
-                                borderSide: BorderSide(
-                                  color: Colors.white.withOpacity(0.2),
-                                ),
-                              ),
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 8,
-                              ),
-                              filled: true,
-                              fillColor: AppColors.midNavy.withOpacity(0.3),
-                            ),
-                            keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true,
-                            ),
-                            onChanged: (value) {
-                              final lon = double.tryParse(value);
-                              if (lon != null) {
-                                viewModel.setLongitude(lon);
-                              }
-                            },
-                            controller: TextEditingController(
-                              text: viewModel.longitude.toStringAsFixed(2),
-                            )..selection = TextSelection.fromPosition(
-                              TextPosition(offset: viewModel.longitude.toStringAsFixed(2).length),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 24),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  infoChip('Latitude', '${viewModel.latitude.toStringAsFixed(2)}°'),
+                  infoChip('Longitude', '${viewModel.longitude.toStringAsFixed(2)}°'),
+                ],
+              ),
+              const SizedBox(height: 24),
                 // Day of Year Slider
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1028,81 +1355,20 @@ class YantraDetailScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 24),
                 // IST Slider
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Standard Time (IST)',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 1.2,
-                            color: Colors.white.withOpacity(0.5),
-                          ),
-                        ),
-                        Text(
-                          viewModel.nadiStandardTimeDisplay,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontFamily: 'monospace',
-                            color: AppColors.gold,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Slider(
-                      value: viewModel.nadiIstTime,
-                      min: 5.0,
-                      max: 19.5,
-                      divisions: 290,
-                      activeColor: AppColors.gold,
-                      inactiveColor: AppColors.midNavy,
-                      onChanged: (value) => viewModel.setNadiIstTime(value),
-                    ),
-                  ],
+                _NumberField(
+                  label: 'Standard Time (IST)',
+                  value: viewModel.nadiIstTime,
+                  min: 5.0,
+                  max: 19.5,
+                  onSubmitted: (v) => viewModel.setNadiIstTime(v),
                 ),
-                const SizedBox(height: 24),
-                // Date Slider
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Day of Year',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 1.2,
-                            color: Colors.white.withOpacity(0.5),
-                          ),
-                        ),
-                        Text(
-                          '${viewModel.nadiDayIndex} • ${viewModel.nadiDateDisplay}',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontFamily: 'monospace',
-                            color: AppColors.cyan,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Slider(
-                      value: viewModel.nadiDayIndex.toDouble(),
-                      min: 0,
-                      max: 364,
-                      divisions: 364,
-                      activeColor: AppColors.cyan,
-                      inactiveColor: AppColors.midNavy,
-                      onChanged: (value) => viewModel.setNadiDayIndex(value.round()),
-                    ),
-                  ],
+                const SizedBox(height: 16),
+                _NumberField(
+                  label: 'Day of Year (0-364)',
+                  value: viewModel.nadiDayIndex.toDouble(),
+                  min: 0,
+                  max: 364,
+                  onSubmitted: (v) => viewModel.setNadiDayIndex(v.round()),
                 ),
                 const SizedBox(height: 16),
                 Row(
@@ -1174,165 +1440,29 @@ class YantraDetailScreen extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 24),
-                // Latitude Slider
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Latitude',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 1.2,
-                            color: Colors.white.withOpacity(0.5),
-                          ),
-                        ),
-                        Text(
-                          '${viewModel.samratLatitude.toStringAsFixed(4)}°',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontFamily: 'monospace',
-                            color: AppColors.gold,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Slider(
-                      value: viewModel.samratLatitude,
-                      min: -90,
-                      max: 90,
-                      divisions: 1800,
-                      activeColor: AppColors.gold,
-                      inactiveColor: AppColors.midNavy,
-                      onChanged: (value) => viewModel.setSamratLatitude(value),
-                    ),
-                  ],
+                // Solar time input (no slider)
+                _NumberField(
+                  label: 'Solar Time (hours, 4–20)',
+                  value: viewModel.solarTime,
+                  min: 4,
+                  max: 20,
+                  precision: 2,
+                  onSubmitted: (v) {
+                    viewModel.setSolarTime(v);
+                    if (viewModel.isPlaying) {
+                      viewModel.togglePlaying();
+                    }
+                  },
                 ),
-                const SizedBox(height: 24),
-                // Longitude Slider
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Longitude',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 1.2,
-                            color: Colors.white.withOpacity(0.5),
-                          ),
-                        ),
-                        Text(
-                          '${viewModel.samratLongitude.toStringAsFixed(4)}°',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontFamily: 'monospace',
-                            color: AppColors.cyan,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Slider(
-                      value: viewModel.samratLongitude,
-                      min: -180,
-                      max: 180,
-                      divisions: 3600,
-                      activeColor: AppColors.cyan,
-                      inactiveColor: AppColors.midNavy,
-                      onChanged: (value) => viewModel.setSamratLongitude(value),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 24),
-                // Time Slider
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Solar Time',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 1.2,
-                            color: Colors.white.withOpacity(0.5),
-                          ),
-                        ),
-                        Text(
-                          viewModel.getTimeDisplay(),
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontFamily: 'monospace',
-                            color: AppColors.gold,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Slider(
-                      value: viewModel.solarTime,
-                      min: 4,
-                      max: 20,
-                      divisions: 160,
-                      activeColor: AppColors.gold,
-                      inactiveColor: AppColors.midNavy,
-                      onChanged: (value) {
-                        viewModel.setSolarTime(value);
-                        if (viewModel.isPlaying) {
-                          viewModel.togglePlaying();
-                        }
-                      },
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 24),
-                // Declination Slider
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Solar Declination',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 1.2,
-                            color: Colors.white.withOpacity(0.5),
-                          ),
-                        ),
-                        Text(
-                          viewModel.getDeclinationDisplay(),
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontFamily: 'monospace',
-                            color: AppColors.cyan,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Slider(
-                      value: viewModel.declination,
-                      min: -1.5708, // -90 degrees
-                      max: 1.5708,  // +90 degrees
-                      divisions: 180,
-                      activeColor: AppColors.cyan,
-                      inactiveColor: AppColors.midNavy,
-                      onChanged: (value) => viewModel.setDeclination(value),
-                    ),
-                  ],
+                const SizedBox(height: 16),
+                // Declination input (radians, matching HTML sim)
+                _NumberField(
+                  label: 'Solar Declination (radians)',
+                  value: viewModel.declination,
+                  min: -1.5708,
+                  max: 1.5708,
+                  precision: 4,
+                  onSubmitted: (v) => viewModel.setDeclination(v),
                 ),
                 const SizedBox(height: 16),
                 // Control buttons
@@ -1405,7 +1535,6 @@ class YantraDetailScreen extends StatelessWidget {
         // Results display
         if (isSamrat) ...[
           const SizedBox(height: 16),
-          // Local Time Display - Main Output
           GlassCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1419,14 +1548,14 @@ class YantraDetailScreen extends StatelessWidget {
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: const Icon(
-                        Icons.access_time,
+                        Icons.speed_rounded,
                         size: 20,
                         color: AppColors.gold,
                       ),
                     ),
                     const SizedBox(width: 12),
                     const Text(
-                      'Local Time (Main Output)',
+                      'Live Telemetry',
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
@@ -1435,126 +1564,43 @@ class YantraDetailScreen extends StatelessWidget {
                     ),
                   ],
                 ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    _buildInfoChip('Latitude', viewModel.latitudeLabel),
+                    _buildInfoChip('Longitude', viewModel.longitudeLabel),
+                    _buildInfoChip('Solar Time', viewModel.getTimeDisplay()),
+                  ],
+                ),
                 const SizedBox(height: 16),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: AppColors.gold.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: AppColors.gold.withOpacity(0.3),
-                      width: 2,
-                    ),
+                GridView(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    mainAxisSpacing: 10,
+                    crossAxisSpacing: 10,
+                    childAspectRatio: 1.9,
                   ),
-                  child: Column(
-                    children: [
-                      Text(
-                        viewModel.getLocalTimeDisplay(),
-                        style: const TextStyle(
-                          fontSize: 48,
-                          fontFamily: 'monospace',
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.gold,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Calculated from Solar Time: ${viewModel.getTimeDisplay()}',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.white.withOpacity(0.7),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Lat: ${viewModel.samratLatitude.toStringAsFixed(4)}° | Lon: ${viewModel.samratLongitude.toStringAsFixed(4)}°',
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: Colors.white.withOpacity(0.5),
-                        ),
-                      ),
-                    ],
+                  children: [
+                    telemetryTile('IST (Clock)', viewModel.istLabel, accent: AppColors.gold),
+                    telemetryTile('Local Mean (LMT)', viewModel.lmtLabel),
+                    telemetryTile('Solar (LAST)', viewModel.lastLabel, accent: AppColors.cyan),
+                    telemetryTile('Sun Altitude', viewModel.altitudeLabel),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Outputs follow Samrat HTML telemetry: IST → LMT (lon correction) → LAST (EoT).',
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: Colors.white.withOpacity(0.65),
                   ),
                 ),
               ],
             ),
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: AppColors.midNavy.withOpacity(0.3),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: Colors.white.withOpacity(0.05),
-                    ),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Shadow Length',
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 1.2,
-                          color: Colors.white.withOpacity(0.4),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '${viewModel.shadowLen.toStringAsFixed(2)}m',
-                        style: const TextStyle(
-                          fontSize: 20,
-                          fontFamily: 'monospace',
-                          color: Colors.white,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: AppColors.midNavy.withOpacity(0.3),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: Colors.white.withOpacity(0.05),
-                    ),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Azimuth',
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 1.2,
-                          color: Colors.white.withOpacity(0.4),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '${viewModel.azimuth.toStringAsFixed(1)}°',
-                        style: const TextStyle(
-                          fontSize: 20,
-                          fontFamily: 'monospace',
-                          color: Colors.white,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
           ),
         ] else if (isNadi) ...[
           const SizedBox(height: 16),
@@ -1868,7 +1914,48 @@ Current scientist-mode configuration:
                     color: Colors.white.withOpacity(0.1),
                   ),
                 ),
-                child: Text(
+                child: isSamrat
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Samrat Yantra formulae are available in the PDF below.',
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: Colors.white.withOpacity(0.85),
+                              height: 1.4,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          ElevatedButton.icon(
+                            onPressed: () async {
+                              try {
+                                final bytes = await rootBundle.load('assets/samrat_yantra.pdf');
+                                final dir = await getTemporaryDirectory();
+                                final file = File('${dir.path}/samrat_yantra.pdf');
+                                await file.writeAsBytes(bytes.buffer.asUint8List());
+                                await OpenFilex.open(file.path);
+                              } catch (e) {
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text('Failed to open PDF: $e'),
+                                      backgroundColor: Colors.red,
+                                    ),
+                                  );
+                                }
+                              }
+                            },
+                            icon: const Icon(Icons.picture_as_pdf),
+                            label: const Text('Open Samrat Yantra PDF'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.gold,
+                              foregroundColor: AppColors.deepNavy,
+                            ),
+                          ),
+                        ],
+                      )
+                    : Text(
                   isShanku
                       ? '''Shadow Position Calculation:
 x = H × cos(θ) / tan(α)
@@ -3042,6 +3129,78 @@ class _NadiWebViewPreviewState extends State<_NadiWebViewPreview> {
               elevation: 4,
             ),
           ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Compact numeric input used for simulation controls (replaces sliders).
+class _NumberField extends StatelessWidget {
+  final String label;
+  final double value;
+  final double min;
+  final double max;
+  final ValueChanged<double> onSubmitted;
+  final int precision;
+
+  const _NumberField({
+    required this.label,
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.onSubmitted,
+    this.precision = 2,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final controller =
+        TextEditingController(text: value.toStringAsFixed(precision));
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.bold,
+            letterSpacing: 1.1,
+            color: Colors.white.withOpacity(0.65),
+          ),
+        ),
+        const SizedBox(height: 6),
+        TextFormField(
+          controller: controller,
+          keyboardType:
+              const TextInputType.numberWithOptions(signed: true, decimal: true),
+          style: const TextStyle(
+            fontSize: 12,
+            fontFamily: 'monospace',
+            color: Colors.white,
+          ),
+          decoration: InputDecoration(
+            filled: true,
+            fillColor: AppColors.midNavy.withOpacity(0.35),
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: BorderSide(color: Colors.white.withOpacity(0.2)),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: const BorderSide(color: AppColors.gold),
+            ),
+          ),
+          onFieldSubmitted: (val) {
+            final parsed = double.tryParse(val);
+            if (parsed != null) {
+              final clamped = parsed.clamp(min, max);
+              onSubmitted(clamped);
+            }
+          },
         ),
       ],
     );

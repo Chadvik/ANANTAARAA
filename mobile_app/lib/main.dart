@@ -71,6 +71,34 @@ class MainScreen extends StatefulWidget {
 class _MainScreenState extends State<MainScreen> {
   bool _voiceAssistantInitialized = false;
 
+  Future<bool> _handleBack(AppViewModel viewModel) async {
+    // Allow default behaviour while still initializing/authenticating
+    if (!viewModel.isAuthReady ||
+        viewModel.currentScreen == AppScreen.auth ||
+        viewModel.currentScreen == AppScreen.onboarding) {
+      return true;
+    }
+
+    // Close overlays and in-app routes instead of leaving the app
+    if (viewModel.menuOpen) {
+      viewModel.closeMenu();
+      return false;
+    }
+
+    if (viewModel.selectedYantra != null) {
+      viewModel.selectYantra(null);
+      return false;
+    }
+
+    if (viewModel.currentScreen != AppScreen.home) {
+      viewModel.navigateToScreen(AppScreen.home);
+      return false;
+    }
+
+    // Already on home – consume back to avoid app exit
+    return false;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -183,158 +211,161 @@ class _MainScreenState extends State<MainScreen> {
         }
 
         // Main app
-        return Scaffold(
-          backgroundColor: AppColors.deepNavy,
-          resizeToAvoidBottomInset: false,
-          body: Stack(
-            children: [
-              // Content (rendered first, behind menu)
-              Column(
-                children: [
-                  // Header (only if no yantra selected)
-                  if (viewModel.selectedYantra == null)
-                    SafeArea(
-                      bottom: false,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 24,
-                          vertical: 16,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.deepNavy.withOpacity(0.95),
-                          border: Border(
-                            bottom: BorderSide(
-                              color: Colors.white.withOpacity(0.05),
-                            ),
+        return WillPopScope(
+          onWillPop: () => _handleBack(viewModel),
+          child: Scaffold(
+            backgroundColor: AppColors.deepNavy,
+            resizeToAvoidBottomInset: false,
+            body: Stack(
+              children: [
+                // Content (rendered first, behind menu)
+                Column(
+                  children: [
+                    // Header (only if no yantra selected)
+                    if (viewModel.selectedYantra == null)
+                      SafeArea(
+                        bottom: false,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 24,
+                            vertical: 16,
                           ),
-                        ),
-                        child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          IconButton(
-                            icon: const Icon(
-                              Icons.menu,
-                              color: AppColors.gold,
-                            ),
-                            onPressed: () => viewModel.toggleMenu(),
-                          ),
-                          GestureDetector(
-                            onTap: () {
-                              viewModel.navigateToScreen(AppScreen.onboarding);
-                            },
-                            child: Row(
-                              children: [
-                                Transform.rotate(
-                                  angle: 3.14159,
-                                  child: const Icon(
-                                    Icons.change_history,
-                                    size: 18,
-                                    color: AppColors.gold,
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                const Text(
-                                  'ANANTAARAA',
-                                  style: TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.bold,
-                                    letterSpacing: 2,
-                                    color: Colors.white,
-                                    fontFamily: 'serif',
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          GestureDetector(
-                            onTap: () => viewModel.toggleMode(),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 6,
+                          decoration: BoxDecoration(
+                            color: AppColors.deepNavy.withOpacity(0.95),
+                            border: Border(
+                              bottom: BorderSide(
+                                color: Colors.white.withOpacity(0.05),
                               ),
-                              decoration: BoxDecoration(
-                                color: AppColors.midNavy,
-                                borderRadius: BorderRadius.circular(20),
-                                border: Border.all(
-                                  color: AppColors.gold.withOpacity(0.2),
-                                ),
+                            ),
+                          ),
+                          child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            IconButton(
+                              icon: const Icon(
+                                Icons.menu,
+                                color: AppColors.gold,
                               ),
+                              onPressed: () => viewModel.toggleMenu(),
+                            ),
+                            GestureDetector(
+                              onTap: () {
+                                viewModel.navigateToScreen(AppScreen.onboarding);
+                              },
                               child: Row(
-                                mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Container(
-                                    width: 8,
-                                    height: 8,
-                                    decoration: BoxDecoration(
-                                      color: viewModel.isHeritage
-                                          ? AppColors.gold
-                                          : AppColors.cyan,
-                                      shape: BoxShape.circle,
+                                  Transform.rotate(
+                                    angle: 3.14159,
+                                    child: const Icon(
+                                      Icons.change_history,
+                                      size: 18,
+                                      color: AppColors.gold,
                                     ),
                                   ),
                                   const SizedBox(width: 8),
-                                  Text(
-                                    viewModel.mode.name,
+                                  const Text(
+                                    'ANANTAARAA',
                                     style: TextStyle(
-                                      fontSize: 10,
+                                      fontSize: 18,
                                       fontWeight: FontWeight.bold,
-                                      color: Colors.white.withOpacity(0.8),
+                                      letterSpacing: 2,
+                                      color: Colors.white,
+                                      fontFamily: 'serif',
                                     ),
                                   ),
                                 ],
                               ),
                             ),
-                          ),
-                        ],
+                            GestureDetector(
+                              onTap: () => viewModel.toggleMode(),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 6,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.midNavy,
+                                  borderRadius: BorderRadius.circular(20),
+                                  border: Border.all(
+                                    color: AppColors.gold.withOpacity(0.2),
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Container(
+                                      width: 8,
+                                      height: 8,
+                                      decoration: BoxDecoration(
+                                        color: viewModel.isHeritage
+                                            ? AppColors.gold
+                                            : AppColors.cyan,
+                                        shape: BoxShape.circle,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      viewModel.mode.name,
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.white.withOpacity(0.8),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                  // Main Content
-                  Expanded(
-                    child: _buildContent(context, viewModel),
-                  ),
-                ],
-              ),
-              // Bottom Navigation
-              if (viewModel.selectedYantra == null)
-                Positioned(
-                  bottom: 0,
-                  left: 0,
-                  right: 0,
-                  child: SafeArea(
-                    top: false,
-                    child: _buildBottomNav(context, viewModel),
-                  ),
+                    // Main Content
+                    Expanded(
+                      child: _buildContent(context, viewModel),
+                    ),
+                  ],
                 ),
-              // Side Menu (rendered last, on top of everything)
-              SideMenu(
-                isOpen: viewModel.menuOpen,
-                onClose: () => viewModel.closeMenu(),
-                mode: viewModel.mode,
-                user: viewModel.user,
-                onLogOut: () => viewModel.handleLogOut(),
-                onNavigate: (tab) {
-                  if (tab == 'auth') {
-                    viewModel.handleLogOut();
-                  } else if (tab == 'profile') {
-                    viewModel.navigateToScreen(AppScreen.profile);
-                  } else if (tab == 'docs') {
-                    viewModel.navigateToScreen(AppScreen.docs);
-                  } else if (tab == 'hinduCalendar') {
-                    viewModel.navigateToScreen(AppScreen.hinduCalendar);
-                  } else if (tab == 'panorama') {
-                    viewModel.navigateToScreen(AppScreen.panorama);
-                  } else if (tab == 'stellarium') {
-                    viewModel.navigateToScreen(AppScreen.skyMap);
-                  } else if (tab == 'glossary') {
-                    viewModel.navigateToScreen(AppScreen.glossary);
-                  } else if (tab == 'kundali') {
-                    viewModel.navigateToScreen(AppScreen.kundali);
-                  }
-                },
-              ),
-            ],
+                // Bottom Navigation
+                if (viewModel.selectedYantra == null)
+                  Positioned(
+                    bottom: 0,
+                    left: 0,
+                    right: 0,
+                    child: SafeArea(
+                      top: false,
+                      child: _buildBottomNav(context, viewModel),
+                    ),
+                  ),
+                // Side Menu (rendered last, on top of everything)
+                SideMenu(
+                  isOpen: viewModel.menuOpen,
+                  onClose: () => viewModel.closeMenu(),
+                  mode: viewModel.mode,
+                  user: viewModel.user,
+                  onLogOut: () => viewModel.handleLogOut(),
+                  onNavigate: (tab) {
+                    if (tab == 'auth') {
+                      viewModel.handleLogOut();
+                    } else if (tab == 'profile') {
+                      viewModel.navigateToScreen(AppScreen.profile);
+                    } else if (tab == 'docs') {
+                      viewModel.navigateToScreen(AppScreen.docs);
+                    } else if (tab == 'hinduCalendar') {
+                      viewModel.navigateToScreen(AppScreen.hinduCalendar);
+                    } else if (tab == 'panorama') {
+                      viewModel.navigateToScreen(AppScreen.panorama);
+                    } else if (tab == 'stellarium') {
+                      viewModel.navigateToScreen(AppScreen.skyMap);
+                    } else if (tab == 'glossary') {
+                      viewModel.navigateToScreen(AppScreen.glossary);
+                    } else if (tab == 'kundali') {
+                      viewModel.navigateToScreen(AppScreen.kundali);
+                    }
+                  },
+                ),
+              ],
+            ),
           ),
         );
       },
