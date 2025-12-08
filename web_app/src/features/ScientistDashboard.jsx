@@ -91,6 +91,7 @@ export const ScientistDashboard = () => {
           </div>
         }
       />
+      
 
       <div className="p-8 max-w-[1600px] mx-auto animate-fade-in pb-24">
         <div className="grid grid-cols-12 gap-8 mb-12">
@@ -118,6 +119,31 @@ export const ScientistDashboard = () => {
               timeOfDay={timeOfDay}
               sunPath={sunPath}
             />
+
+            {/* Prev/Next buttons on the MAIN preview card */}
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                handlePrevYantra();
+              }}
+              className="absolute left-4 top-1/2 -translate-y-1/2 z-20 bg-black/50 backdrop-blur-sm text-white rounded-full p-3 hover:bg-[#06B6D4] hover:text-white transition-all border border-white/10 hover:scale-110 shadow-lg"
+              aria-label="Previous yantra"
+            >
+              <ChevronLeft size={24} />
+            </button>
+
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                handleNextYantra();
+              }}
+              className="absolute right-4 top-1/2 -translate-y-1/2 z-20 bg-black/50 backdrop-blur-sm text-white rounded-full p-3 hover:bg-[#06B6D4] hover:text-white transition-all border border-white/10 hover:scale-110 shadow-lg"
+              aria-label="Next yantra"
+            >
+              <ChevronRight size={24} />
+            </button>
+
+            {/* overlays and card chrome */}
             <div className="absolute inset-0 bg-gradient-to-t from-[#2D3E5F] via-transparent to-transparent pointer-events-none" />
             <div className="absolute inset-0 pointer-events-none border border-white/5 rounded-[32px]" />
             <div className="absolute bottom-6 left-6 flex gap-4 items-center">
@@ -215,10 +241,12 @@ export const ScientistDashboard = () => {
                 <button
                   key={index}
                   onClick={() => handleSelectYantra(YANTRAS[index], index)}
-                  className={`h-2 rounded-full transition-all duration-300 ${currentYantraIndex === index
-                    ? "bg-[#06B6D4] w-10"
-                    : "bg-white/30 hover:bg-white/60 w-2"
-                    }`}
+                  className={`${
+                    currentYantraIndex === index
+                      ? "bg-[#06B6D4] w-10"
+                      : "bg-white/30 hover:bg-white/60 w-2"
+                  } h-2 rounded-full transition-all duration-300`}
+                  aria-label={`Go to slide ${index + 1}`}
                 />
               ))}
             </div>
