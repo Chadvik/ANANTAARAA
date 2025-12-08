@@ -37,8 +37,8 @@ class RashiChakra {
             width: 40,
             height: 20,
             cornerRadius: 3,
-            backgroundColor: 'rgba(0, 0, 0, 0.7)',
-            textColor: '#FFF',
+            backgroundColor: 'rgba(255, 255, 255, 0.08)',
+            textColor: '#D4A574',
             fontSize: '10px'
         };
 
@@ -153,7 +153,7 @@ class RashiChakra {
                     x: coords.x + 15, // Offset text (12 for icon radius + 3 padding)
                     y: coords.y + 4,  // Adjust vertical alignment
                     class: 'planet-label sun-label', // Specific class for sun label
-                    fill: config.color || '#FFF'
+                    fill: config.color || '#D4A574'
                 })).textContent = graha.retrograde ? graha.name + "*" : graha.name || '?';
             } else {
                 // Simple circle representation for other planets
@@ -161,14 +161,14 @@ class RashiChakra {
                     cx: coords.x,
                     cy: coords.y,
                     r: 7, // Fixed radius for the circle marker
-                    fill: config.color || '#FFF' // Use configured color or default white
+                    fill: config.color || '#D4A574' // Use configured color or default gold
                 }));
                 // Text Label next to the circle for other planets
                 group.appendChild(this._createSVGElement('text', {
                     x: coords.x + 10, // Offset text slightly
                     y: coords.y + 4,  // Adjust vertical alignment
                     class: 'planet-label',
-                    fill: config.color || '#FFF'
+                    fill: config.color || '#D4A574'
                 })).textContent =   graha.retrograde?graha.name+"*":graha.name || '?';
             }
 

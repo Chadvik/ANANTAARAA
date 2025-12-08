@@ -74,9 +74,7 @@ class _StellariumScreenState extends State<StellariumScreen> {
         case 'objectSelected':
           final rawPayload = data['payload'];
           if (rawPayload is Map) {
-            final payload = Map<String, dynamic>.from(
-              rawPayload as Map<dynamic, dynamic>,
-            );
+            final payload = Map<String, dynamic>.from(rawPayload);
             _viewModel.handleObjectSelection(payload);
           }
           break;
@@ -143,6 +141,119 @@ class _StellariumScreenState extends State<StellariumScreen> {
     super.dispose();
   }
 
+  void _showControlPanel(BuildContext context, StellariumViewModel vm) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withOpacity(0.6),
+      builder: (context) => DraggableScrollableSheet(
+        initialChildSize: 0.85,
+        minChildSize: 0.5,
+        maxChildSize: 0.95,
+        builder: (context, scrollController) => Container(
+          decoration: BoxDecoration(
+            color: AppColors.deepNavy,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.5),
+                blurRadius: 30,
+                offset: const Offset(0, -10),
+              ),
+            ],
+          ),
+          child: Column(
+            children: [
+              Container(
+                margin: const EdgeInsets.only(top: 12, bottom: 8),
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.3),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              Expanded(
+                child: SingleChildScrollView(
+                  controller: scrollController,
+                  padding: const EdgeInsets.all(20),
+                  child: StellariumControlPanel(
+                    viewModel: vm,
+                    latitudeController: _latController,
+                    longitudeController: _lonController,
+                    onRequestDateTime: _pickObservationDateTime,
+                    onUseGps: vm.useCurrentLocation,
+                    onRefreshSky: () {
+                      _syncSkyConfiguration();
+                      Navigator.of(context).pop();
+                    },
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showInfoCard(BuildContext context, StellariumViewModel vm) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withOpacity(0.6),
+      builder: (context) => DraggableScrollableSheet(
+        initialChildSize: 0.6,
+        minChildSize: 0.4,
+        maxChildSize: 0.9,
+        builder: (context, scrollController) => Container(
+          decoration: BoxDecoration(
+            color: AppColors.deepNavy,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.5),
+                blurRadius: 30,
+                offset: const Offset(0, -10),
+              ),
+            ],
+          ),
+          child: Column(
+            children: [
+              Container(
+                margin: const EdgeInsets.only(top: 12, bottom: 8),
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.3),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              Expanded(
+                child: SingleChildScrollView(
+                  controller: scrollController,
+                  padding: const EdgeInsets.all(20),
+                  child: StellariumInfoCard(
+                    object: vm.selectedObject,
+                    analysis: vm.analysis,
+                    isAnalyzing: vm.isAnalyzing,
+                    onAnalyze: vm.analyzeSelection,
+                    onClose: () {
+                      vm.clearSelection();
+                      Navigator.of(context).pop();
+                    },
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider<StellariumViewModel>.value(
@@ -180,65 +291,22 @@ class _StellariumScreenState extends State<StellariumScreen> {
                     status: vm.statusBanner,
                     onDismissStatus: vm.dismissStatus,
                   ),
+                  // Floating Action Buttons
                   Positioned(
-                    left: 24,
-                    top: 120,
-                    bottom: 120,
-                    child: AnimatedSlide(
-                      duration: const Duration(milliseconds: 400),
-                      offset: vm.controlsOpen ? Offset.zero : const Offset(-1.2, 0),
-                      curve: Curves.easeOutCubic,
-                      child: StellariumControlPanel(
-                        viewModel: vm,
-                        latitudeController: _latController,
-                        longitudeController: _lonController,
-                        onRequestDateTime: _pickObservationDateTime,
-                        onUseGps: vm.useCurrentLocation,
-                        onRefreshSky: _syncSkyConfiguration,
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    left: 0,
-                    top: MediaQuery.of(context).size.height / 2 - 32,
-                    child: IconButton.filled(
-                      onPressed: vm.toggleControls,
-                      style: IconButton.styleFrom(
-                        backgroundColor: AppColors.deepNavy,
-                        foregroundColor: Colors.white,
-                      ),
-                      icon: Icon(vm.controlsOpen ? Icons.chevron_left : Icons.chevron_right),
-                    ),
-                  ),
-                  Positioned(
-                    right: 24,
-                    top: 140,
-                    child: StellariumInfoCard(
-                      object: vm.selectedObject,
-                      analysis: vm.analysis,
-                      isAnalyzing: vm.isAnalyzing,
-                      onAnalyze: vm.analyzeSelection,
-                      onClose: vm.clearSelection,
-                    ),
-                  ),
-                  Positioned(
-                    right: 32,
-                    bottom: 32,
+                    right: 16,
+                    bottom: 16,
                     child: Column(
+                      mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        if (!vm.isChatOpen)
-                          FloatingActionButton.extended(
-                            heroTag: 'chatFab',
-                            backgroundColor: AppColors.gold,
-                            foregroundColor: AppColors.deepNavy,
-                            icon: const Icon(Icons.message),
-                            label: const Text('AI Co-Pilot'),
-                            onPressed: vm.toggleChatPanel,
-                          ),
+                        // Chat Panel
                         if (vm.isChatOpen)
-                          SizedBox(
-                            height: 460,
+                          Container(
+                            margin: const EdgeInsets.only(bottom: 16),
+                            constraints: const BoxConstraints(
+                              maxHeight: 500,
+                              maxWidth: 360,
+                            ),
                             child: StellariumChatPanel(
                               messages: vm.chatMessages,
                               controller: _chatController,
@@ -247,6 +315,36 @@ class _StellariumScreenState extends State<StellariumScreen> {
                               onClose: vm.toggleChatPanel,
                             ),
                           ),
+                        // FAB Menu
+                        if (!vm.isChatOpen) ...[
+                          // Info Card FAB (only show if object is selected)
+                          if (vm.selectedObject != null)
+                            _FloatingActionButton(
+                              heroTag: 'infoFab',
+                              icon: Icons.info_outline,
+                              label: 'Object Info',
+                              onPressed: () => _showInfoCard(context, vm),
+                              backgroundColor: Colors.blue.withOpacity(0.9),
+                            ),
+                          const SizedBox(height: 12),
+                          // Controls FAB
+                          _FloatingActionButton(
+                            heroTag: 'controlsFab',
+                            icon: Icons.tune,
+                            label: 'Controls',
+                            onPressed: () => _showControlPanel(context, vm),
+                            backgroundColor: AppColors.gold,
+                          ),
+                          const SizedBox(height: 12),
+                          // Chat FAB
+                          _FloatingActionButton(
+                            heroTag: 'chatFab',
+                            icon: Icons.message,
+                            label: 'AI Co-Pilot',
+                            onPressed: vm.toggleChatPanel,
+                            backgroundColor: Colors.purple.withOpacity(0.9),
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -255,6 +353,41 @@ class _StellariumScreenState extends State<StellariumScreen> {
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+class _FloatingActionButton extends StatelessWidget {
+  const _FloatingActionButton({
+    required this.heroTag,
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+    required this.backgroundColor,
+  });
+
+  final String heroTag;
+  final IconData icon;
+  final String label;
+  final VoidCallback onPressed;
+  final Color backgroundColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return FloatingActionButton.extended(
+      heroTag: heroTag,
+      backgroundColor: backgroundColor,
+      foregroundColor: Colors.white,
+      elevation: 8,
+      onPressed: onPressed,
+      icon: Icon(icon, size: 20),
+      label: Text(
+        label,
+        style: const TextStyle(
+          fontWeight: FontWeight.w600,
+          fontSize: 13,
+        ),
       ),
     );
   }

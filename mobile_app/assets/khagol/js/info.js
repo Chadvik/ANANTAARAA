@@ -11,6 +11,7 @@ class InfoView {
         this.table.style.margin = '20px auto'; // Center the table
         this.table.style.borderCollapse = 'collapse';
         this.table.style.fontSize = '14px'; // Adjust font size
+        this.table.style.color = 'rgba(255, 255, 255, 0.9)'; // Text color
         this.container.appendChild(this.table);
     }
 
@@ -26,9 +27,10 @@ class InfoView {
         headers.forEach(text => {
             const th = document.createElement('th');
             th.textContent = text;
-            th.style.border = '1px solid #ccc';
+            th.style.border = '1px solid rgba(212, 165, 116, 0.3)';
             th.style.padding = '8px';
-            th.style.backgroundColor = '#f2f2f2';
+            th.style.backgroundColor = 'rgba(212, 165, 116, 0.15)';
+            th.style.color = '#D4A574';
             th.style.textAlign = 'left';
             headerRow.appendChild(th);
         });
@@ -52,8 +54,9 @@ class InfoView {
             data.forEach(text => {
                 const cell = row.insertCell();
                 cell.textContent = text;
-                cell.style.border = '1px solid #ddd';
+                cell.style.border = '1px solid rgba(212, 165, 116, 0.2)';
                 cell.style.padding = '8px';
+                cell.style.color = 'rgba(255, 255, 255, 0.9)';
             });
         }
     }
