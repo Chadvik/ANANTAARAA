@@ -1,11 +1,13 @@
-import { Request, Response, NextFunction } from 'express';
+import { Request, Response } from 'express';
 import { AuthService } from '../services/auth.service';
+import { UserModel } from '../models/user.model';
 import { asyncHandler, CustomError } from '../middlewares/errorHandler';
+import jwt from 'jsonwebtoken';
+import { config } from '../config';
 
 /**
  * Authentication Controller
- * Handles HTTP requests/responses for OTP-based authentication endpoints
- * This layer only deals with HTTP, business logic is in AuthService
+ * Handles OTP login + Profile creation + Admin/Staff login
  */
 
 export class AuthController {
@@ -16,36 +18,32 @@ export class AuthController {
   }
 
   /**
-   * Request OTP - Step 1
+   * STEP 1: Request OTP
    * POST /api/v1/auth/request-otp
    */
-  requestOtp = asyncHandler(async (req: Request, res: Response, next: NextFunction) => {
+  requestOtp = asyncHandler(async (req: Request, res: Response) => {
     let { contact_value, country_code } = req.body;
 
-    // Validate contact_value is provided
     if (!contact_value) {
       throw new CustomError('Contact value is required', 400);
     }
 
-    // Convert to string if it's a number (phone numbers can be sent as numbers)
+    // Convert number → string
     if (typeof contact_value === 'number') {
       contact_value = String(contact_value);
     }
 
-    // Ensure it's a string after conversion
     if (typeof contact_value !== 'string') {
       throw new CustomError('Contact value must be a string or number', 400);
     }
 
-    // Handle country code if provided
+    // Apply country code if provided
     if (country_code) {
-      // Remove + if user included it
-      const cleanCountryCode = String(country_code).replace(/^\+/, '');
-      
-      // If contact_value doesn't already start with + or country code, prepend it
-      if (!contact_value.startsWith('+') && !contact_value.startsWith(cleanCountryCode)) {
-        contact_value = `+${cleanCountryCode}${contact_value}`;
-      } else if (contact_value.startsWith(cleanCountryCode) && !contact_value.startsWith('+')) {
+      const cleanCode = String(country_code).replace(/^\+/, '');
+
+      if (!contact_value.startsWith('+') && !contact_value.startsWith(cleanCode)) {
+        contact_value = `+${cleanCode}${contact_value}`;
+      } else if (contact_value.startsWith(cleanCode) && !contact_value.startsWith('+')) {
         contact_value = `+${contact_value}`;
       }
     }
@@ -55,17 +53,15 @@ export class AuthController {
     res.status(200).json({
       success: true,
       message: result.message,
-      data: {
-        session_id: result.sessionId
-      }
+      data: { session_id: result.sessionId }
     });
   });
 
   /**
-   * Verify OTP - Step 2
+   * STEP 2: Verify OTP
    * POST /api/v1/auth/verify-otp
    */
-  verifyOtp = asyncHandler(async (req: Request, res: Response, next: NextFunction) => {
+  verifyOtp = asyncHandler(async (req: Request, res: Response) => {
     const { session_id, otp_code } = req.body;
 
     const result = await this.authService.verifyOtp(session_id, otp_code);
@@ -82,10 +78,10 @@ export class AuthController {
   });
 
   /**
-   * Complete Profile - Step 3
+   * STEP 3: Complete Profile (Only for new users)
    * POST /api/v1/auth/complete-profile
    */
-  completeProfile = asyncHandler(async (req: Request, res: Response, next: NextFunction) => {
+  completeProfile = asyncHandler(async (req: Request, res: Response) => {
     const { session_id, name, username, profile_image } = req.body;
 
     const result = await this.authService.completeProfile(
@@ -105,5 +101,52 @@ export class AuthController {
       }
     });
   });
-}
 
+  /**
+   * Admin/Staff Login - UPDATED
+   * POST /api/v1/auth/admin-login
+   */
+  adminLogin = asyncHandler(async (req: Request, res: Response) => {
+    const { username, password } = req.body;
+
+    if (!username || !password) {
+      throw new CustomError('Username and password are required', 400);
+    }
+
+    // UPDATE 1: Select '+phone' to fetch the hidden field
+    const user = await UserModel.findOne({ username })
+      .select('+password +role +name +username +phone');
+
+    if (!user || (user.role !== 'Admin' && user.role !== 'Staff')) {
+      throw new CustomError('Invalid credentials or unauthorized access', 401);
+    }
+
+    const isMatch = await user.comparePassword(password);
+    if (!isMatch) {
+      throw new CustomError('Invalid credentials', 401);
+    }
+
+    // UPDATE 2: Decrypt the user data
+    // This helper method (defined in user.model.ts) handles decryption
+    const decryptedUser = user.getDecryptedData();
+
+    const token = jwt.sign({ id: user._id, role: user.role }, config.jwt.secret, {
+      expiresIn: '24h',
+    });
+
+    res.status(200).json({
+      success: true,
+      message: 'Admin login successful',
+      data: {
+        user: {
+          id: decryptedUser.id,
+          name: decryptedUser.name,
+          username: decryptedUser.username,
+          role: decryptedUser.role,
+          phone: decryptedUser.phone // UPDATE 3: Send the phone number
+        },
+        token
+      }
+    });
+  });
+}

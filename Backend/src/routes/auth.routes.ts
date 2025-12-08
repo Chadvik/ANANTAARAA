@@ -5,7 +5,7 @@ import { validateRequest } from '../middlewares/validation';
 
 /**
  * Authentication Routes
- * OTP-based authentication flow (3 steps)
+ * OTP-based authentication flow (3 steps) + Admin Login
  * Compatible with both Web and Mobile clients
  */
 
@@ -366,6 +366,67 @@ router.post(
       .withMessage('Username can only contain letters, numbers, and underscores')
   ]),
   authController.completeProfile
+);
+
+/**
+ * @swagger
+ * /auth/admin-login:
+ *   post:
+ *     summary: Admin/Staff Login
+ *     description: Secure login for administrators and staff members using password.
+ *     tags: [Authentication]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - username
+ *               - password
+ *             properties:
+ *               username:
+ *                 type: string
+ *                 example: "admin"
+ *               password:
+ *                 type: string
+ *                 format: password
+ *                 example: "Admin@123"
+ *     responses:
+ *       200:
+ *         description: Login successful
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     user:
+ *                       type: object
+ *                       properties:
+ *                         id:
+ *                           type: string
+ *                         name:
+ *                           type: string
+ *                         role:
+ *                           type: string
+ *                         token:
+ *                           type: string
+ *       401:
+ *         description: Invalid credentials
+ */
+router.post(
+  '/admin-login',
+  validateRequest([
+    body('username').trim().notEmpty().withMessage('Username is required'),
+    body('password').notEmpty().withMessage('Password is required')
+  ]),
+  authController.adminLogin
 );
 
 export { router as authRoutes };

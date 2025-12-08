@@ -18,7 +18,15 @@ import { clearSession } from "../utils/sessionStorage";
 import { useNavigate } from "react-router-dom";
 
 // Helper to get Base URL
-const getBaseUrl = () => window.BASE_URL || "http://localhost:5000";
+const getBaseUrl = () => {
+  return import.meta.env.VITE_API_URL 
+      ? import.meta.env.VITE_API_URL 
+      : "http://localhost:7000";
+};
+console.log("Backend URL:", getBaseUrl());
+
+
+
 
 const GoldLogo = ({ size = 60 }) => (
   <div
@@ -173,6 +181,18 @@ export const AuthScreen = ({ onLogin }) => {
     return data.data;
   };
 
+  // NEW: Admin Login API Call
+  const adminLoginApi = async (username, password) => {
+    const response = await fetch(`${getBaseUrl()}/api/v1/auth/admin-login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username, password }),
+    });
+    const data = await response.json();
+    if (!data.success) throw new Error(data.message || "Login failed");
+    return data.data;
+  };
+
   // --- FORM SUBMISSION ---
 
   const handleSubmit = async (e) => {
@@ -181,27 +201,21 @@ export const AuthScreen = ({ onLogin }) => {
     setLoading(true);
 
     try {
-      // --- STAFF LOGIN FLOW ---
+      // --- STAFF LOGIN FLOW (SECURE) ---
       if (step === "staff_login") {
-        // Hardcoded check for Admin
-        if (staffId === "Admin" && staffPassword === "Admin@123") {
-            // Mock successful admin login
-            const adminUser = {
-                uid: "admin-master-001",
-                name: "Administrator",
-                username: "admin",
-                role: "Admin", // Important for redirection
-                token: "mock-admin-token-secure-123" 
-            };
-            
-            // Artificial delay for realism
-            await new Promise(resolve => setTimeout(resolve, 800));
-            
-            onLogin(adminUser);
-            // Navigation handled in App.jsx based on role
-        } else {
-            throw new Error("Invalid Staff ID or Password");
-        }
+        // Call the new secure backend endpoint
+        const loginData = await adminLoginApi(staffId, staffPassword);
+        
+        const adminUser = {
+          uid: loginData.user.id,
+          name: loginData.user.name,
+          username: loginData.user.username,
+          role: loginData.user.role,
+          phone: loginData.user.phone,
+          token: loginData.token
+        };
+        
+        onLogin(adminUser);
       }
 
       // --- REGULAR USER FLOW ---

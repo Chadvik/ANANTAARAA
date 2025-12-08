@@ -29,6 +29,9 @@ export const createApp = (): Application => {
   const helmetMiddleware = helmet({
     contentSecurityPolicy: false,
     crossOriginEmbedderPolicy: false,
+    // --- FIX START: Allow images to be loaded by frontend (different port) ---
+    crossOriginResourcePolicy: { policy: "cross-origin" }
+    // --- FIX END ---
   });
 
   app.use((req: Request, res: Response, next: NextFunction) => {

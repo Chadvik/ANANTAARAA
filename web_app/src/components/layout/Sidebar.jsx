@@ -1,14 +1,14 @@
-import React from "react";
+import React, { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
   Compass, Atom, Star, Users, Globe, Triangle,
   Calendar, LogOut, User, ChevronLeft, ChevronRight, BookOpen,
-  GitCompare, Box, Cylinder, Orbit, Sparkles, GraduationCap
+  GitCompare, Box, Cylinder, Orbit, Sparkles, GraduationCap, Phone
 } from "lucide-react";
 import { MagneticButton, Levitating } from "../ui/Shared";
 import { COLORS } from "../../data/constants";
 
-// Define items for each mode
+// ... (MENU_ITEMS remains the same)
 const MENU_ITEMS = {
   heritage: [
     { path: "/heritage", icon: Compass, label: "Heritage Explorer", color: COLORS.gold },
@@ -45,13 +45,14 @@ const SidebarItem = ({ icon: Icon, label, active, onClick, color = COLORS.gold, 
 export const Sidebar = ({ isDay, toggleTime, user, onLogout, isCollapsed, onToggleCollapse, appMode, onExitMode, onSwitchMode }) => {
   const navigate = useNavigate();
   const location = useLocation();
+  const [showInfo, setShowInfo] = useState(false);
   const isActive = (path) => location.pathname === path;
 
   // 1. Get items for current mode
   const currentModeItems = MENU_ITEMS[appMode] || [];
   // 2. Get common items
   const commonItems = MENU_ITEMS.common;
-  // 3. COMBINE THEM into a single flat array to ensure perfect spacing with no gaps
+  // 3. COMBINE THEM into a single flat array
   const allNavItems = [...currentModeItems, ...commonItems];
 
   return (
@@ -79,7 +80,7 @@ export const Sidebar = ({ isDay, toggleTime, user, onLogout, isCollapsed, onTogg
         </button>
       </div>
 
-      {/* Navigation Items - FLATTENED LIST */}
+      {/* Navigation Items */}
       <div className="flex-1 py-4 px-3 space-y-1 overflow-y-auto scrollbar-hide overflow-x-hidden custom-scrollbar">
           {allNavItems.map((item) => (
             <SidebarItem 
@@ -105,14 +106,30 @@ export const Sidebar = ({ isDay, toggleTime, user, onLogout, isCollapsed, onTogg
            </span>}
         </button>
 
-        {/* Profile */}
-        <div className={`flex items-center ${isCollapsed ? "justify-center" : "gap-3"} p-2 rounded-xl hover:bg-white/10 cursor-pointer transition-all group mb-1`}>
-          <div className="w-8 h-8 rounded-full bg-[#D4A574] flex items-center justify-center text-[#2D3E5F] font-bold shadow-lg overflow-hidden">
-            {user?.profilePic ? <img src={user.profilePic} alt="Profile" className="w-full h-full object-cover" /> : <User size={16} />}
+        {/* Profile (Click to show phone) */}
+        <div 
+          onClick={() => setShowInfo(!showInfo)}
+          className={`flex flex-col ${isCollapsed ? "items-center" : ""} p-2 rounded-xl hover:bg-white/10 cursor-pointer transition-all group mb-1`}
+          title={user?.phone || "User Info"}
+        >
+          <div className={`flex items-center ${isCollapsed ? "justify-center" : "gap-3"} w-full`}>
+            <div className="w-8 h-8 rounded-full bg-[#D4A574] flex items-center justify-center text-[#2D3E5F] font-bold shadow-lg overflow-hidden shrink-0">
+              {user?.profilePic ? <img src={user.profilePic} alt="Profile" className="w-full h-full object-cover" /> : <User size={16} />}
+            </div>
+            {!isCollapsed && (
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-bold text-white truncate">{user?.name || "Guest"}</p>
+              </div>
+            )}
           </div>
-          {!isCollapsed && (
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-bold text-white truncate">{user?.name || "Guest"}</p>
+          
+          {/* Phone Number Reveal */}
+          {!isCollapsed && showInfo && user?.phone && (
+            <div className="mt-2 pl-11 animate-slide-down">
+              <p className="text-xs text-[#D4A574] flex items-center gap-2 font-mono">
+                <Phone size={10} /> 
+                {user.phone}
+              </p>
             </div>
           )}
         </div>

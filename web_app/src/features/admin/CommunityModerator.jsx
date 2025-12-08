@@ -1,6 +1,15 @@
 import React, { useState, useEffect } from 'react';
-import { Trash2, MessageCircle, Heart, Loader2 } from 'lucide-react';
+import { Trash2, MessageCircle, Heart, Loader2, FileText, Video } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+
+// Helper to construct full URL
+const getFileUrl = (path) => {
+  if (!path) return null;
+  if (path.startsWith('http')) return path;
+  // Use the global BASE_URL or default to localhost:7000 (Backend Port)
+  const baseUrl = window.BASE_URL || 'http://localhost:7000';
+  return `${baseUrl}${path.startsWith('/') ? '' : '/'}${path}`;
+};
 
 export const CommunityModerator = () => {
   const { user } = useAuth();
@@ -39,7 +48,6 @@ export const CommunityModerator = () => {
     if (!confirm("ADMIN ACTION: Are you sure you want to force delete this post?")) return;
     
     try {
-      // Use the new Admin-specific endpoint
       const res = await fetch(`/api/v1/posts/${postId}/admin`, {
         method: 'DELETE',
         headers: { 
@@ -79,7 +87,7 @@ export const CommunityModerator = () => {
             <div key={post.id || post._id} className="bg-[#1e293b] border border-white/5 rounded-xl p-6 flex gap-4 group hover:border-white/10 transition-colors">
               <div className="w-12 h-12 rounded-full bg-[#D4A574] flex items-center justify-center text-[#0f172a] font-bold text-lg flex-shrink-0 overflow-hidden">
                 {post.author?.profileImage ? (
-                  <img src={post.author.profileImage} alt="avatar" className="w-full h-full object-cover" />
+                  <img src={getFileUrl(post.author.profileImage)} alt="avatar" className="w-full h-full object-cover" />
                 ) : (
                   (post.author?.name?.charAt(0) || "U")
                 )}
@@ -105,16 +113,36 @@ export const CommunityModerator = () => {
                 {/* Media Attachments Preview */}
                 {post.files && post.files.length > 0 && (
                   <div className="flex gap-2 overflow-x-auto py-2">
-                    {post.files.map((m, i) => (
-                      m.type === 'photo' || m.type === 'image' ? (
-                        <img key={i} src={m.url} alt="attachment" className="h-32 rounded-lg border border-white/10 object-cover" />
-                      ) : (
-                        <div key={i} className="h-32 w-32 bg-black/20 rounded-lg flex flex-col items-center justify-center border border-white/10 text-white/50 text-xs p-2 text-center">
-                          <span className="mb-1 font-bold">{m.type}</span>
-                          <span className="truncate w-full">{m.originalName}</span>
+                    {post.files.map((m, i) => {
+                      // Normalize type check
+                      const type = (m.type || m.fileType || 'unknown').toLowerCase();
+                      const isImage = type.includes('image') || type.includes('photo') || type.includes('jpg') || type.includes('png');
+                      const isVideo = type.includes('video') || type.includes('mp4');
+                      const isPDF = type.includes('pdf');
+                      const fileUrl = getFileUrl(m.url || m.path);
+
+                      if (isImage) {
+                        return (
+                          <img 
+                            key={i} 
+                            src={fileUrl} 
+                            alt="attachment" 
+                            className="h-32 rounded-lg border border-white/10 object-cover bg-black/20" 
+                            onError={(e) => { e.target.style.display = 'none'; }}
+                          />
+                        );
+                      }
+                      
+                      return (
+                        <div key={i} className="h-32 w-32 bg-black/20 rounded-lg flex flex-col items-center justify-center border border-white/10 text-white/50 text-xs p-2 text-center shrink-0">
+                          {isVideo ? <Video size={24} className="mb-2 text-[#D4A574]"/> : 
+                           isPDF ? <FileText size={24} className="mb-2 text-red-400"/> :
+                           <FileText size={24} className="mb-2"/>}
+                          <span className="truncate w-full font-bold">{m.type}</span>
+                          <span className="truncate w-full opacity-60 text-[10px]">{m.originalName || "File"}</span>
                         </div>
-                      )
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
 

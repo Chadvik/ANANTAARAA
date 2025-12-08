@@ -3,6 +3,8 @@ import { UserModel } from '../models/user.model';
 import { CustomError } from '../middlewares/errorHandler';
 import { TwilioService } from './twilio.service';
 import { config } from '../config';
+import { hashData } from '../utils/encryption';
+import { generateToken } from '../middlewares/auth';
 
 /**
  * OTP Service
@@ -102,13 +104,13 @@ export class OtpService {
     // Generate OTP
     const otpCode = this.generateOtp();
 
-    // Check if user exists
-    const existingUser = await UserModel.findOne({
-      $or: [
-        { email: trimmedContact },
-        { phone: trimmedContact }
-      ]
-    });
+    // Check if user exists using hash-based search (since email/phone are encrypted)
+    const searchHash = hashData(trimmedContact);
+    const query = isEmail 
+      ? { emailHash: searchHash } 
+      : { phoneHash: searchHash };
+    
+    const existingUser = await UserModel.findOne(query).select('+emailHash +phoneHash');
 
     // Generate unique session ID
     const sessionId = `session_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
@@ -165,31 +167,29 @@ export class OtpService {
     session.verified = true;
     await session.save();
 
-    // Check if user exists (from session or by contact)
-    let existingUser = null;
-    if (session.userId) {
-      existingUser = await UserModel.findById(session.userId);
-    } else {
-      existingUser = await UserModel.findOne({
-        $or: [
-          { email: session.contactValue },
-          { phone: session.contactValue }
-        ]
-      });
-    }
+    // Check if user exists using hash-based search (since email/phone are encrypted)
+    const contact = session.contactValue;
+    const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact);
+    
+    // Since phone/email are encrypted, we must search using the hash
+    const searchHash = hashData(contact);
+    const query = isEmail 
+      ? { emailHash: searchHash } 
+      : { phoneHash: searchHash };
+
+    const existingUser = await UserModel.findOne(query).select('+emailHash +phoneHash');
 
     if (existingUser) {
       // Generate token for existing user
-      const { generateToken } = await import('../middlewares/auth');
-      const authToken = generateToken({
+      const token = generateToken({
         id: existingUser._id.toString(),
-        email: existingUser.email || '',
-        phone: existingUser.phone || ''
+        email: '', // Email/phone are encrypted, not needed for token
+        role: existingUser.role
       });
 
       return {
         isNewUser: false,
-        authToken,
+        authToken: token,
         userId: existingUser._id.toString()
       };
     }
@@ -223,52 +223,74 @@ export class OtpService {
       throw new CustomError('OTP must be verified first', 400);
     }
 
+    // Check if session was already used (user already created)
+    // Since we don't have isUsed flag, check if user exists
+    const contact = session.contactValue;
+    const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact);
+    const searchHash = hashData(contact);
+    const query = isEmail ? { emailHash: searchHash } : { phoneHash: searchHash };
+    
+    const existingUser = await UserModel.findOne(query).select('+emailHash +phoneHash');
+    if (existingUser) {
+      // Recover gracefully: Log them in instead of failing
+      const token = generateToken({
+        id: existingUser._id.toString(),
+        email: '', // Email/phone are encrypted, not needed for token
+        role: existingUser.role
+      });
+      return { 
+        authToken: token, 
+        userId: existingUser._id.toString(), 
+        profileUrl: existingUser.profileImage 
+      };
+    }
+
     // Check if username is taken
     const existingUsername = await UserModel.findOne({ username: username.toLowerCase() });
     if (existingUsername) {
       throw new CustomError('Username already taken', 400);
     }
 
-    // Determine contact type
-    const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(session.contactValue);
+    // Prepare User Data
     const userData: any = {
       name,
       username: username.toLowerCase(),
-      [isEmail ? 'email' : 'phone']: session.contactValue
+      role: 'Member'
     };
 
+    // Set email or phone (hooks will handle encryption and hashing)
+    if (isEmail) {
+      userData.email = contact;
+    } else {
+      userData.phone = contact;
+    }
+
     // Handle profile image (in production, upload to S3/Cloudinary)
-    let profileUrl: string | undefined;
     if (profileImage) {
       // TODO: Upload image to storage service
       // For now, just store the base64 or return a placeholder
-      profileUrl = profileImage.startsWith('http') 
+      userData.profileImage = profileImage.startsWith('http') 
         ? profileImage 
         : `/uploads/profiles/${Date.now()}_${username}.jpg`;
     }
 
-    if (profileUrl) {
-      userData.profileImage = profileUrl;
-    }
-
-    // Create user
+    // Create user (hooks will handle encryption)
     const user = await UserModel.create(userData);
 
     // Generate token
-    const { generateToken } = await import('../middlewares/auth');
-    const authToken = generateToken({
+    const token = generateToken({
       id: user._id.toString(),
-      email: user.email || '',
-      phone: user.phone || ''
+      email: '', // Email/phone are encrypted, not needed for token
+      role: user.role
     });
 
     // Clean up session
     await OtpSessionModel.deleteOne({ sessionId });
 
     return {
-      authToken,
+      authToken: token,
       userId: user._id.toString(),
-      profileUrl
+      profileUrl: user.profileImage
     };
   }
 }
