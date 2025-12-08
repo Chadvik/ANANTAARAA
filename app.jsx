@@ -1,3 +1,4 @@
+/* eslint-disable */
 import React, { useState, useEffect, useRef } from 'react';
 import { 
   Compass, Atom, Users, Scan, User, MapPin, Sun, Moon, 
@@ -28,6 +29,8 @@ const COLORS = {
   cyan: '#06B6D4',
 };
 
+const SAMRAT_LAT_DEFAULT = 26.92; // Jaipur latitude; also the gnomon slope angle
+
 // --- DATA ---
 const DAILY_PANCHANGAM = {
   tithi: "Shukla Paksha, Ekadashi",
@@ -47,12 +50,13 @@ const YANTRA_DATA = [
     img: "https://images.unsplash.com/photo-1590625856613-37d928081a2a?auto=format&fit=crop&w=600&q=80",
     icon: Sun,
     time: "20 min sim",
+  angle: SAMRAT_LAT_DEFAULT,
     baseShadow: 1.45,
     baseAzimuth: 210,
     details: {
       theory: "The Samrat Yantra is an equinoctial dial. Its gnomon is parallel to the earth's axis.",
       formula: "T = H + E + C\nWhere:\nT = Standard Time\nH = Hour Angle\nE = Equation of Time",
-      dimensions: "Height: 27m | Base: 44m",
+      dimensions: "Height: 27m | Base: 44m | Slope Angle: " + SAMRAT_LAT_DEFAULT + "°",
       materials: "Marble, Red Sandstone",
       accuracy: "2 Seconds"
     }
