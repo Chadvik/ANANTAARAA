@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../models/yantra_model.dart';
+import '../services/location_service.dart';
 import '../utils/samrat_calculator.dart';
 
 enum NadiFaceState { north, south, equinox }
@@ -13,6 +15,11 @@ class YantraDetailViewModel extends ChangeNotifier {
   bool _isPlaying = false;
   double _shadowLen;
   double _azimuth;
+  double _altitudeDeg = 0;
+  Timer? _playTimer;
+  bool _locating = false;
+  String? _locationError;
+  int _coordsVersion = 0;
   
   // Nadi-specific controls (defaults aligned with HTML sim)
   double _nadiLatitude = 23.2;
@@ -46,6 +53,8 @@ class YantraDetailViewModel extends ChangeNotifier {
       _samratLatitude = 26.9239; // Jaipur
       _samratLongitude = 75.8247; // Jaipur
     }
+
+    _updateCalculations();
   }
 
   String get activeTab => _activeTab;
@@ -87,6 +96,11 @@ class YantraDetailViewModel extends ChangeNotifier {
 
   void togglePlaying() {
     _isPlaying = !_isPlaying;
+    if (_isPlaying) {
+      _startPlayback();
+    } else {
+      _stopPlayback();
+    }
     notifyListeners();
   }
 
@@ -99,6 +113,7 @@ class YantraDetailViewModel extends ChangeNotifier {
     final sinAlt = math.sin(latitude) * math.sin(_declination) +
         math.cos(latitude) * math.cos(_declination) * math.cos(hourAngle);
     final altitude = math.asin(sinAlt.clamp(-1.0, 1.0));
+    _altitudeDeg = altitude * 180 / math.pi;
     
     final cosAlt = math.cos(altitude);
     final sinAz = (math.cos(_declination) * math.sin(hourAngle)) / math.max(0.0001, cosAlt);
@@ -110,6 +125,23 @@ class YantraDetailViewModel extends ChangeNotifier {
     // Simplified shadow length calculation
     final gnomonHeight = 74 * 0.3048; // meters
     _shadowLen = gnomonHeight / math.tan(altitude).abs().clamp(0.01, 100);
+  }
+
+  void _startPlayback() {
+    _stopPlayback();
+    _playTimer = Timer.periodic(const Duration(milliseconds: 120), (_) {
+      final next = _solarTime + 0.05;
+      // Wrap back to morning window to keep motion continuous
+      final wrapped = next > 20.0 ? 4.0 : next;
+      _solarTime = wrapped;
+      _updateCalculations();
+      notifyListeners();
+    });
+  }
+
+  void _stopPlayback() {
+    _playTimer?.cancel();
+    _playTimer = null;
   }
 
   String getTimeDisplay() {
@@ -135,6 +167,37 @@ class YantraDetailViewModel extends ChangeNotifier {
   double get samratLongitude => _samratLongitude;
   bool get isSamrat => yantra.id == 'samrat';
   bool get isNadi => yantra.id == 'nadi';
+  bool get isLocating => _locating;
+  String? get locationError => _locationError;
+  int get coordsVersion => _coordsVersion;
+  double get altitudeDeg => _altitudeDeg;
+
+  // Samrat telemetry (IST → LMT → LAST)
+  static const double _istMeridian = 82.5;
+
+  double get istHours => _solarTime;
+  double get istMinutesTotal => istHours * 60;
+
+  double get samratLongitudeCorrectionMinutes =>
+      (_samratLongitude - _istMeridian) * 4;
+
+  double get equationOfTimeMinutes {
+    final b = (2 * math.pi * (_dayOfYear - 81)) / 364.0;
+    return 9.87 * math.sin(2 * b) - 7.53 * math.cos(b) - 1.5 * math.sin(b);
+  }
+
+  double get lmtHours =>
+      _normalizeHours(istHours + samratLongitudeCorrectionMinutes / 60);
+
+  double get lastHours =>
+      _normalizeHours(lmtHours + equationOfTimeMinutes / 60);
+
+  String get istLabel => _formatTime24(istHours);
+  String get lmtLabel => _formatTime24(lmtHours);
+  String get lastLabel => _formatTime24(lastHours);
+  String get altitudeLabel => '${_altitudeDeg.toStringAsFixed(1)}°';
+  String get latitudeLabel => '${_samratLatitude.toStringAsFixed(1)}° N';
+  String get longitudeLabel => '${_samratLongitude.toStringAsFixed(1)}° E';
   
   // Calculate local time for Samrat Yantra
   double get localTime {
@@ -165,6 +228,59 @@ class YantraDetailViewModel extends ChangeNotifier {
   void setLongitude(double value) {
     _longitude = value.clamp(-180.0, 180.0);
     notifyListeners();
+  }
+  
+  /// Apply coordinates to the active yantra type and refresh relevant calcs.
+  void applyCoordinates(
+    double latitude,
+    double longitude, {
+    bool notify = true,
+    bool bumpVersion = true,
+  }) {
+    if (isShanku || (!isSamrat && !isNadi)) {
+      _latitude = latitude.clamp(-90.0, 90.0);
+      _longitude = longitude.clamp(-180.0, 180.0);
+    }
+    if (isSamrat) {
+      _samratLatitude = latitude.clamp(-90.0, 90.0);
+      _samratLongitude = longitude.clamp(-180.0, 180.0);
+    }
+    if (isNadi) {
+      _nadiLatitude = latitude.clamp(-90.0, 90.0);
+      _nadiLongitude = longitude.clamp(-180.0, 180.0);
+    }
+    if (bumpVersion) {
+      _coordsVersion++;
+    }
+    _updateCalculations();
+    if (notify) {
+      notifyListeners();
+    }
+  }
+  
+  Future<void> useDeviceLocation() async {
+    _locating = true;
+    _locationError = null;
+    notifyListeners();
+    try {
+      final service = LocationService();
+      final position = await service.getCurrentLocation() ?? await service.getSavedLocation();
+      if (position != null) {
+        applyCoordinates(
+          position.latitude,
+          position.longitude,
+          notify: true,
+          bumpVersion: true,
+        );
+      } else {
+        _locationError = 'Location unavailable';
+      }
+    } catch (e) {
+      _locationError = 'Location error';
+    } finally {
+      _locating = false;
+      notifyListeners();
+    }
   }
   
   // Samrat-specific setters
@@ -344,6 +460,20 @@ class YantraDetailViewModel extends ChangeNotifier {
     final date = DateTime(2023, 1, 1).add(Duration(days: day));
     final monthLabel = months[date.month - 1];
     return '$monthLabel ${date.day}';
+  }
+
+  String _formatTime24(double hours) {
+    final h = hours.floor();
+    final minutes = ((hours - h) * 60).round();
+    final hh = h % 24;
+    final mm = minutes.toString().padLeft(2, '0');
+    return '${hh.toString().padLeft(2, '0')}:$mm';
+  }
+
+  @override
+  void dispose() {
+    _stopPlayback();
+    super.dispose();
   }
 }
 
