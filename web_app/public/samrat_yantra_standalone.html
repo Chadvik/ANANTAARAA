@@ -4,6 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Samrat Yantra - Anantaaraa Style</title>
+    
+    <!-- LEAFLET CSS (For Map) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    
     <script type="importmap">
         {
             "imports": {
@@ -13,6 +17,10 @@
         }
     </script>
     <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- LEAFLET JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;700&display=swap');
         
@@ -44,10 +52,8 @@
             display: flex; justify-content: space-between; align-items: flex-start;
         }
 
-        /* Minimal embed mode (hide right-side location tab for previews) */
-        body.preview-embed .location-panel {
-            display: none;
-        }
+        /* Minimal embed mode */
+        body.preview-embed .location-panel { display: none; }
 
         /* TOGGLE BUTTON ANIMATION */
         @keyframes pulse-glow {
@@ -75,41 +81,83 @@
             animation: none;
             box-shadow: 0 8px 25px rgba(245, 158, 11, 0.5);
         }
-        .toggle-btn span { letter-spacing: 0.5px; }
 
         /* LOCATION PANEL (TOP RIGHT) */
         .location-panel {
             pointer-events: auto;
-            width: 320px;
+            width: 340px; /* Slightly wider for map */
             background: var(--bg-panel);
             border: 1px solid var(--border);
             border-radius: 12px;
             padding: 16px;
-            display: flex; flex-direction: column; gap: 12px;
+            display: flex; flex-direction: column;
             box-shadow: 0 10px 40px rgba(0,0,0,0.5);
             backdrop-filter: blur(12px);
             transition: all 0.3s ease;
+            max-height: 90vh; overflow-y: auto;
         }
         
         .panel-header {
             font-family: 'Cinzel', serif; font-weight: 700; color: var(--accent);
             display: flex; justify-content: space-between; align-items: center;
-            border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-bottom: 4px;
+            /* Border and margin handled by details summary now */
         }
+
+        /* MAP STYLES */
+        #map-frame {
+            height: 250px; width: 100%;
+            border-radius: 8px;
+            margin-top: 8px;
+            z-index: 1;
+            border: 1px solid var(--border);
+            cursor: crosshair;
+        }
+        
+        /* Dark Mode Map Filters */
+        .dark-map .leaflet-layer, 
+        .dark-map .leaflet-control-zoom-in, 
+        .dark-map .leaflet-control-zoom-out, 
+        .dark-map .leaflet-control-attribution {
+            filter: invert(90%) hue-rotate(180deg) contrast(90%);
+        }
+        /* Fix Popup color after inversion */
+        .dark-map .leaflet-popup-content-wrapper, 
+        .dark-map .leaflet-popup-tip {
+            filter: invert(100%) hue-rotate(180deg);
+            color: #000 !important;
+        }
+
+        /* ADDRESS PREVIEW (Zomato Style) */
+        .location-preview-text {
+            font-size: 0.85rem; color: var(--text-main); 
+            background: rgba(15, 23, 42, 0.8);
+            border-left: 3px solid var(--accent);
+            padding: 8px 12px; margin-top: 8px;
+            border-radius: 4px;
+            min-height: 2.5em; display: flex; align-items: center;
+            line-height: 1.3;
+        }
+
+        .map-confirm-btn {
+            background: var(--accent); color: #0f172a; border: none; 
+            padding: 8px 16px; width: 100%; border-radius: 6px; 
+            font-weight: 700; margin-top: 8px; cursor: pointer;
+            transition: all 0.2s;
+            display: flex; justify-content: center; align-items: center; gap: 6px;
+        }
+        .map-confirm-btn:hover { background: var(--accent-hover); }
+        .map-confirm-btn:disabled { background: #334155; color: #64748b; cursor: not-allowed; }
 
         /* SIDEBAR */
         .sidebar {
             position: fixed; top: 0; left: 0; 
-            width: 380px; max-width: 90vw; /* Responsive width */
+            width: 380px; max-width: 90vw;
             height: 100vh; 
             background: var(--bg-panel); 
             border-right: 1px solid var(--border);
             backdrop-filter: blur(12px);
-            
-            /* TRANSFORM ANIMATION for better performance */
             transform: translateX(-105%); 
-            transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1); /* Smooth 'ease-out' feel */
-            
+            transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
             pointer-events: auto; overflow-y: auto;
             z-index: 20; display: flex; flex-direction: column;
             box-shadow: 10px 0 40px rgba(0,0,0,0.6);
@@ -127,28 +175,20 @@
         .close-btn { background: none; border: none; color: var(--text-muted); font-size: 1.5rem; cursor: pointer; transition: all 0.2s; }
         .close-btn:hover { color: var(--accent); transform: rotate(90deg); }
 
-        /* CONTENT CONTAINER */
+        /* CARDS & INPUTS */
         .sidebar-content { padding: 24px; display: flex; flex-direction: column; gap: 24px; }
-
-        /* DATA CARDS */
         .data-card {
             background: var(--bg-card); border: 1px solid var(--border);
             border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px;
-            /* Card entry animation */
             opacity: 0; transform: translateY(10px);
             transition: opacity 0.4s ease, transform 0.4s ease;
         }
-        /* Staggered animation when open */
         .sidebar.open .data-card { opacity: 1; transform: translateY(0); }
-        .sidebar.open .data-card:nth-child(1) { transition-delay: 0.1s; }
-        .sidebar.open .data-card:nth-child(2) { transition-delay: 0.2s; }
-
         .card-label { 
             font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); font-weight: 600; 
             display: flex; justify-content: space-between; align-items: center;
         }
-
-        /* STATS GRID */
+        
         .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
         .stat-box {
             background: rgba(0,0,0,0.2); border-radius: 8px; padding: 8px 12px;
@@ -159,7 +199,6 @@
         .stat-val { font-family: 'JetBrains Mono', monospace; font-size: 0.95rem; color: var(--text-main); font-weight: 600; }
         .stat-val.highlight { color: var(--accent); }
 
-        /* SLIDERS */
         .slider-group { display: flex; flex-direction: column; gap: 8px; }
         .slider-header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 4px; }
         .slider-label { font-size: 0.85rem; font-weight: 500; color: var(--text-main); }
@@ -173,11 +212,8 @@
             -webkit-appearance: none; appearance: none;
             width: 18px; height: 18px; background: var(--accent); border-radius: 50%;
             cursor: pointer; border: 2px solid #fff; box-shadow: 0 0 10px rgba(245, 158, 11, 0.5);
-            transition: transform 0.1s;
         }
-        input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.2); }
 
-        /* INPUTS & BUTTONS */
         .search-row { display: flex; gap: 8px; }
         .input-std {
             flex: 1; background: rgba(0,0,0,0.3); border: 1px solid var(--border);
@@ -186,17 +222,6 @@
         }
         .input-std:focus { border-color: var(--accent); }
         
-        /* Picker specific styling */
-        input[type="time"], input[type="date"] {
-            background: rgba(0,0,0,0.3); border: 1px solid var(--border); color: #fff;
-            padding: 4px 8px; border-radius: 6px; font-family: 'JetBrains Mono', monospace;
-            font-size: 0.85rem; cursor: pointer;
-        }
-        input[type="time"]::-webkit-calendar-picker-indicator,
-        input[type="date"]::-webkit-calendar-picker-indicator {
-            filter: invert(1); cursor: pointer;
-        }
-
         .btn-std {
             background: var(--accent); color: #0f172a; border: none; padding: 0 16px;
             border-radius: 8px; font-weight: 700; cursor: pointer; transition: background 0.2s;
@@ -211,7 +236,6 @@
         .btn-loc:hover, .btn-loc.active { background: rgba(245, 158, 11, 0.15); color: var(--accent); border-color: var(--accent); }
         .loc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 
-        /* ANIMATION BUTTON */
         .btn-action {
             width: 100%; background: transparent; border: 1px solid var(--accent); color: var(--accent);
             padding: 12px; border-radius: 8px; font-weight: 600; cursor: pointer;
@@ -220,21 +244,44 @@
         }
         .btn-action:hover { background: var(--accent); color: #0f172a; box-shadow: 0 0 15px rgba(245, 158, 11, 0.3); }
 
-        /* MANUAL DETAILS */
-        details {
+        /* Inner Details (Map, Manual Coords) - Standard Box Style */
+        details.inner-details {
             background: rgba(0,0,0,0.2); border: 1px solid var(--border); border-radius: 8px;
+            margin-top: 8px;
         }
-        summary {
+        details.inner-details > summary {
             padding: 12px; cursor: pointer; font-size: 0.85rem; font-weight: 600; color: var(--text-muted);
             list-style: none; display: flex; justify-content: space-between; align-items: center;
         }
-        summary:hover { color: var(--text-main); }
-        summary::after { content: '+'; font-weight: bold; }
-        details[open] summary::after { content: '-'; }
-        details[open] summary { border-bottom: 1px solid var(--border); color: var(--accent); }
+        details.inner-details > summary:hover { color: var(--text-main); }
+        details.inner-details > summary::after { content: '+'; font-weight: bold; }
+        details.inner-details[open] > summary::after { content: '-'; }
+        details.inner-details[open] > summary { border-bottom: 1px solid var(--border); color: var(--accent); }
         .details-content { padding: 12px; }
 
-        /* CHAT (Unchanged UI mostly, just theme match) */
+        /* Main Collapsible Panel Style (Overrides) */
+        #main-location-details {
+            background: transparent; border: none; margin: 0; padding: 0;
+        }
+        #main-location-details > summary {
+            background: transparent; border-bottom: 1px solid var(--border);
+            color: var(--accent);
+            padding: 0 0 8px 0;
+            margin-bottom: 4px;
+            list-style: none;
+            display: flex; justify-content: space-between; align-items: center;
+            cursor: pointer;
+        }
+        #main-location-details > summary::after {
+            content: '▼'; font-size: 0.8rem; margin-left: auto; transition: transform 0.2s;
+            font-weight: normal;
+        }
+        #main-location-details[open] > summary::after {
+            transform: rotate(180deg);
+            content: '▼'; /* Keep chevron, just rotate */
+        }
+
+        /* CHAT STYLES */
         .chat-toggle-container { position: absolute; bottom: 24px; right: 24px; z-index: 25; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; pointer-events: none; }
         .chat-toggle-container > * { pointer-events: auto; }
         .chat-btn {
@@ -272,7 +319,6 @@
 </head>
 <body>
     <script>
-        // Enable a lightweight embed mode (used by in-app previews)
         const urlParams = new URLSearchParams(window.location.search);
         if (urlParams.get('mode') === 'preview') {
             document.body.classList.add('preview-embed');
@@ -291,56 +337,86 @@
             </button>
         </div>
 
-        <!-- TOP RIGHT: LOCATION SETTINGS (MOVED HERE) -->
+        <!-- TOP RIGHT: LOCATION SETTINGS -->
         <div class="location-panel">
-            <div class="panel-header">
-                <span>Location Setup</span>
-                <span style="font-size:1.2rem;">🌍</span>
-            </div>
+            <details id="main-location-details">
+                <summary class="panel-header">
+                    <span>Location Setup</span>
+                    <span style="font-size:1.2rem;">🌍</span>
+                </summary>
 
-            <!-- SEARCH CITY -->
-            <div class="card-label">Search City</div>
-            <div class="search-row">
-                <input type="text" id="citySearchInput" class="input-std" placeholder="Search city..." onkeypress="handleSearchKey(event)">
-                <button class="btn-std" onclick="searchCity()">Go</button>
-            </div>
-            <button class="btn-std" style="margin-top:8px;" onclick="useMyLocation()">Use My Location</button>
-
-            <!-- PRESETS -->
-            <div class="slider-group">
-                 <span class="slider-label" style="font-size: 0.75rem; color: var(--text-muted);">Quick Presets</span>
-                <div class="loc-grid">
-                    <button class="btn-loc active" onclick="setLoc(26.9, 'Jaipur', this)">Jaipur</button>
-                    <button class="btn-loc" onclick="setLoc(28.6, 'Delhi', this)">Delhi</button>
-                    <button class="btn-loc" onclick="setLoc(23.2, 'Ujjain', this)">Ujjain</button>
-                    <button class="btn-loc" onclick="setLoc(16.3, 'Guntur', this)">Guntur</button>
-                </div>
-            </div>
-
-            <!-- LATITUDE SLIDER -->
-            <div class="slider-group" style="margin-top:4px;">
-                 <div class="slider-header">
-                    <span class="slider-label">Adjust Latitude</span>
-                    <span class="slider-value" id="slider-lat-val">26.9°</span>
-                </div>
-                <input type="range" id="latSlider" min="5" max="60" step="0.1" value="26.9">
-            </div>
-
-            <!-- MANUAL COORDINATES -->
-            <details>
-                <summary>Manual Coordinates</summary>
-                <div class="details-content">
-                    <div style="display: grid; grid-template-rows: 1fr 1fr; gap: 8px;">
-                         <div>
-                            <label style="font-size: 0.7rem; color: var(--text-muted);">Lat</label>
-                            <input type="number" id="inp-lat" value="26.9" step="0.1" class="input-std" style="padding: 6px;">
+                <!-- Wrapper for content to provide spacing -->
+                <div style="margin-top: 12px; display: flex; flex-direction: column; gap: 12px;">
+                    
+                    <!-- SEARCH CITY -->
+                    <div>
+                        <div class="card-label">Search City</div>
+                        <div class="search-row">
+                            <input type="text" id="citySearchInput" class="input-std" placeholder="Search city..." onkeypress="handleSearchKey(event)">
+                            <button class="btn-std" onclick="searchCity()">Go</button>
                         </div>
-                        <div>
-                            <label style="font-size: 0.7rem; color: var(--text-muted);">Lon</label>
-                            <input type="number" id="inp-lon" value="75.8" step="0.1" class="input-std" style="padding: 6px;">
+                        <button class="btn-std" style="margin-top:8px; width: 100%;" onclick="useMyLocation()">Use My Location</button>
+                    </div>
+
+                    <!-- MAP INTEGRATION -->
+                    <details id="map-details" class="inner-details" ontoggle="handleMapToggle()">
+                        <summary>Interactive Map</summary>
+                        <div class="details-content">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <span style="font-size: 0.7rem; color: var(--text-muted);">
+                                    Left Click: Move Pin<br>Right Click: Toggle Satellite
+                                </span>
+                            </div>
+                            
+                            <div id="map-frame" class="dark-map"></div>
+                            
+                            <div id="selected-location-text" class="location-preview-text">
+                                Click on map to select location
+                            </div>
+
+                            <button id="btn-confirm-loc" class="map-confirm-btn" onclick="confirmMapLocation()" disabled>
+                                <span>Confirm Location</span>
+                            </button>
+                        </div>
+                    </details>
+
+                    <!-- PRESETS -->
+                    <div class="slider-group">
+                        <span class="slider-label" style="font-size: 0.75rem; color: var(--text-muted);">Quick Presets</span>
+                        <div class="loc-grid">
+                            <button class="btn-loc active" onclick="setLoc(26.9, 'Jaipur', this)">Jaipur</button>
+                            <button class="btn-loc" onclick="setLoc(28.6, 'Delhi', this)">Delhi</button>
+                            <button class="btn-loc" onclick="setLoc(23.2, 'Ujjain', this)">Ujjain</button>
+                            <button class="btn-loc" onclick="setLoc(16.3, 'Guntur', this)">Guntur</button>
                         </div>
                     </div>
-                    <button class="btn-loc" style="width: 100%; margin-top: 8px; background: rgba(255,255,255,0.1); color: #fff;" onclick="applyManualCoords()">Update Yantra</button>
+
+                    <!-- LATITUDE SLIDER -->
+                    <div class="slider-group">
+                        <div class="slider-header">
+                            <span class="slider-label">Adjust Latitude</span>
+                            <span class="slider-value" id="slider-lat-val">26.9°</span>
+                        </div>
+                        <input type="range" id="latSlider" min="5" max="60" step="0.1" value="26.9">
+                    </div>
+
+                    <!-- MANUAL COORDINATES -->
+                    <details class="inner-details">
+                        <summary>Manual Coordinates</summary>
+                        <div class="details-content">
+                            <div style="display: grid; grid-template-rows: 1fr 1fr; gap: 8px;">
+                                <div>
+                                    <label style="font-size: 0.7rem; color: var(--text-muted);">Lat</label>
+                                    <input type="number" id="inp-lat" value="26.9" step="0.1" class="input-std" style="padding: 6px;">
+                                </div>
+                                <div>
+                                    <label style="font-size: 0.7rem; color: var(--text-muted);">Lon</label>
+                                    <input type="number" id="inp-lon" value="75.8" step="0.1" class="input-std" style="padding: 6px;">
+                                </div>
+                            </div>
+                            <button class="btn-loc" style="width: 100%; margin-top: 8px; background: rgba(255,255,255,0.1); color: #fff;" onclick="applyManualCoords()">Update Yantra</button>
+                        </div>
+                    </details>
                 </div>
             </details>
         </div>
@@ -910,6 +986,142 @@
             }
         };
 
+        // --- MAP LOGIC ---
+        let map = null;
+        let mapMarker = null;
+        let pendingCoords = null; // Stores coordinates selected by user but not yet applied
+        
+        // Layers
+        let streetLayer, satelliteLayer;
+
+        window.initMap = () => {
+            if (map) return;
+            
+            // 1. Define Layers
+            streetLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '&copy; <a href="http://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+            });
+
+            satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                maxZoom: 19,
+                attribution: 'Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community'
+            });
+
+            // 2. Initialize Map
+            map = L.map('map-frame', {
+                center: [CONFIG.lat, CONFIG.lon],
+                zoom: 5,
+                layers: [streetLayer] // Default to streets
+            });
+
+            // 3. Add Layer Control (Top Right)
+            const baseMaps = {
+                "Street Map": streetLayer,
+                "Satellite": satelliteLayer
+            };
+            L.control.layers(baseMaps).addTo(map);
+
+            // 4. Handle Dark Mode Logic on Layer Change
+            map.on('baselayerchange', function(e) {
+                const mapDiv = document.getElementById('map-frame');
+                if (e.name === "Satellite") {
+                    mapDiv.classList.remove('dark-map');
+                } else {
+                    mapDiv.classList.add('dark-map');
+                }
+            });
+
+            // 5. Add Marker
+            mapMarker = L.marker([CONFIG.lat, CONFIG.lon]).addTo(map);
+
+            // 6. Map Click -> Move Marker (Zomato Style)
+            map.on('click', async function(e) {
+                const lat = e.latlng.lat;
+                const lon = e.latlng.lng;
+                
+                // Move marker visual only
+                mapMarker.setLatLng([lat, lon]);
+                
+                // Update UI to fetching state
+                const locText = document.getElementById('selected-location-text');
+                locText.innerHTML = `<span style="color:var(--accent);">Fetching address...</span>`;
+                
+                // Store pending coordinates temporarily
+                pendingCoords = { lat, lon, name: "Custom Pin" };
+
+                // Enable confirm button immediately (users can click before fetch finishes)
+                const btn = document.getElementById('btn-confirm-loc');
+                btn.disabled = false;
+                btn.innerHTML = `<span>📍 Confirm Selection</span>`;
+                btn.style.background = 'var(--accent)';
+
+                // Reverse Geocoding
+                try {
+                    const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`);
+                    const data = await res.json();
+                    
+                    if(data && data.display_name) {
+                        // Create a cleaner short address
+                        const parts = data.display_name.split(',');
+                        // Take first 3 parts for brevity (e.g. "Sector 12, Jaipur, Rajasthan")
+                        const shortName = parts.slice(0, 3).join(', ');
+                        
+                        locText.innerText = shortName;
+                        pendingCoords.name = shortName;
+                    } else {
+                        locText.innerText = "Unknown Location";
+                    }
+                } catch(err) {
+                    console.warn("Reverse geocode failed", err);
+                    locText.innerText = `Lat: ${lat.toFixed(4)}, Lon: ${lon.toFixed(4)}`;
+                }
+            });
+
+            // 7. Right Click -> Toggle Satellite/Street
+            map.on('contextmenu', function(e) {
+                if (map.hasLayer(satelliteLayer)) {
+                    map.removeLayer(satelliteLayer);
+                    map.addLayer(streetLayer);
+                    // Manually trigger dark mode class add
+                    document.getElementById('map-frame').classList.add('dark-map');
+                } else {
+                    map.removeLayer(streetLayer);
+                    map.addLayer(satelliteLayer);
+                    // Manually trigger dark mode class remove
+                    document.getElementById('map-frame').classList.remove('dark-map');
+                }
+            });
+        };
+
+        // Handle Details Toggle
+        window.handleMapToggle = () => {
+            const details = document.getElementById('map-details');
+            if (details.open) {
+                setTimeout(() => {
+                    if (!map) initMap();
+                    else map.invalidateSize();
+                }, 100);
+            }
+        }
+
+        // Called when user clicks "Confirm Location" button
+        window.confirmMapLocation = () => {
+            if (!pendingCoords) return;
+            setLoc(pendingCoords.lat, pendingCoords.name, null, pendingCoords.lon);
+            
+            // Disable button after confirmation
+            const btn = document.getElementById('btn-confirm-loc');
+            btn.disabled = true;
+            btn.innerHTML = `<span>✓ Location Updated</span>`;
+            btn.style.background = '#22c55e'; // Green success color
+            
+            setTimeout(() => {
+                btn.innerHTML = `<span>Confirm Location</span>`;
+                btn.style.background = ''; // Reset to default CSS
+            }, 2000);
+        };
+
         window.setLoc = (lat, name, btn, lon = null) => {
             CONFIG.lat = lat;
             CONFIG.locationName = name;
@@ -921,7 +1133,7 @@
             }
             
             // UI Updates
-            document.getElementById('hud-location').innerText = name;
+            document.getElementById('hud-location').innerText = name.length > 20 ? name.substring(0, 20) + '...' : name;
             document.getElementById('hud-lat').innerText = `${lat.toFixed(1)}° N`;
             document.getElementById('slider-lat-val').innerText = `${lat.toFixed(1)}°`;
             
@@ -932,6 +1144,17 @@
             // Reset preset buttons styling
             document.querySelectorAll('.btn-loc').forEach(b => b.classList.remove('active'));
             if(btn) btn.classList.add('active');
+
+            // Map Sync (If initialized)
+            if (map && mapMarker) {
+                map.setView([lat, CONFIG.lon], 6);
+                mapMarker.setLatLng([lat, CONFIG.lon]);
+                
+                // Clear pending state since we just set it programmatically
+                pendingCoords = null;
+                document.getElementById('btn-confirm-loc').disabled = true;
+                document.getElementById('selected-location-text').innerText = name;
+            }
 
             if(font) buildSamratYantra(); 
             updateSun();
@@ -967,9 +1190,6 @@
         });
 
         // --- GEMINI LLM ---
-        // Pull Gemini key from a local-only source to avoid hardcoding secrets.
-        // You can set it via: localStorage.setItem("GEMINI_API_KEY", "<your-key>")
-        // or by defining window.GEMINI_API_KEY before this script runs.
         const apiKey = window.GEMINI_API_KEY || localStorage.getItem("GEMINI_API_KEY") || ""; 
 
         async function callGemini(userPrompt, systemContext) {

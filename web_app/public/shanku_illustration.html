@@ -8,6 +8,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Inter:wght@300;400;600&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  
+  <!-- LEAFLET CSS (For Map) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
 
   <style>
     :root {
@@ -433,6 +436,126 @@
     }
 
     .hidden-section { display: none; }
+
+    /* MAP STYLES */
+    #map-frame {
+      height: 250px;
+      width: 100%;
+      border-radius: 8px;
+      margin-top: 8px;
+      z-index: 1;
+      border: 1px solid rgba(238, 187, 93, 0.3);
+      cursor: crosshair;
+    }
+    
+    /* Dark Mode Map Filters */
+    .dark-map .leaflet-layer, 
+    .dark-map .leaflet-control-zoom-in, 
+    .dark-map .leaflet-control-zoom-out, 
+    .dark-map .leaflet-control-attribution {
+      filter: invert(90%) hue-rotate(180deg) contrast(90%);
+    }
+    /* Fix Popup color after inversion */
+    .dark-map .leaflet-popup-content-wrapper, 
+    .dark-map .leaflet-popup-tip {
+      filter: invert(100%) hue-rotate(180deg);
+      color: #000 !important;
+    }
+
+    /* ADDRESS PREVIEW */
+    .location-preview-text {
+      font-size: 11px;
+      color: var(--text-main);
+      background: rgba(15, 22, 35, 0.8);
+      border-left: 3px solid var(--primary-gold);
+      padding: 8px 12px;
+      margin-top: 8px;
+      border-radius: 4px;
+      min-height: 2.5em;
+      display: flex;
+      align-items: center;
+      line-height: 1.3;
+    }
+
+    .map-confirm-btn {
+      background: var(--primary-gold);
+      color: #000;
+      border: none;
+      padding: 8px 16px;
+      width: 100%;
+      border-radius: 6px;
+      font-weight: 700;
+      margin-top: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+    }
+    .map-confirm-btn:hover { background: var(--primary-gold-dim); }
+    .map-confirm-btn:disabled { background: #334155; color: #64748b; cursor: not-allowed; }
+
+    /* Collapsible Details Styles */
+    details.inner-details {
+      background: rgba(0,0,0,0.2);
+      border: 1px solid rgba(238, 187, 93, 0.2);
+      border-radius: 6px;
+      margin-top: 8px;
+    }
+    details.inner-details > summary {
+      padding: 10px;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    details.inner-details > summary:hover { color: var(--text-main); }
+    details.inner-details > summary::after { content: '+'; font-weight: bold; color: var(--primary-gold); }
+    details.inner-details[open] > summary::after { content: '-'; }
+    details.inner-details[open] > summary { border-bottom: 1px solid rgba(238, 187, 93, 0.2); color: var(--primary-gold); }
+    .details-content { padding: 12px; }
+
+    /* Main Location Details */
+    #main-location-details {
+      background: transparent;
+      border: none;
+      margin: 0;
+      padding: 0;
+    }
+    #main-location-details > summary {
+      background: transparent;
+      border-bottom: 2px solid rgba(238, 187, 93, 0.2);
+      color: var(--primary-gold);
+      padding: 0 0 8px 0;
+      margin-bottom: 8px;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      font-family: 'Cinzel', serif;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    #main-location-details > summary::after {
+      content: '▼';
+      font-size: 0.8rem;
+      margin-left: auto;
+      transition: transform 0.2s;
+      font-weight: normal;
+    }
+    #main-location-details[open] > summary::after {
+      transform: rotate(180deg);
+      content: '▼';
+    }
   </style>
 </head>
 <body>
@@ -459,45 +582,78 @@
   <div id="hud">
     <div id="left-panel" class="side-panel collapsed">
       
-      <!-- Quick Locations -->
-      <h4>Location</h4>
-      <div class="quick-loc-grid">
-        <button class="quick-btn" onclick="setQuickLoc('Ujjain')">UJJAIN</button>
-        <button class="quick-btn" onclick="setQuickLoc('New Delhi')">DELHI</button>
-        <button class="quick-btn" onclick="setQuickLoc('Jaipur')">JAIPUR</button>
-        <button class="quick-btn" onclick="setQuickLoc('Guntur')">GUNTUR</button>
-      </div>
+      <!-- Location Setup (Collapsible) -->
+      <details id="main-location-details">
+        <summary>
+          <span>Location Setup</span>
+          <span style="font-size:1.2rem;">🌍</span>
+        </summary>
 
-      <!-- Location Mode Toggle -->
-      <div class="toggle-row">
-        <div class="toggle-opt active" id="mode-city" onclick="setMode('city')">Search</div>
-        <div class="toggle-opt" id="mode-manual" onclick="setMode('manual')">Manual</div>
-      </div>
+        <div style="margin-top: 12px; display: flex; flex-direction: column; gap: 12px;">
+          <!-- Quick Locations -->
+          <div>
+            <div style="font-size: 10px; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 1px;">Quick Presets</div>
+            <div class="quick-loc-grid">
+              <button class="quick-btn" onclick="setQuickLoc('Ujjain')">UJJAIN</button>
+              <button class="quick-btn" onclick="setQuickLoc('New Delhi')">DELHI</button>
+              <button class="quick-btn" onclick="setQuickLoc('Jaipur')">JAIPUR</button>
+              <button class="quick-btn" onclick="setQuickLoc('Guntur')">GUNTUR</button>
+            </div>
+          </div>
 
-      <!-- City Input Section -->
-      <div id="section-city" class="control-group">
-        <div class="search-box">
-          <input type="text" id="city-search-input" class="search-input" placeholder="Enter any city name...">
-          <button class="search-btn" onclick="searchCity()">GO</button>
-        </div>
-        <div style="font-size:10px; color:var(--text-muted); margin-top:6px; display:flex; justify-content:space-between;">
-          <span id="search-status">Current: <span id="current-city-name" style="color:var(--primary-gold)">Ujjain</span></span>
-          <span><span id="city-lat-disp">23.18</span>° N, <span id="city-lon-disp">75.78</span>° E</span>
-        </div>
-      </div>
+          <!-- City Search -->
+          <div>
+            <div style="font-size: 10px; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 1px;">Search City</div>
+            <div class="search-box">
+              <input type="text" id="city-search-input" class="search-input" placeholder="Enter any city name..." onkeypress="if(event.key==='Enter') searchCity()">
+              <button class="search-btn" onclick="searchCity()">GO</button>
+            </div>
+            <button class="search-btn" style="margin-top:8px; width: 100%;" onclick="useMyLocation()">📍 Use My Location</button>
+            <div style="font-size:10px; color:var(--text-muted); margin-top:6px; display:flex; justify-content:space-between;">
+              <span id="search-status">Current: <span id="current-city-name" style="color:var(--primary-gold)">Ujjain</span></span>
+              <span><span id="city-lat-disp">23.18</span>° N, <span id="city-lon-disp">75.78</span>° E</span>
+            </div>
+          </div>
 
-      <!-- Manual Input Section -->
-      <div id="section-manual" class="hidden-section">
-        <div class="control-group">
-          <label>Latitude <span><span id="lat-val">23.18</span>° N</span></label>
-          <input type="range" id="lat-slider" min="-90" max="90" step="0.01" value="23.18">
+          <!-- MAP INTEGRATION -->
+          <details id="map-details" class="inner-details" ontoggle="handleMapToggle()">
+            <summary>Interactive Map</summary>
+            <div class="details-content">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span style="font-size: 9px; color: var(--text-muted);">
+                  Left Click: Move Pin<br>Right Click: Toggle Satellite
+                </span>
+              </div>
+              
+              <div id="map-frame" class="dark-map"></div>
+              
+              <div id="selected-location-text" class="location-preview-text">
+                Click on map to select location
+              </div>
+
+              <button id="btn-confirm-loc" class="map-confirm-btn" onclick="confirmMapLocation()" disabled>
+                <span>Confirm Location</span>
+              </button>
+            </div>
+          </details>
+
+          <!-- Manual Coordinates -->
+          <details class="inner-details">
+            <summary>Manual Coordinates</summary>
+            <div class="details-content">
+              <div class="control-group">
+                <label>Latitude <span><span id="lat-val">23.18</span>° N</span></label>
+                <input type="range" id="lat-slider" min="-90" max="90" step="0.01" value="23.18">
+              </div>
+              
+              <div class="control-group">
+                <label>Longitude <span><span id="lon-val">75.78</span>° E</span></label>
+                <input type="number" id="lon-input" value="75.78">
+              </div>
+            </div>
+          </details>
         </div>
-        
-        <div class="control-group">
-          <label>Longitude <span><span id="lon-val">75.78</span>° E</span></label>
-          <input type="number" id="lon-input" value="75.78">
-        </div>
-      </div>
+      </details>
       
       <!-- Date & Time -->
       <h4>Date & Time</h4>
@@ -587,6 +743,9 @@
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/suncalc@1.9.0/suncalc.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  
+  <!-- LEAFLET JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 
   <script>
     // --- Configuration & Constants ---
@@ -1097,17 +1256,141 @@
       }
     });
 
-    window.setMode = function(mode) {
-      document.querySelectorAll('.toggle-opt').forEach(el => el.classList.remove('active'));
-      document.getElementById('mode-' + mode).classList.add('active');
+    // --- MAP LOGIC ---
+    let map = null;
+    let mapMarker = null;
+    let pendingCoords = null;
+
+    let streetLayer, satelliteLayer;
+
+    window.initMap = () => {
+      if (map) return;
       
-      if(mode === 'city') {
-        document.getElementById('section-city').classList.remove('hidden-section');
-        document.getElementById('section-manual').classList.add('hidden-section');
-      } else {
-        document.getElementById('section-city').classList.add('hidden-section');
-        document.getElementById('section-manual').classList.remove('hidden-section');
+      streetLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; <a href="http://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+      });
+
+      satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 19,
+        attribution: 'Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community'
+      });
+
+      map = L.map('map-frame', {
+        center: [CONFIG.lat, CONFIG.lon],
+        zoom: 5,
+        layers: [streetLayer]
+      });
+
+      const baseMaps = {
+        "Street Map": streetLayer,
+        "Satellite": satelliteLayer
+      };
+      L.control.layers(baseMaps).addTo(map);
+
+      map.on('baselayerchange', function(e) {
+        const mapDiv = document.getElementById('map-frame');
+        if (e.name === "Satellite") {
+          mapDiv.classList.remove('dark-map');
+        } else {
+          mapDiv.classList.add('dark-map');
+        }
+      });
+
+      mapMarker = L.marker([CONFIG.lat, CONFIG.lon]).addTo(map);
+
+      map.on('click', async function(e) {
+        const lat = e.latlng.lat;
+        const lon = e.latlng.lng;
+        
+        mapMarker.setLatLng([lat, lon]);
+        
+        const locText = document.getElementById('selected-location-text');
+        locText.innerHTML = `<span style="color:var(--primary-gold);">Fetching address...</span>`;
+        
+        pendingCoords = { lat, lon, name: "Custom Pin" };
+
+        const btn = document.getElementById('btn-confirm-loc');
+        btn.disabled = false;
+        btn.innerHTML = `<span>📍 Confirm Selection</span>`;
+        btn.style.background = 'var(--primary-gold)';
+
+        try {
+          const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`);
+          const data = await res.json();
+          
+          if(data && data.display_name) {
+            const parts = data.display_name.split(',');
+            const shortName = parts.slice(0, 3).join(', ');
+            locText.innerText = shortName;
+            pendingCoords.name = shortName;
+          } else {
+            locText.innerText = "Unknown Location";
+          }
+        } catch(err) {
+          console.warn("Reverse geocode failed", err);
+          locText.innerText = `Lat: ${lat.toFixed(4)}, Lon: ${lon.toFixed(4)}`;
+        }
+      });
+
+      map.on('contextmenu', function(e) {
+        if (map.hasLayer(satelliteLayer)) {
+          map.removeLayer(satelliteLayer);
+          map.addLayer(streetLayer);
+          document.getElementById('map-frame').classList.add('dark-map');
+        } else {
+          map.removeLayer(streetLayer);
+          map.addLayer(satelliteLayer);
+          document.getElementById('map-frame').classList.remove('dark-map');
+        }
+      });
+    };
+
+    window.handleMapToggle = () => {
+      const details = document.getElementById('map-details');
+      if (details.open) {
+        setTimeout(() => {
+          if (!map) initMap();
+          else map.invalidateSize();
+        }, 100);
       }
+    }
+
+    window.confirmMapLocation = () => {
+      if (!pendingCoords) return;
+      updateLocationConfig(pendingCoords.lat, pendingCoords.lon, pendingCoords.name);
+      
+      const btn = document.getElementById('btn-confirm-loc');
+      btn.disabled = true;
+      btn.innerHTML = `<span>✓ Location Updated</span>`;
+      btn.style.background = '#10b981';
+      
+      setTimeout(() => {
+        btn.innerHTML = `<span>Confirm Location</span>`;
+        btn.style.background = '';
+      }, 2000);
+    };
+
+    window.useMyLocation = () => {
+      if (!navigator.geolocation) {
+        alert("Geolocation is not supported on this device/browser.");
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const { latitude, longitude } = pos.coords || {};
+          if (latitude == null || longitude == null) {
+            alert("Could not read your coordinates.");
+            return;
+          }
+          updateLocationConfig(latitude, longitude, "My Location");
+        },
+        (err) => {
+          console.error(err);
+          alert("Unable to fetch location. Please allow permission and try again.");
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+      );
     };
 
     window.setQuickLoc = function(cityName) {
@@ -1169,6 +1452,15 @@
       document.getElementById('lon-input').value = lon;
       document.getElementById('lat-val').textContent = lat.toFixed(2);
       document.getElementById('lon-val').textContent = lon.toFixed(2);
+      
+      // Map Sync (If initialized)
+      if (map && mapMarker) {
+        map.setView([lat, lon], 6);
+        mapMarker.setLatLng([lat, lon]);
+        pendingCoords = null;
+        document.getElementById('btn-confirm-loc').disabled = true;
+        document.getElementById('selected-location-text').innerText = name;
+      }
       
       generateStaticTracks();
       updateSimulation();
