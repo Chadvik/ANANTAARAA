@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root_layout"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#2D3E5F"
+    android:padding="12dp"
+    android:orientation="vertical">
+
+    <TextView
+        android:id="@+id/widget_date"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="#FFFFFF"
+        android:textSize="14sp"
+        android:textStyle="bold"
+        android:text="Friday, Dec 5, 2025" />
+        
+    <TextView
+        android:id="@+id/widget_location"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="#FFFFFF"
+        android:textSize="11sp"
+        android:layout_marginTop="4dp"
+        android:text="Lucknow" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="#FFFFFF"
+        android:alpha="0.1"
+        android:layout_marginTop="8dp"
+        android:layout_marginBottom="8dp" />
+
+    <TextView
+        android:id="@+id/widget_tithi"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="#D4A574"
+        android:textSize="13sp"
+        android:textStyle="bold"
+        android:layout_marginBottom="6dp"
+        android:text="16. Pratipada" />
+            
+    <TextView
+        android:id="@+id/widget_paksha"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="#D4A574"
+        android:textSize="11sp"
+        android:layout_marginBottom="6dp"
+        android:text="Krishna" />
+
+    <TextView
+        android:id="@+id/widget_nakshatra"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="#FFFFFF"
+        android:textSize="12sp"
+        android:textStyle="bold"
+        android:layout_marginBottom="6dp"
+        android:text="Ardra" />
+
+    <TextView
+        android:id="@+id/widget_sunrise"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="#FFFFFF"
+        android:textSize="12sp"
+        android:textStyle="bold"
+        android:text="06:10" />
+
+</LinearLayout>
+

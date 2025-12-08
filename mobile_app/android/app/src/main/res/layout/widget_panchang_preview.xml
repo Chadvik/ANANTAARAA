@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#2D3E5F"
+    android:padding="16dp"
+    android:orientation="vertical">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textColor="#FFFFFF"
+        android:textSize="14sp"
+        android:textStyle="bold"
+        android:text="Friday, Dec 5, 2025" />
+        
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textColor="#FFFFFF"
+        android:textSize="10sp"
+        android:alpha="0.6"
+        android:layout_marginTop="2dp"
+        android:text="Lucknow" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="#FFFFFF"
+        android:alpha="0.1"
+        android:layout_marginTop="12dp"
+        android:layout_marginBottom="12dp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:padding="10dp"
+        android:background="#000000"
+        android:alpha="0.2"
+        android:layout_marginBottom="8dp"
+        android:gravity="center_vertical">
+        
+        <TextView
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:text="●"
+            android:textSize="16sp"
+            android:gravity="center"
+            android:textColor="#D4A574" />
+            
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:layout_marginStart="8dp">
+            
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="TITHI"
+                android:textColor="#FFFFFF"
+                android:textSize="9sp"
+                android:alpha="0.45" />
+                
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="#D4A574"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:text="16. Pratipada" />
+        </LinearLayout>
+        
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="#D4A574"
+            android:textSize="10sp"
+            android:text="Krishna"
+            android:background="#D4A574"
+            android:alpha="0.18"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:paddingTop="4dp"
+            android:paddingBottom="4dp"
+            android:layout_marginStart="8dp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:padding="10dp"
+        android:background="#000000"
+        android:alpha="0.2"
+        android:layout_marginBottom="8dp"
+        android:gravity="center_vertical">
+        
+        <TextView
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:text="★"
+            android:textSize="16sp"
+            android:gravity="center"
+            android:textColor="#D4A574" />
+            
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:layout_marginStart="8dp">
+            
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="NAKSHATRA"
+                android:textColor="#FFFFFF"
+                android:textSize="9sp"
+                android:alpha="0.45" />
+                
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="#FFFFFF"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:text="Ardra" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:padding="10dp"
+        android:background="#000000"
+        android:alpha="0.2"
+        android:gravity="center_vertical">
+        
+        <TextView
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:text="●"
+            android:textSize="16sp"
+            android:gravity="center"
+            android:textColor="#FFD700" />
+            
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:layout_marginStart="8dp">
+            
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="SUNRISE"
+                android:textColor="#FFFFFF"
+                android:textSize="9sp"
+                android:alpha="0.45" />
+                
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="#FFFFFF"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:text="06:10" />
+        </LinearLayout>
+    </LinearLayout>
+
+</LinearLayout>
+
