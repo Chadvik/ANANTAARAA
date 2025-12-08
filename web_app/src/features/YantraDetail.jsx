@@ -55,23 +55,39 @@ export const YantraDetail = ({ yantra, onBack }) => {
   const isRama = yantra.id === "rama";
   const isNadi = yantra.id === "nadi";
 
-  // Update calculations when parameters change
-  useEffect(() => {
+  const calculationsMemo = useMemo(() => {
     if (isSamrat) {
-      const calc = calculateSamratYantra(solarTime, declination);
-      setCalculations(calc);
-    } else if (isShanku || isNadi) {
-      const calc = calculateShankuYantra(latitude, longitude, dayOfYear, timeOfDay);
-      setCalculations(calc);
-    } else {
-      // For Rama and other yantras, use base values
-      setCalculations({
-        shadowLen: yantra.baseShadow || 1.2,
-        azimuth: yantra.baseAzimuth || 180,
-        altitude: 45.0,
-      });
+      return calculateSamratYantra(solarTime, declination);
     }
-  }, [solarTime, declination, isSamrat, isShanku, isNadi, latitude, longitude, dayOfYear, timeOfDay, yantra.baseShadow, yantra.baseAzimuth]);
+    if (isShanku || isNadi) {
+      return calculateShankuYantra(latitude, longitude, dayOfYear, timeOfDay);
+    }
+    return {
+      shadowLen: yantra.baseShadow || 1.2,
+      azimuth: yantra.baseAzimuth || 180,
+      altitude: 45.0,
+    };
+  }, [
+    isSamrat,
+    isShanku,
+    isNadi,
+    solarTime,
+    declination,
+    latitude,
+    longitude,
+    dayOfYear,
+    timeOfDay,
+    yantra.baseShadow,
+    yantra.baseAzimuth,
+  ]);
+
+  useEffect(() => {
+    setCalculations(calculationsMemo);
+  }, [calculationsMemo]);
+
+  const simBaseLength = 280;
+  const simLat = latitude;
+  const simGnomonHeight = simBaseLength * Math.tan((simLat * Math.PI) / 180);
 
   // Auto-play animations
   useEffect(() => {
@@ -356,6 +372,56 @@ export const YantraDetail = ({ yantra, onBack }) => {
 
           {/* Control dock */}
           <div className="flex flex-col gap-6">
+            {isSamrat && (
+              <div className="rounded-[28px] border border-white/10 bg-[#070d1c]/80 p-5 space-y-4">
+                <div className="flex items-center gap-2">
+                  <BookOpen size={16} className="text-[#d4a574]" />
+                  <p className="text-xs uppercase tracking-[0.5em] text-white/60">Simulation Snapshot</p>
+                </div>
+                <div className="grid grid-cols-2 gap-3 text-sm font-mono text-white/80">
+                  <div>
+                    <p className="text-[11px] uppercase tracking-widest text-white/50">Solar Time</p>
+                    <p className="text-[#06B6D4] font-semibold">{formatTime(solarTime)}</p>
+                  </div>
+                  <div>
+                    <p className="text-[11px] uppercase tracking-widest text-white/50">Declination</p>
+                    <p className="text-[#06B6D4] font-semibold">{formatDeclination(declination)}</p>
+                  </div>
+                  <div>
+                    <p className="text-[11px] uppercase tracking-widest text-white/50">Base Length (L)</p>
+                    <p className="text-white font-semibold">{simBaseLength.toFixed(1)} units</p>
+                  </div>
+                  <div>
+                    <p className="text-[11px] uppercase tracking-widest text-white/50">Gnomon Height (H)</p>
+                    <p className="text-white font-semibold">{simGnomonHeight.toFixed(1)} units</p>
+                  </div>
+                  <div>
+                    <p className="text-[11px] uppercase tracking-widest text-white/50">Slope Angle</p>
+                    <p className="text-[#d4a574] font-semibold">{simLat.toFixed(2)}° (Latitude)</p>
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => setSolarTime(6)}
+                    className="flex-1 py-2 rounded-lg border border-white/10 bg-white/5 text-xs font-semibold hover:bg-white/10 transition"
+                  >
+                    Sunrise
+                  </button>
+                  <button
+                    onClick={() => setSolarTime(12)}
+                    className="flex-1 py-2 rounded-lg border border-white/10 bg-white/5 text-xs font-semibold hover:bg-white/10 transition"
+                  >
+                    Noon
+                  </button>
+                  <button
+                    onClick={() => setSolarTime(18)}
+                    className="flex-1 py-2 rounded-lg border border-white/10 bg-white/5 text-xs font-semibold hover:bg-white/10 transition"
+                  >
+                    Sunset
+                  </button>
+                </div>
+              </div>
+            )}
             <div className="rounded-[32px] border border-white/10 bg-[#0a162f]/80 p-5 shadow-xl">
               <div className="flex items-center gap-2 mb-5">
                 <BookOpen size={16} className="text-[#d4a574]" />

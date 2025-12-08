@@ -44,7 +44,22 @@ export const YANTRAS = [
     baseAzimuth: 180,
     details: {
       theory: "A vertical gnomon that measures altitude through shadow projection.",
-      formula: "Alt = arctan(Gnomon_Height / Shadow_Length)",
+      formula:
+        "Shadow Position Calculation:\n" +
+        "x = H * cos(theta) / tan(alpha)\n" +
+        "y = H * sin(theta) / tan(alpha)\n\n" +
+        "Where:\n" +
+        "- H = Gnomon height\n" +
+        "- theta = Azimuth angle (from north)\n" +
+        "- alpha = Solar altitude angle\n\n" +
+        "Solar Altitude:\n" +
+        "sin(alpha) = sin(phi) * sin(delta) + cos(phi) * cos(delta) * cos(h)\n\n" +
+        "Where:\n" +
+        "- phi = Observer's latitude\n" +
+        "- delta = Solar declination\n" +
+        "- h = Hour angle\n\n" +
+        "Solar Azimuth:\n" +
+        "tan(A) = sin(h) / (cos(h) * sin(phi) - tan(delta) * cos(phi))",
       dimensions: "Height: Variable | Base: Circular",
       materials: "Stone, Marble",
       accuracy: "1 Minute",

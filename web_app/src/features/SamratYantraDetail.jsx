@@ -8,21 +8,108 @@ import { calculateSamratYantra, formatTime, formatDeclination } from "../utils/y
 import { exportYantraSTL } from "../utils/yantraSTLGenerator.js";
 import { generateYantraPDF } from "../utils/yantraPDFGenerator.js";
 
+const DEFAULT_LAT = 26.92; // Jaipur latitude (deg)
+const DEFAULT_LON = 75.78; // Jaipur longitude (deg E)
+const BASE_LENGTH = 280;   // Matches standalone Three.js model units
+
+const degToRad = (deg) => (deg * Math.PI) / 180;
+
 export const SamratYantraDetail = ({ yantra, onBack }) => {
   const [solarTime, setSolarTime] = useState(9.0);
   const [declination, setDeclination] = useState(0.0);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [calculations, setCalculations] = useState({
-    shadowLen: yantra.baseShadow || 1.45,
-    azimuth: yantra.baseAzimuth || 210,
-    altitude: 45.2,
-  });
 
-  // Update calculations when parameters change
-  useEffect(() => {
-    const calc = calculateSamratYantra(solarTime, declination);
-    setCalculations(calc);
-  }, [solarTime, declination]);
+  const calculations = React.useMemo(
+    () => calculateSamratYantra(solarTime, declination),
+    [solarTime, declination]
+  );
+
+  const geometryFacts = React.useMemo(() => {
+    const latRad = degToRad(DEFAULT_LAT);
+    const gnomonHeight = BASE_LENGTH * Math.tan(latRad);
+    const hypotenuse = Math.sqrt(BASE_LENGTH * BASE_LENGTH + gnomonHeight * gnomonHeight);
+    const slopeAngle = DEFAULT_LAT;
+    return {
+      baseLength: BASE_LENGTH,
+      latitude: DEFAULT_LAT,
+      gnomonHeight,
+      hypotenuse,
+      slopeAngle,
+    };
+  }, []);
+
+  const hourAngleDeg = React.useMemo(() => (solarTime - 12) * 15, [solarTime]);
+
+  const formulaRows = [
+    {
+      aspect: "Gnomon tilt",
+      formula: "H = L · tan(λ); S = √(L² + H²)",
+      meaning: "Sets the sloping face to the site latitude so it parallels Earth’s axis.",
+      ref: "[1][2]",
+    },
+    {
+      aspect: "Equatorial plane",
+      formula: "P(R,θ,d) = a·d + u·R cosθ + v·R sinθ",
+      meaning: "Wing circles in plane ⟂ axis; acts as equatorial dial.",
+      ref: "[2][3]",
+    },
+    {
+      aspect: "Hour spacing",
+      formula: "15° per hour",
+      meaning: "Earth rotates 360°/24h; hour lines evenly spaced.",
+      ref: "[2]",
+    },
+    {
+      aspect: "Declination",
+      formula: "δ ≈ 23.45° · sin(2π/365 · (N−81))",
+      meaning: "Seasonal Sun tilt north/south of equator.",
+      ref: "[4][5]",
+    },
+    {
+      aspect: "Hour angle",
+      formula: "H = 15° · (LAST_h − 12)",
+      meaning: "Solar time to hour angle from local noon.",
+      ref: "[4][5]",
+    },
+    {
+      aspect: "Altitude",
+      formula: "sin h = sinλ sinδ + cosλ cosδ cosH",
+      meaning: "Sun height above horizon.",
+      ref: "[4][5]",
+    },
+    {
+      aspect: "Azimuth",
+      formula: "cos A = (sinδ − sinλ sinh) / (cosλ cosh)",
+      meaning: "Sun bearing; quadrant from sign of sinH.",
+      ref: "[4]",
+    },
+    {
+      aspect: "Eqn of Time",
+      formula: "E = 9.87 sin2B − 7.53 cosB − 1.5 sinB",
+      meaning: "Mean vs apparent Sun; B = 2π(N−81)/364.",
+      ref: "[4][5]",
+    },
+    {
+      aspect: "Longitude corr",
+      formula: "ΔT = 4 · (λ_site − 82.5°)",
+      meaning: "Minutes offset from IST meridian (82.5°E).",
+      ref: "[2][5]",
+    },
+    {
+      aspect: "Time chain",
+      formula: "IST = LAST − E − ΔT",
+      meaning: "Sundial reading to standard time.",
+      ref: "[6]",
+    },
+    {
+      aspect: "Purpose",
+      formula: "Equatorial sundial geometry",
+      meaning: "Measures LAST + declination with polar gnomon.",
+      ref: "[3][6]",
+    },
+  ];
+
+  const setQuickTime = (val) => setSolarTime(val);
 
   // Auto-play animation
   useEffect(() => {
@@ -191,6 +278,36 @@ export const SamratYantraDetail = ({ yantra, onBack }) => {
               ))}
             </div>
           </SpotlightCard>
+
+          {/* Instrument Geometry */}
+          <SpotlightCard className="p-4">
+            <h3 className="text-xs font-bold text-white uppercase tracking-widest mb-4 flex items-center gap-2">
+              <Settings size={14} className="text-[#D4A574]" />
+              Instrument Geometry
+            </h3>
+            <div className="grid grid-cols-2 gap-3 text-sm text-white/80 font-mono">
+              <div className="space-y-1">
+                <p className="text-white/50 text-[11px] uppercase tracking-widest">Base Length (L)</p>
+                <p className="text-[#06B6D4] font-semibold">{geometryFacts.baseLength.toFixed(1)} units</p>
+              </div>
+              <div className="space-y-1">
+                <p className="text-white/50 text-[11px] uppercase tracking-widest">Latitude (λ)</p>
+                <p className="text-[#06B6D4] font-semibold">{geometryFacts.latitude.toFixed(2)}°</p>
+              </div>
+              <div className="space-y-1">
+                <p className="text-white/50 text-[11px] uppercase tracking-widest">Gnomon Height (H = L·tanλ)</p>
+                <p className="text-[#D4A574] font-semibold">{geometryFacts.gnomonHeight.toFixed(1)} units</p>
+              </div>
+              <div className="space-y-1">
+                <p className="text-white/50 text-[11px] uppercase tracking-widest">Slope Angle (Face)</p>
+                <p className="text-[#D4A574] font-semibold">{geometryFacts.slopeAngle.toFixed(2)}°</p>
+              </div>
+              <div className="space-y-1 col-span-2">
+                <p className="text-white/50 text-[11px] uppercase tracking-widest">Hypotenuse (S = √(L² + H²))</p>
+                <p className="text-white font-semibold">{geometryFacts.hypotenuse.toFixed(1)} units</p>
+              </div>
+            </div>
+          </SpotlightCard>
         </div>
 
         {/* Center Column - Illustration & Findings */}
@@ -236,6 +353,58 @@ export const SamratYantraDetail = ({ yantra, onBack }) => {
 
         {/* Right Column - Simulation & Control */}
         <div className="col-span-3 flex flex-col gap-6 pb-20 scrollbar-hide">
+          {/* Simulation Snapshot & Quick Times */}
+          <SpotlightCard className="p-4 space-y-3">
+            <h3 className="text-xs font-bold text-white uppercase tracking-widest flex items-center gap-2">
+              <Settings size={14} className="text-[#D4A574]" />
+              Simulation Snapshot
+            </h3>
+            <div className="text-[11px] text-white/60 uppercase tracking-widest">Latitude / Slope Angle</div>
+            <div className="text-sm font-mono text-[#06B6D4] pb-1">{geometryFacts.slopeAngle.toFixed(2)}°</div>
+            <div className="grid grid-cols-2 gap-3 text-sm font-mono text-white/80">
+              <div>
+                <p className="text-[11px] uppercase tracking-widest text-white/50">Solar Time</p>
+                <p className="text-[#06B6D4] font-semibold">{formatTime(solarTime)}</p>
+              </div>
+              <div>
+                <p className="text-[11px] uppercase tracking-widest text-white/50">Declination</p>
+                <p className="text-[#06B6D4] font-semibold">{formatDeclination(declination)}</p>
+              </div>
+              <div>
+                <p className="text-[11px] uppercase tracking-widest text-white/50">Base Length (L)</p>
+                <p className="text-white font-semibold">{geometryFacts.baseLength.toFixed(1)} units</p>
+              </div>
+              <div>
+                <p className="text-[11px] uppercase tracking-widest text-white/50">Gnomon Height (H)</p>
+                <p className="text-white font-semibold">{geometryFacts.gnomonHeight.toFixed(1)} units</p>
+              </div>
+              <div>
+                <p className="text-[11px] uppercase tracking-widest text-white/50">Slope Angle</p>
+                <p className="text-[#D4A574] font-semibold">{geometryFacts.slopeAngle.toFixed(2)}° (Latitude)</p>
+              </div>
+            </div>
+            <div className="flex gap-2 pt-1">
+              <button
+                onClick={() => setQuickTime(6)}
+                className="flex-1 py-2 rounded-lg border border-white/10 bg-white/5 text-xs font-semibold hover:bg-white/10 transition"
+              >
+                Sunrise
+              </button>
+              <button
+                onClick={() => setQuickTime(12)}
+                className="flex-1 py-2 rounded-lg border border-white/10 bg-white/5 text-xs font-semibold hover:bg-white/10 transition"
+              >
+                Noon
+              </button>
+              <button
+                onClick={() => setQuickTime(18)}
+                className="flex-1 py-2 rounded-lg border border-white/10 bg-white/5 text-xs font-semibold hover:bg-white/10 transition"
+              >
+                Sunset
+              </button>
+            </div>
+          </SpotlightCard>
+
           <SpotlightCard className="p-4 shadow-xl">
             <h3 className="text-xs font-bold text-white uppercase tracking-widest mb-4 flex items-center gap-2">
               <BookOpen size={14} className="text-[#D4A574]" />
@@ -252,6 +421,81 @@ export const SamratYantraDetail = ({ yantra, onBack }) => {
               timeDisplay={formatTime(solarTime)}
               declinationDisplay={formatDeclination(declination)}
             />
+          </SpotlightCard>
+
+          {/* Formula Reference (live values) */}
+          <SpotlightCard className="p-4 space-y-3">
+            <h3 className="text-xs font-bold text-white uppercase tracking-widest flex items-center gap-2">
+              <BookOpen size={14} className="text-[#06B6D4]" />
+              Samrat Yantra Formulas
+            </h3>
+            <div className="text-[11px] text-white/60 uppercase tracking-widest">Geometry</div>
+            <div className="space-y-2 text-sm font-mono text-white/80">
+              <div className="flex justify-between gap-3">
+                <span>H = L · tan(λ)</span>
+                <span className="text-[#D4A574]">{geometryFacts.gnomonHeight.toFixed(1)}</span>
+              </div>
+              <div className="flex justify-between gap-3">
+                <span>S = √(L² + H²)</span>
+                <span className="text-white">{geometryFacts.hypotenuse.toFixed(1)}</span>
+              </div>
+              <div className="flex justify-between gap-3">
+                <span>Slope angle</span>
+                <span className="text-[#06B6D4]">{geometryFacts.slopeAngle.toFixed(2)}°</span>
+              </div>
+            </div>
+
+            <div className="text-[11px] text-white/60 uppercase tracking-widest pt-3">Solar / Time</div>
+            <div className="space-y-2 text-sm font-mono text-white/80">
+              <div className="flex justify-between gap-3">
+                <span>Hour angle H = 15°·(t - 12)</span>
+                <span className="text-[#D4A574]">{hourAngleDeg.toFixed(1)}°</span>
+              </div>
+              <div className="flex justify-between gap-3">
+                <span>Altitude (h)</span>
+                <span className="text-white">{calculations.altitude?.toFixed(1)}°</span>
+              </div>
+              <div className="flex justify-between gap-3">
+                <span>Azimuth (A)</span>
+                <span className="text-white">{calculations.azimuth?.toFixed(1)}°</span>
+              </div>
+              <div className="flex justify-between gap-3">
+                <span>Shadow length</span>
+                <span className="text-[#06B6D4]">{calculations.shadowLen?.toFixed(2)}</span>
+              </div>
+              <div className="flex justify-between gap-3">
+                <span>Equation of Time E(N)</span>
+                <span className="text-white/50">9.87·sin2B − 7.53·cosB − 1.5·sinB</span>
+              </div>
+              <div className="flex justify-between gap-3">
+                <span>ΔT = 4·(λ − 82.5°)</span>
+                <span className="text-white/50">IST longitude correction</span>
+              </div>
+            </div>
+
+            <div className="text-[11px] text-white/60 uppercase tracking-widest pt-3">Key References</div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs text-white/80 font-mono border-separate border-spacing-y-1">
+                <thead className="text-white/60">
+                  <tr>
+                    <th className="text-left pr-3">Aspect</th>
+                    <th className="text-left pr-3">Formula</th>
+                    <th className="text-left pr-3">Meaning</th>
+                    <th className="text-left">Ref</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {formulaRows.map((row) => (
+                    <tr key={row.aspect} className="align-top">
+                      <td className="pr-3 text-white">{row.aspect}</td>
+                      <td className="pr-3 text-[#D4A574]">{row.formula}</td>
+                      <td className="pr-3 text-white/70">{row.meaning}</td>
+                      <td className="text-[#06B6D4]">{row.ref}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </SpotlightCard>
         </div>
       </div>
