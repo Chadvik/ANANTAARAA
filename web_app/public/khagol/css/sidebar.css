@@ -1,0 +1,165 @@
+
+.sidebar {
+  height: 100%;
+  width: 0;
+  position: fixed;
+  z-index: 1;
+  top: 0;
+  right: 0;
+  background-color: rgba(30, 41, 59, 0.7); /* Dark Navy Background with transparency */
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  overflow-x: hidden;
+  transition: 0.5s;
+  padding-top: 60px;
+  box-sizing: border-box;
+  color: #e2e8f0;
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: -4px 0 12px rgba(0, 0, 0, 0.4);
+}
+
+.sidebar.open {
+  width: 300px; /* Adjust as needed */
+  padding: 20px;
+}
+
+.sidebar-button {
+  position: fixed;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  background-color: rgba(30, 41, 59, 0.8); /* Darker background for button */
+  color: #e2e8f0;
+  padding: 10px;
+  cursor: pointer;
+  z-index: 2;
+  border-top-left-radius: 5px;
+  border-bottom-left-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-right: none;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+  transition: right 0.5s;
+}
+
+.sidebar.open + .sidebar-button {
+  right: 300px; /* Moves button with sidebar */
+}
+
+#sidebar-controls {
+  padding: 15px;
+  display: none; /* Hide content by default */
+  flex-direction: column;
+  gap: 15px;
+}
+
+.sidebar.open #sidebar-controls {
+  display: flex; /* Show content when sidebar is open */
+}
+
+#sidebar-controls h3 {
+  text-align: center;
+  margin-bottom: 20px;
+  color: #d4a574; /* Gold */
+  text-shadow: 0 0 10px rgba(212, 165, 116, 0.3);
+}
+
+#sidebar-controls label {
+  color: #94a3b8; /* Dimmer Text */
+  font-size: 14px;
+  margin-bottom: 5px;
+}
+
+#sidebar-controls input[type="number"] {
+  padding: 8px;
+  border-radius: 6px;
+  background-color: #0f172a; /* Dark Navy */
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #fff;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s;
+  width: calc(100% - 16px); /* Adjust width for padding */
+}
+
+#sidebar-controls input[type="number"]:focus {
+  border-color: #d4a574; /* Gold on focus */
+}
+
+#sidebar-controls button {
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: bold;
+  cursor: pointer;
+  background-color: #d4a574; /* Gold */
+  color: #1e293b; /* Mid Navy */
+  border: none;
+  border-radius: 8px;
+  line-height: 1.2;
+  text-align: center;
+  margin-top: 10px;
+  transition: all 0.2s ease;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+#sidebar-controls button:hover {
+  background-color: #e5b685; /* Lighter Gold */
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(212, 165, 116, 0.3);
+}
+
+/* Keeping original #controls and time-scrubber styles for consistency */
+#controls {
+  text-align: center;
+  font-size: 14px;
+  padding: 15px 20px;
+  background-color: rgba(30, 41, 59, 0.7);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+  border-radius: 16px;
+  display: inline-block;
+  max-width: 95%;
+  box-sizing: border-box;
+  margin-bottom: 20px;
+  color: #fff;
+  position: relative;
+  z-index: 10;
+}
+
+#current-date-display {
+  display: block;
+  font-weight: bold;
+  font-size: 1.2em;
+  color: #d4a574;
+  margin-bottom: 12px;
+  letter-spacing: 0.5px;
+}
+
+#time-scrubber {
+  width: 90%;
+  height: 6px;
+  background-color: rgba(255, 255, 255, 0.1);
+  border: none;
+  border-radius: 3px;
+  cursor: ew-resize;
+  margin: 15px auto;
+  position: relative;
+  touch-action: none;
+  user-select: none;
+}
+
+#scrubber-indicator {
+  position: absolute;
+  left: 50%;
+  top: -6px;
+  width: 12px;
+  height: 18px;
+  background-color: #d4a574;
+  border-radius: 4px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  opacity: 1;
+  box-shadow: 0 0 10px rgba(212, 165, 116, 0.5);
+}

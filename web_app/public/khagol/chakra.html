@@ -15,6 +15,7 @@
     />
 
     <link rel="stylesheet" href="/khagol/css/style.css" />
+    <link rel="stylesheet" href="/khagol/css/sidebar.css" />
 
     <script src="/khagol/chakra.8551f171.js" charset="utf-8"></script>
     <script src="/khagol/chakra.c63e2104.js" charset="utf-8"></script>
@@ -144,30 +145,42 @@
           <div id="scrubber-indicator"></div>
         </div>
       </div>
-      <input type="number" id="day-input" min="1" max="31" step="1" />
-      <input type="number" id="month-input" min="1" max="12" step="1" />
-      <input type="number" id="year-input" step="1" placeholder="YYYY" />
-      <input type="number" id="hour-input" min="0" max="23" step="1" />:<input
-        type="number"
-        id="minute-input"
-        min="0"
-        max="59"
-        step="1"
-      />
-      <button type="button" class="button1" id="goto-now" title="Now">
-        अभी
-      </button>
-      <button
-        type="button"
-        class="button1"
-        id="goto-kaliyug-start"
-        title="Go to 3102 BCE (Start of Kali Yuga)"
-      >
-        युगारंभ
-      </button>
     </div>
 
+    <div id="rightSidebar" class="sidebar">
+      <div id="sidebar-controls">
+        <h3>Controls</h3>
+        <label for="day-input">Day:</label>
+        <input type="number" id="day-input" min="1" max="31" step="1" />
+        <label for="month-input">Month:</label>
+        <input type="number" id="month-input" min="1" max="12" step="1" />
+        <label for="year-input">Year:</label>
+        <input type="number" id="year-input" step="1" placeholder="YYYY" />
+        <label for="hour-input">Hour:</label>
+        <input type="number" id="hour-input" min="0" max="23" step="1" />
+        <label for="minute-input">Minute:</label>
+        <input type="number" id="minute-input" min="0" max="59" step="1" />
+        <button type="button" class="button1" id="goto-now" title="Now">
+          अभी
+        </button>
+        <button
+          type="button"
+          class="button1"
+          id="goto-kaliyug-start"
+          title="Go to 3102 BCE (Start of Kali Yuga)"
+        >
+          युगारंभ
+        </button>
+      </div>
+    </div>
+    <div class="sidebar-button" onclick="toggleSidebar()">&#9776;</div>
+
     <script>
+      function toggleSidebar() {
+        const sidebar = document.getElementById("rightSidebar");
+        sidebar.classList.toggle("open");
+      }
+
       let infoView,
         timeControl,
         infoTopLeft = document.getElementById("info-top-left"),
