@@ -9,6 +9,8 @@ import {
   Info,
   Triangle,
   ArrowRight,
+  ShieldCheck, // New Icon for Staff
+  KeyRound      // New Icon for Password
 } from "lucide-react";
 import { DayBackground, StarField } from "../components/ui/Backgrounds";
 import { Levitating } from "../components/ui/Shared";
@@ -36,12 +38,17 @@ export const AuthScreen = ({ onLogin }) => {
   const navigate = useNavigate();
 
   // UI State
-  const [step, setStep] = useState("input_phone"); // 'input_phone' | 'otp_verify' | 'profile_setup'
+  // 'input_phone' | 'otp_verify' | 'profile_setup' | 'staff_login'
+  const [step, setStep] = useState("input_phone"); 
 
   // Data State
   const [contact, setContact] = useState("");
   const [otp, setOtp] = useState("");
   const [sessionId, setSessionId] = useState(null);
+
+  // Staff Login State
+  const [staffId, setStaffId] = useState("");
+  const [staffPassword, setStaffPassword] = useState("");
 
   // Temp Storage for transition
   const [tempUserId, setTempUserId] = useState(null);
@@ -96,7 +103,7 @@ export const AuthScreen = ({ onLogin }) => {
     if (!data.success) {
       throw new Error(data.message || "Invalid OTP");
     }
-    return data.data; // Expected: { is_new_user, auth_token, user_id }
+    return data.data; 
   };
 
   const fetchFullProfile = async (userId, token) => {
@@ -109,7 +116,6 @@ export const AuthScreen = ({ onLogin }) => {
     });
 
     if (!response.ok) {
-      // Fallback to /me
       const meResponse = await fetch(`${getBaseUrl()}/api/v1/users/me`, {
         method: "GET",
         headers: {
@@ -133,7 +139,6 @@ export const AuthScreen = ({ onLogin }) => {
     username,
     file
   ) => {
-    // UPDATED: Now includes session_id in the payload
     const payload = {
       session_id: sessionId,
       user_id: userId,
@@ -156,7 +161,6 @@ export const AuthScreen = ({ onLogin }) => {
     const data = await response.json();
 
     if (!response.ok) {
-      // Handle validation errors specifically
       if (data.errors && Array.isArray(data.errors)) {
         throw new Error(data.errors.map((e) => e.msg || e.message).join(", "));
       }
@@ -177,8 +181,32 @@ export const AuthScreen = ({ onLogin }) => {
     setLoading(true);
 
     try {
+      // --- STAFF LOGIN FLOW ---
+      if (step === "staff_login") {
+        // Hardcoded check for Admin
+        if (staffId === "Admin" && staffPassword === "Admin@123") {
+            // Mock successful admin login
+            const adminUser = {
+                uid: "admin-master-001",
+                name: "Administrator",
+                username: "admin",
+                role: "Admin", // Important for redirection
+                token: "mock-admin-token-secure-123" 
+            };
+            
+            // Artificial delay for realism
+            await new Promise(resolve => setTimeout(resolve, 800));
+            
+            onLogin(adminUser);
+            // Navigation handled in App.jsx based on role
+        } else {
+            throw new Error("Invalid Staff ID or Password");
+        }
+      }
+
+      // --- REGULAR USER FLOW ---
       // 1. REQUEST OTP
-      if (step === "input_phone") {
+      else if (step === "input_phone") {
         if (!contact || contact.length < 10)
           throw new Error("Enter valid phone number");
         const sid = await requestOtp(contact);
@@ -192,13 +220,11 @@ export const AuthScreen = ({ onLogin }) => {
 
         const data = await verifyOtp(sessionId, otp);
         setTempToken(data.auth_token);
-        setTempUserId(data.user_id); // Saving the User ID for next step
+        setTempUserId(data.user_id); 
 
         if (data.is_new_user) {
-          // New User -> Go to Profile Setup
           setStep("profile_setup");
         } else {
-          // Existing User -> Fetch details & Login
           const fullUserProfile = await fetchFullProfile(
             data.user_id,
             data.auth_token
@@ -215,7 +241,7 @@ export const AuthScreen = ({ onLogin }) => {
           };
 
           onLogin(sessionUser);
-          navigate("/");
+          // Navigation handled in App.jsx
         }
       }
 
@@ -224,7 +250,6 @@ export const AuthScreen = ({ onLogin }) => {
         if (!name || !username)
           throw new Error("Name and Username are required");
 
-        // Pass sessionId, tempUserId, and token to the API
         const profileData = await completeProfileApi(
           tempToken,
           sessionId,
@@ -245,7 +270,7 @@ export const AuthScreen = ({ onLogin }) => {
         };
 
         onLogin(sessionUser);
-        navigate("/");
+        // Navigation handled in App.jsx
       }
     } catch (err) {
       console.error(err);
@@ -264,7 +289,7 @@ export const AuthScreen = ({ onLogin }) => {
       role: "Visitor",
       isAnonymous: true,
     });
-    navigate("/");
+    // Navigation handled in App.jsx
   };
 
   return (
@@ -304,42 +329,67 @@ export const AuthScreen = ({ onLogin }) => {
           </div>
 
           <div className="bg-[#1E293B]/90 border border-white/10 backdrop-blur-xl rounded-3xl p-8 shadow-2xl">
+            
             {/* Header Text */}
             <div className="flex justify-between items-center mb-8">
               <div>
                 <h2 className="text-2xl font-bold text-white mb-1">
-                  {step === "profile_setup"
-                    ? "Finalize Profile"
-                    : "Welcome Back"}
+                  {step === "profile_setup" ? "Finalize Profile" 
+                   : step === "staff_login" ? "Staff Access"
+                   : "Welcome Back"}
                 </h2>
                 <p className="text-sm text-white/50">
-                  {step === "input_phone"
-                    ? "Enter phone to login or signup"
-                    : step === "otp_verify"
-                    ? "Verify your mobile number"
-                    : "Tell the community who you are"}
+                  {step === "input_phone" ? "Enter phone to login or signup"
+                   : step === "otp_verify" ? "Verify your mobile number"
+                   : step === "staff_login" ? "Authorized personnel only"
+                   : "Tell the community who you are"}
                 </p>
               </div>
-              {/* Progress Dots */}
-              <div className="flex gap-1">
-                <div
-                  className={`w-2 h-2 rounded-full ${
-                    step === "input_phone" ? "bg-[#D4A574]" : "bg-white/20"
-                  }`}
-                ></div>
-                <div
-                  className={`w-2 h-2 rounded-full ${
-                    step === "otp_verify" ? "bg-[#D4A574]" : "bg-white/20"
-                  }`}
-                ></div>
-                {step === "profile_setup" && (
-                  <div className="w-2 h-2 rounded-full bg-[#D4A574]"></div>
-                )}
-              </div>
+              
+              {/* Indicators / Back Button for Staff Mode */}
+              {step === "staff_login" ? (
+                 <button onClick={() => setStep("input_phone")} className="text-white/40 hover:text-white transition-colors text-xs font-bold uppercase tracking-wider">
+                    Cancel
+                 </button>
+              ) : (
+                <div className="flex gap-1">
+                    <div className={`w-2 h-2 rounded-full ${step === "input_phone" ? "bg-[#D4A574]" : "bg-white/20"}`}></div>
+                    <div className={`w-2 h-2 rounded-full ${step === "otp_verify" ? "bg-[#D4A574]" : "bg-white/20"}`}></div>
+                    {step === "profile_setup" && <div className="w-2 h-2 rounded-full bg-[#D4A574]"></div>}
+                </div>
+              )}
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-5">
-              {/* STEP 1: PHONE */}
+              
+              {/* --- STAFF LOGIN FORM --- */}
+              {step === "staff_login" && (
+                <div className="animate-fade-in space-y-4">
+                    <div className="relative">
+                        <User size={18} className="absolute left-4 top-1/2 transform -translate-y-1/2 text-white/50" />
+                        <input
+                            type="text"
+                            value={staffId}
+                            onChange={(e) => setStaffId(e.target.value)}
+                            placeholder="Staff ID"
+                            className="w-full p-4 pl-12 rounded-xl bg-[#0F172A] text-white placeholder-white/30 border border-white/10 focus:border-[#D4A574] outline-none"
+                            autoFocus
+                        />
+                    </div>
+                    <div className="relative">
+                        <KeyRound size={18} className="absolute left-4 top-1/2 transform -translate-y-1/2 text-white/50" />
+                        <input
+                            type="password"
+                            value={staffPassword}
+                            onChange={(e) => setStaffPassword(e.target.value)}
+                            placeholder="Password"
+                            className="w-full p-4 pl-12 rounded-xl bg-[#0F172A] text-white placeholder-white/30 border border-white/10 focus:border-[#D4A574] outline-none"
+                        />
+                    </div>
+                </div>
+              )}
+
+              {/* --- USER PHONE INPUT --- */}
               {step === "input_phone" && (
                 <div className="group animate-fade-in">
                   <label className="text-xs font-bold text-[#D4A574] uppercase tracking-widest mb-2 block">
@@ -362,7 +412,7 @@ export const AuthScreen = ({ onLogin }) => {
                 </div>
               )}
 
-              {/* STEP 2: OTP */}
+              {/* --- OTP VERIFY --- */}
               {step === "otp_verify" && (
                 <div className="group animate-fade-in">
                   <label className="text-xs font-bold text-[#D4A574] uppercase tracking-widest mb-2 block">
@@ -394,7 +444,7 @@ export const AuthScreen = ({ onLogin }) => {
                 </div>
               )}
 
-              {/* STEP 3: PROFILE */}
+              {/* --- PROFILE SETUP --- */}
               {step === "profile_setup" && (
                 <div className="space-y-5 animate-fade-in">
                   <div className="flex justify-center">
@@ -430,10 +480,7 @@ export const AuthScreen = ({ onLogin }) => {
                   </div>
 
                   <div className="relative">
-                    <User2
-                      size={18}
-                      className="absolute left-4 top-1/2 transform -translate-y-1/2 text-white/50"
-                    />
+                    <User2 size={18} className="absolute left-4 top-1/2 transform -translate-y-1/2 text-white/50" />
                     <input
                       type="text"
                       value={name}
@@ -444,10 +491,7 @@ export const AuthScreen = ({ onLogin }) => {
                   </div>
 
                   <div className="relative">
-                    <User
-                      size={18}
-                      className="absolute left-4 top-1/2 transform -translate-y-1/2 text-white/50"
-                    />
+                    <User size={18} className="absolute left-4 top-1/2 transform -translate-y-1/2 text-white/50" />
                     <input
                       type="text"
                       value={username}
@@ -484,23 +528,29 @@ export const AuthScreen = ({ onLogin }) => {
                   "GET OTP"
                 ) : step === "otp_verify" ? (
                   "VERIFY & LOGIN"
+                ) : step === "staff_login" ? (
+                  "ACCESS DASHBOARD"
                 ) : (
                   "COMPLETE SIGNUP"
                 )}
               </button>
             </form>
 
-            {/* Guest Option */}
+            {/* Bottom Options */}
             {step === "input_phone" && (
-              <div className="mt-6 border-t border-white/5 pt-6 text-center animate-fade-in">
-                <p className="text-xs text-white/40 mb-3">
-                  Just want to look around?
-                </p>
+              <div className="mt-6 border-t border-white/5 pt-4 text-center animate-fade-in space-y-3">
                 <button
                   onClick={handleGuestLogin}
-                  className="text-[#D4A574] text-xs font-bold uppercase tracking-widest hover:text-white transition-colors flex items-center justify-center gap-2 w-full"
+                  className="text-white/60 text-xs font-bold uppercase tracking-widest hover:text-white transition-colors flex items-center justify-center gap-2 w-full p-2 hover:bg-white/5 rounded-lg"
                 >
                   Continue as Guest <ArrowRight size={14} />
+                </button>
+                
+                <button
+                    onClick={() => setStep("staff_login")}
+                    className="text-[#D4A574]/70 text-[10px] font-bold uppercase tracking-widest hover:text-[#D4A574] transition-colors flex items-center justify-center gap-2 w-full"
+                >
+                    <ShieldCheck size={12} /> Login as Staff
                 </button>
               </div>
             )}

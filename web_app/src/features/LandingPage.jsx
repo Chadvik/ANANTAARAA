@@ -1,60 +1,78 @@
 import React from "react";
-import { useNavigate } from "react-router-dom";
-import { Sparkles, ChevronRight, Atom } from "lucide-react";
-import { Levitating, MagneticButton } from "../components/ui/Shared";
+import { Compass, Atom, ArrowRight, Star } from "lucide-react";
+import { Levitating } from "../components/ui/Shared";
 
-export const LandingPage = () => {
-  const navigate = useNavigate();
-
+export const LandingPage = ({ onSelectMode, userName }) => {
   return (
-    <div className="min-h-screen w-full flex items-center justify-center relative overflow-hidden py-20">
-      <div className="text-center max-w-4xl z-10 px-6">
-        <Levitating>
-          <div className="inline-flex items-center justify-center p-3 rounded-full bg-white/5 border border-white/10 mb-8 animate-float backdrop-blur-md hover:bg-white/10 transition-colors cursor-default">
-            <Sparkles size={16} className="text-[#D4A574] mr-2 animate-pulse" />
-            <span className="text-[#D4A574] text-xs font-bold tracking-widest uppercase">
-              Web Platform v2.0
-            </span>
-          </div>
-        </Levitating>
-        <h1 className="text-4xl md:text-6xl font-serif font-bold text-white mb-6 leading-tight drop-shadow-2xl animate-slide-up">
-          Ancient Wisdom Meets <br />
-          <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#D4A574] via-[#FCD34D] to-[#C4956F] animate-gradient-x">
-            Modern Technology
-          </span>
-        </h1>
-        <p
-          className="text-base md:text-lg text-slate-300 mb-12 max-w-2xl mx-auto font-light leading-relaxed animate-slide-up"
-          style={{ animationDelay: "0.2s" }}
-        >
-          Explore Jantar Mantar in 3D, simulate astronomical calculations with
-          scientific precision, and access a global community of researchers.
-        </p>
+    <div className="min-h-screen flex items-center justify-center relative p-6">
+      <div className="max-w-6xl w-full grid grid-cols-1 md:grid-cols-2 gap-8 relative z-10">
         
-        {/* Navigation Buttons */}
-        <div
-          className="flex flex-col md:flex-row items-center justify-center gap-6 animate-slide-up"
-          style={{ animationDelay: "0.4s" }}
-        >
-          <MagneticButton onClick={() => navigate("/heritage")}>
-            <div className="group relative px-8 py-4 bg-[#D4A574] text-[#2D3E5F] rounded-full font-bold tracking-wide overflow-hidden hover:shadow-[0_0_40px_rgba(212,165,116,0.5)] transition-all w-full md:w-auto">
-              <span className="relative z-10 flex items-center justify-center gap-2">
-                Start Heritage Tour{" "}
-                <ChevronRight
-                  size={18}
-                  className="group-hover:translate-x-1 transition-transform"
-                />
-              </span>
-              <div className="absolute inset-0 bg-white/30 translate-y-full group-hover:translate-y-0 transition-transform duration-300"></div>
-            </div>
-          </MagneticButton>
-          
-          <MagneticButton onClick={() => navigate("/scientist")}>
-            <div className="px-8 py-4 bg-transparent border border-white/20 text-white rounded-full font-bold tracking-wide hover:bg-white/5 transition-all hover:border-[#06B6D4] hover:text-[#06B6D4] flex items-center justify-center gap-2 group w-full md:w-auto">
-              <Atom size={18} className="group-hover:spin-slow" /> Scientist Lab
-            </div>
-          </MagneticButton>
+        {/* Intro Text */}
+        <div className="col-span-1 md:col-span-2 text-center mb-8">
+          <Levitating>
+             <h1 className="text-5xl md:text-7xl font-serif font-bold text-white mb-4 tracking-tight">
+               ANANTAARAA
+             </h1>
+          </Levitating>
+          <p className="text-white/60 text-lg">
+            {userName ? `Welcome back, ${userName}` : "Unlock Bharat's Astronomical Heritage"}
+          </p>
+          <div className="h-1 w-24 bg-[#D4A574] mx-auto mt-6 rounded-full"></div>
         </div>
+
+        {/* Heritage Card */}
+        <div 
+          onClick={() => onSelectMode('heritage')}
+          className="group relative h-[400px] bg-[#1e293b]/80 backdrop-blur-xl border border-[#D4A574]/30 rounded-3xl overflow-hidden cursor-pointer transition-all duration-500 hover:scale-[1.02] hover:shadow-[0_0_50px_rgba(212,165,116,0.2)]"
+        >
+          <div className="absolute inset-0 bg-gradient-to-b from-transparent to-[#0f172a] z-10"></div>
+          {/* Static image for visual consistency */}
+          <img 
+            src="https://images.unsplash.com/photo-1590050752117-238cb0fb12b1?q=80&w=1935&auto=format&fit=crop" 
+            className="absolute inset-0 w-full h-full object-cover opacity-60 group-hover:opacity-80 transition-opacity duration-700"
+            alt="Heritage"
+          />
+          
+          <div className="absolute bottom-0 left-0 right-0 p-8 z-20">
+            <div className="w-14 h-14 bg-[#D4A574] rounded-full flex items-center justify-center mb-4 group-hover:scale-110 transition-transform shadow-lg">
+              <Compass size={32} className="text-[#0f172a]" />
+            </div>
+            <h2 className="text-3xl font-serif font-bold text-white mb-2">Heritage Mode</h2>
+            <p className="text-white/70 text-sm mb-6 leading-relaxed">
+              Explore ancient Vedic astronomy, Jantar Mantar simulations, Hindu Calendar, and Kundali generation.
+            </p>
+            <div className="flex items-center gap-2 text-[#D4A574] font-bold uppercase text-xs tracking-widest group-hover:gap-4 transition-all">
+              Enter Heritage <ArrowRight size={14} />
+            </div>
+          </div>
+        </div>
+
+        {/* Scientific Card */}
+        <div 
+          onClick={() => onSelectMode('scientific')}
+          className="group relative h-[400px] bg-[#1e293b]/80 backdrop-blur-xl border border-[#06B6D4]/30 rounded-3xl overflow-hidden cursor-pointer transition-all duration-500 hover:scale-[1.02] hover:shadow-[0_0_50px_rgba(6,182,212,0.2)]"
+        >
+          <div className="absolute inset-0 bg-gradient-to-b from-transparent to-[#0f172a] z-10"></div>
+          <img 
+            src="https://images.unsplash.com/photo-1451187580459-43490279c0fa?q=80&w=2072&auto=format&fit=crop" 
+            className="absolute inset-0 w-full h-full object-cover opacity-60 group-hover:opacity-80 transition-opacity duration-700"
+            alt="Scientific"
+          />
+          
+          <div className="absolute bottom-0 left-0 right-0 p-8 z-20">
+            <div className="w-14 h-14 bg-[#06B6D4] rounded-full flex items-center justify-center mb-4 group-hover:scale-110 transition-transform shadow-lg">
+              <Atom size={32} className="text-white" />
+            </div>
+            <h2 className="text-3xl font-serif font-bold text-white mb-2">Scientific Mode</h2>
+            <p className="text-white/70 text-sm mb-6 leading-relaxed">
+              Access modern data analysis, physics simulations, 3D instrument builders, and comparison labs.
+            </p>
+            <div className="flex items-center gap-2 text-[#06B6D4] font-bold uppercase text-xs tracking-widest group-hover:gap-4 transition-all">
+              Enter Lab <ArrowRight size={14} />
+            </div>
+          </div>
+        </div>
+
       </div>
     </div>
   );
