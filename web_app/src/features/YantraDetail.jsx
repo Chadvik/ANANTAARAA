@@ -44,6 +44,33 @@ const SIMULATOR_PATHS = {
   chakra: "/chakra_yantra.html",
 };
 
+const CHAKRA_FORMULA_TABLE = [
+  {
+    formula: "θ = φ",
+    purpose: "Ring tilt equals local latitude for equatorial alignment.",
+  },
+  {
+    formula: "HA (°) = 15 × HA (hours)",
+    purpose: "Hour angle time to degrees (1h = 15°).",
+  },
+  {
+    formula: "HA = LST - α",
+    purpose: "Hour angle from local sidereal time and RA.",
+  },
+  {
+    formula: "R = 90° - δ",
+    purpose: "Co-declination from measured declination δ.",
+  },
+  {
+    formula: "s = (θ / 360°) × πD",
+    purpose: "Arc length for ring markings at angle θ and diameter D.",
+  },
+  {
+    formula: "1 ghati = 15°",
+    purpose: "Traditional scale: 24 ghatis = 360° circle.",
+  },
+];
+
 export const YantraDetail = ({ yantra, onBack }) => {
   const navigate = useNavigate();
   
@@ -630,6 +657,36 @@ export const YantraDetail = ({ yantra, onBack }) => {
                 </h3>
                 <p className="text-sm text-white/70 leading-relaxed">{yantra.details?.theory}</p>
               </div>
+
+              {yantra.id === "chakra" && (
+                <div className="space-y-3">
+                  <h3 className="text-xs uppercase tracking-[0.6em] text-[#06B6D4] font-bold">
+                    Chakra Yantra Formulas
+                  </h3>
+                  <div className="overflow-x-auto rounded-2xl border border-white/10 bg-white/5">
+                    <table className="min-w-full text-left text-sm text-white/80">
+                      <thead className="text-[11px] uppercase tracking-[0.3em] text-white/50 border-b border-white/10">
+                        <tr>
+                          <th className="px-4 py-3 font-semibold">Formula</th>
+                          <th className="px-4 py-3 font-semibold">Purpose</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {CHAKRA_FORMULA_TABLE.map((row, idx) => (
+                          <tr key={row.formula} className={idx % 2 === 0 ? "bg-white/5" : ""}>
+                            <td className="px-4 py-3 font-mono text-[13px] text-white">
+                              {row.formula}
+                            </td>
+                            <td className="px-4 py-3 leading-relaxed">
+                              {row.purpose}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
 
               {yantra.details?.formula && (
                 <FormulaDisplay formula={yantra.details.formula} />
