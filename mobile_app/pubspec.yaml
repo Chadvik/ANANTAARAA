@@ -114,6 +114,7 @@ flutter:
     - assets/Nadi_Valayaya_Gaurav_OP.html
     - assets/rama_samrat_yantra.html
     - assets/stellarium/stellarium_view.html
+    - assets/moon_phase_widget.html
     # Planetary motion (काल चक्र / khagol) assets
     # Copy the entire `web_app/public/khagol` folder into `mobile_app/assets/khagol`
     # so that `assets/khagol/chakra.html` and its JS/CSS bundles are available.

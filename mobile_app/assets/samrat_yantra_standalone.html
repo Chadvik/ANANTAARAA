@@ -12,6 +12,51 @@
             }
         }
     </script>
+    <style>
+        .dimension-label {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 16px;
+            font-weight: 700;
+            color: #f59e0b !important;
+            background: linear-gradient(135deg, rgba(15, 23, 42, 0.98) 0%, rgba(30, 41, 59, 0.98) 100%) !important;
+            padding: 8px 12px;
+            border-radius: 8px;
+            border: 2px solid rgba(245, 158, 11, 0.8) !important;
+            white-space: nowrap;
+            pointer-events: none;
+            text-shadow: 0 0 12px rgba(245, 158, 11, 1), 0 2px 4px rgba(0, 0, 0, 0.9);
+            backdrop-filter: blur(8px);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.7), 0 0 30px rgba(245, 158, 11, 0.5);
+            transform: translateZ(0);
+            user-select: none;
+            transition: all 0.2s ease;
+            display: block !important;
+            visibility: visible !important;
+            opacity: 1 !important;
+            position: absolute;
+            z-index: 1000;
+            min-width: 60px;
+            text-align: center;
+        }
+        .dimension-label:hover {
+            border-color: rgba(245, 158, 11, 1) !important;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.9), 0 0 40px rgba(245, 158, 11, 0.7);
+        }
+        .dimension-label .label-name {
+            font-size: 11px;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-right: 8px;
+            font-weight: 600;
+        }
+        .dimension-label .label-value {
+            color: #f59e0b;
+            font-size: 18px;
+            font-weight: 700;
+            text-shadow: 0 0 15px rgba(245, 158, 11, 1.2);
+        }
+    </style>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;700&display=swap');
@@ -459,6 +504,87 @@
                 </button>
             </div>
 
+            <!-- SECTION 3: MATHEMATICAL CALCULATIONS -->
+            <div class="data-card" style="border-color: var(--accent);">
+                <div class="card-label">
+                    <span>Mathematical Calculations</span>
+                    <span style="font-size: 1.2rem;">📐</span>
+                </div>
+                
+                <!-- BASE LENGTH INPUT -->
+                <div class="slider-group">
+                    <div class="slider-header">
+                        <span class="slider-label">Base of Gnomon (L)</span>
+                        <span class="slider-value" id="calc-base-length">280</span>
+                    </div>
+                    <input type="range" id="calcBaseLength" min="100" max="500" step="1" value="280" 
+                           oninput="updateCalculations()">
+                </div>
+
+                <!-- CALCULATION DISPLAY -->
+                <div style="margin-top: 16px; padding: 12px; background: rgba(0,0,0,0.3); border-radius: 8px; border: 1px solid var(--border);">
+                    <div style="font-size: 0.7rem; color: var(--text-muted); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px;">
+                        Formula
+                    </div>
+                    <div style="font-family: 'JetBrains Mono', monospace; font-size: 0.9rem; color: var(--accent); margin-bottom: 12px; padding: 8px; background: rgba(245, 158, 11, 0.1); border-radius: 4px;">
+                        H = L × tan(φ)
+                    </div>
+                    
+                    <div style="font-size: 0.7rem; color: var(--text-muted); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px;">
+                        Step-by-Step Calculation
+                    </div>
+                    <div style="font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; color: var(--text-main); line-height: 1.8;">
+                        <div style="margin-bottom: 6px;">
+                            <span style="color: var(--text-muted);">Given:</span><br>
+                            <span style="color: var(--accent);">L</span> = <span id="calc-L-value">280</span> units<br>
+                            <span style="color: var(--accent);">φ</span> = <span id="calc-lat-value">26.9</span>° = <span id="calc-lat-rad">0.469</span> radians
+                        </div>
+                        <div style="margin: 8px 0; padding: 8px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);">
+                            <span style="color: var(--text-muted);">Substituting:</span><br>
+                            H = <span id="calc-L-sub">280</span> × tan(<span id="calc-lat-sub">0.469</span>)
+                        </div>
+                        <div style="margin-top: 6px;">
+                            <span style="color: var(--text-muted);">Calculating:</span><br>
+                            H = <span id="calc-L-calc">280</span> × <span id="calc-tan-value">0.506</span>
+                        </div>
+                    </div>
+                    
+                    <div style="margin-top: 12px; padding-top: 12px; border-top: 2px solid var(--accent);">
+                        <div style="font-size: 0.7rem; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px;">
+                            Final Output
+                        </div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                            <div style="background: rgba(245, 158, 11, 0.15); padding: 8px; border-radius: 6px; border: 1px solid var(--accent);">
+                                <div style="font-size: 0.7rem; color: var(--text-muted);">Height (H)</div>
+                                <div style="font-family: 'JetBrains Mono', monospace; font-size: 1.1rem; font-weight: 700; color: var(--accent);" id="calc-height-result">141.7</div>
+                                <div style="font-size: 0.65rem; color: var(--text-muted);">units</div>
+                            </div>
+                            <div style="background: rgba(245, 158, 11, 0.15); padding: 8px; border-radius: 6px; border: 1px solid var(--accent);">
+                                <div style="font-size: 0.7rem; color: var(--text-muted);">Base Length (L)</div>
+                                <div style="font-family: 'JetBrains Mono', monospace; font-size: 1.1rem; font-weight: 700; color: var(--accent);" id="calc-base-result">280</div>
+                                <div style="font-size: 0.65rem; color: var(--text-muted);">units</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- CROSS VALIDATION -->
+                    <div style="margin-top: 12px; padding: 10px; background: rgba(34, 197, 94, 0.1); border-radius: 6px; border: 1px solid rgba(34, 197, 94, 0.3);">
+                        <div style="font-size: 0.7rem; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px;">
+                            Cross Validation
+                        </div>
+                        <div style="font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; color: #22c55e; line-height: 1.6;">
+                            <div>L = H / tan(φ)</div>
+                            <div style="margin-top: 4px;">
+                                <span id="calc-validate-L">280</span> = <span id="calc-validate-H">141.7</span> / <span id="calc-validate-tan">0.506</span>
+                            </div>
+                            <div style="margin-top: 4px; color: #22c55e; font-weight: 600;">
+                                ✓ Verified: <span id="calc-validate-result">280.0</span> ≈ <span id="calc-validate-expected">280</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <div style="font-size: 0.7rem; color: #475569; text-align: center;">
                 Interactive 3D Simulation • Scroll to Zoom
             </div>
@@ -470,6 +596,7 @@
         import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
         import { FontLoader } from 'three/addons/loaders/FontLoader.js';
         import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
+        import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 
         // --- Configuration & Constants ---
         const IST_MERIDIAN = 82.5; 
@@ -519,6 +646,25 @@
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         document.getElementById('canvas-container').appendChild(renderer.domElement);
 
+        // CSS2D Renderer for dimension labels
+        let labelRenderer;
+        try {
+            labelRenderer = new CSS2DRenderer();
+            labelRenderer.setSize(window.innerWidth, window.innerHeight);
+            labelRenderer.domElement.style.position = 'absolute';
+            labelRenderer.domElement.style.top = '0';
+            labelRenderer.domElement.style.left = '0';
+            labelRenderer.domElement.style.width = '100%';
+            labelRenderer.domElement.style.height = '100%';
+            labelRenderer.domElement.style.pointerEvents = 'none';
+            labelRenderer.domElement.style.zIndex = '100';
+            document.getElementById('canvas-container').appendChild(labelRenderer.domElement);
+            console.log('CSS2DRenderer initialized successfully');
+        } catch (error) {
+            console.error('Failed to initialize CSS2DRenderer:', error);
+            labelRenderer = null;
+        }
+
         const controls = new OrbitControls(camera, renderer.domElement);
         controls.enableDamping = true;
         controls.dampingFactor = 0.05;
@@ -530,6 +676,10 @@
         const yantraGroup = new THREE.Group();
         scene.add(yantraGroup);
 
+        // Group to hold dimension labels
+        const labelGroup = new THREE.Group();
+        scene.add(labelGroup);
+
         // --- Loader ---
         const loader = new FontLoader();
         loader.load('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/fonts/helvetiker_bold.typeface.json', function (response) {
@@ -537,7 +687,104 @@
             document.getElementById('loading').style.display = 'none';
             buildSamratYantra(); 
             updateSun();
+            updateCalculations(); // Initialize calculation display
         });
+
+        // --- Helper function to create dimension labels ---
+        function createDimensionLabel(name, value, unit = '') {
+            try {
+                const div = document.createElement('div');
+                div.className = 'dimension-label';
+                div.innerHTML = `<span class="label-name">${name}</span><span class="label-value">${value}${unit}</span>`;
+                
+                // Force visibility
+                div.style.display = 'block';
+                div.style.visibility = 'visible';
+                div.style.opacity = '1';
+                div.style.position = 'absolute';
+                
+                const label = new CSS2DObject(div);
+                label.layers.set(0); // Ensure labels are visible
+                
+                // Ensure label element is visible
+                if (label.element) {
+                    label.element.style.display = 'block';
+                    label.element.style.visibility = 'visible';
+                    label.element.style.opacity = '1';
+                }
+                
+                console.log('Created label:', name, value + unit, 'at position will be set later');
+                return label;
+            } catch (error) {
+                console.error('Error creating label:', error, name, value);
+                return null;
+            }
+        }
+
+        // Clean up labels properly
+        function cleanupLabels() {
+            // Labels are now in root, so they'll be cleaned up with root
+            // But we also need to clean up labelGroup if it has any
+            while(labelGroup.children.length > 0) {
+                const child = labelGroup.children[0];
+                if(child.element && child.element.parentNode) {
+                    child.element.parentNode.removeChild(child.element);
+                }
+                labelGroup.remove(child);
+            }
+        }
+
+        // --- Calculation Display Update ---
+        window.updateCalculations = function() {
+            const baseLengthEl = document.getElementById('calcBaseLength');
+            if(!baseLengthEl) return; // Safety check
+            
+            const baseLength = parseFloat(baseLengthEl.value) || CONFIG.baseLength;
+            const lat = CONFIG.lat;
+            const latRad = THREE.MathUtils.degToRad(lat);
+            const tanLat = Math.tan(latRad);
+            const height = baseLength * tanLat;
+            
+            // Helper function to safely update element
+            const updateEl = (id, text) => {
+                const el = document.getElementById(id);
+                if(el) el.innerText = text;
+            };
+            
+            // Update input display
+            updateEl('calc-base-length', baseLength.toFixed(0));
+            
+            // Update formula values
+            updateEl('calc-L-value', baseLength.toFixed(0));
+            updateEl('calc-lat-value', lat.toFixed(1));
+            updateEl('calc-lat-rad', latRad.toFixed(3));
+            
+            // Update substitution
+            updateEl('calc-L-sub', baseLength.toFixed(0));
+            updateEl('calc-lat-sub', latRad.toFixed(3));
+            
+            // Update calculation
+            updateEl('calc-L-calc', baseLength.toFixed(0));
+            updateEl('calc-tan-value', tanLat.toFixed(3));
+            
+            // Update final output
+            updateEl('calc-height-result', height.toFixed(1));
+            updateEl('calc-base-result', baseLength.toFixed(0));
+            
+            // Cross validation: L = H / tan(φ)
+            const validatedL = height / tanLat;
+            updateEl('calc-validate-L', baseLength.toFixed(0));
+            updateEl('calc-validate-H', height.toFixed(1));
+            updateEl('calc-validate-tan', tanLat.toFixed(3));
+            updateEl('calc-validate-result', validatedL.toFixed(1));
+            updateEl('calc-validate-expected', baseLength.toFixed(0));
+            
+            // Update CONFIG and rebuild if needed
+            if(CONFIG.baseLength !== baseLength) {
+                CONFIG.baseLength = baseLength;
+                if(font) buildSamratYantra();
+            }
+        };
 
         // --- Builder ---
         function buildSamratYantra() {
@@ -546,6 +793,9 @@
                 if(child.geometry) child.geometry.dispose();
                 yantraGroup.remove(child); 
             }
+
+            // Clear existing labels
+            cleanupLabels();
 
             const root = new THREE.Group();
             const latRad = THREE.MathUtils.degToRad(CONFIG.lat);
@@ -684,6 +934,33 @@
                 root.add(marks);
             }
             createSolidWing(true); createSolidWing(false);
+            
+            // --- Add Dimension Labels to root BEFORE rotation ---
+            // Labels will rotate with the geometry, positioned in local coordinate system
+            // Coordinate system: X=horizontal (base), Y=vertical (height), Z=depth (width)
+            
+            // Helper to safely add labels
+            const addLabel = (label, x, y, z) => {
+                if (label) {
+                    label.position.set(x, y, z);
+                    root.add(label);
+                }
+            };
+            
+            // 1. Base Length (L) - at midpoint of base, slightly below
+            addLabel(createDimensionLabel('L', L.toFixed(0), ''), L/2, -12, 0);
+
+            // 2. Height (H) - at midpoint of height, to the left side
+            addLabel(createDimensionLabel('H', H.toFixed(1), ''), -18, H/2, 0);
+
+            // 3. Latitude Angle (φ) - at the vertex showing the angle
+            addLabel(createDimensionLabel('φ', CONFIG.lat.toFixed(1), '°'), -22, 12, 0);
+            
+            // Debug: Log label creation
+            const labelCount = root.children.filter(c => c instanceof CSS2DObject).length;
+            console.log('Dimension labels created:', labelCount, '- L:', L.toFixed(0), 'H:', H.toFixed(1), 'φ:', CONFIG.lat.toFixed(1) + '°');
+            
+            // Now rotate the root (labels rotate with it)
             root.rotation.x = -Math.PI / 2;
             yantraGroup.add(root);
 
@@ -918,6 +1195,7 @@
 
             if(font) buildSamratYantra(); 
             updateSun();
+            updateCalculations(); // Update calculations when latitude changes
         };
 
         window.applyManualCoords = () => {
@@ -941,13 +1219,21 @@
                 document.getElementById('slider-lat-val').innerText = `${val.toFixed(1)}°`;
                 if(font) buildSamratYantra(); 
                 updateSun();
+                updateCalculations(); // Update calculations when latitude changes
             });
+            
+            // Sync base length slider with CONFIG
+            const baseLengthSlider = document.getElementById('calcBaseLength');
+            if(baseLengthSlider) {
+                baseLengthSlider.value = CONFIG.baseLength;
+            }
         });
 
         window.addEventListener('resize', () => {
             camera.aspect = window.innerWidth/window.innerHeight;
             camera.updateProjectionMatrix();
             renderer.setSize(window.innerWidth, window.innerHeight);
+            labelRenderer.setSize(window.innerWidth, window.innerHeight);
         });
 
         // --- GEMINI LLM ---
@@ -1025,7 +1311,14 @@
             history.scrollTop = history.scrollHeight;
         };
 
-        function loop() { requestAnimationFrame(loop); controls.update(); renderer.render(scene, camera); }
+        function loop() { 
+            requestAnimationFrame(loop); 
+            controls.update(); 
+            renderer.render(scene, camera);
+            if (labelRenderer) {
+                labelRenderer.render(scene, camera);
+            }
+        }
         loop();
 
     </script>

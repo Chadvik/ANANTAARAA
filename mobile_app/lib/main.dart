@@ -70,6 +70,7 @@ class MainScreen extends StatefulWidget {
 
 class _MainScreenState extends State<MainScreen> {
   bool _voiceAssistantInitialized = false;
+  bool _isPanoramaFullscreen = false;
 
   Future<bool> _handleBack(AppViewModel viewModel) async {
     // Allow default behaviour while still initializing/authenticating
@@ -147,6 +148,16 @@ class _MainScreenState extends State<MainScreen> {
   Widget build(BuildContext context) {
     return Consumer<AppViewModel>(
       builder: (context, viewModel, _) {
+        // Reset panorama fullscreen state if not on panorama screen
+        if (viewModel.currentScreen != AppScreen.panorama && _isPanoramaFullscreen) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) {
+              setState(() {
+                _isPanoramaFullscreen = false;
+              });
+            }
+          });
+        }
         // Initial loading (Auth Service Setup)
         if (!viewModel.isAuthReady) {
           return Scaffold(
@@ -221,8 +232,8 @@ class _MainScreenState extends State<MainScreen> {
                 // Content (rendered first, behind menu)
                 Column(
                   children: [
-                    // Header (only if no yantra selected)
-                    if (viewModel.selectedYantra == null)
+                    // Header (only if no yantra selected and panorama not in fullscreen)
+                    if (viewModel.selectedYantra == null && !_isPanoramaFullscreen)
                       SafeArea(
                         bottom: false,
                         child: Container(
@@ -326,8 +337,8 @@ class _MainScreenState extends State<MainScreen> {
                     ),
                   ],
                 ),
-                // Bottom Navigation
-                if (viewModel.selectedYantra == null)
+                // Bottom Navigation (hide when panorama is in fullscreen)
+                if (viewModel.selectedYantra == null && !_isPanoramaFullscreen)
                   Positioned(
                     bottom: 0,
                     left: 0,
@@ -420,7 +431,15 @@ class _MainScreenState extends State<MainScreen> {
         return const HinduCalendarScreen();
       case AppScreen.panorama:
         return PanoramaScreen(
-          onBack: () => viewModel.navigateToScreen(AppScreen.home),
+          onBack: () {
+            _isPanoramaFullscreen = false;
+            viewModel.navigateToScreen(AppScreen.home);
+          },
+          onFullscreenChanged: (isFullscreen) {
+            setState(() {
+              _isPanoramaFullscreen = isFullscreen;
+            });
+          },
         );
       case AppScreen.kundali:
         return KundaliGeneratorScreen(
