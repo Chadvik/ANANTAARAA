@@ -48,6 +48,7 @@ const SIMULATOR_PATHS = {
   nadi: "nadi_valaya.html",
   digamsa: "digamsa_yantra.html",
   chakra: "chakra_yantra.html",
+  "jai-prakash": "jai_prakash.html",
 };
 
 export const YantraDetail = ({ yantra, onBack }) => {
@@ -55,12 +56,12 @@ export const YantraDetail = ({ yantra, onBack }) => {
   
   // Samrat parameters
   const [solarTime, setSolarTime] = useState(9.0);
-  const [declination, setDeclination] = useState(0.0);
+  const [declination] = useState(0.0);
   
   // Shanku parameters
   const [latitude, setLatitude] = useState(26.92);
   const [longitude, setLongitude] = useState(75.78);
-  const [dayOfYear, setDayOfYear] = useState(() => {
+  const [dayOfYear] = useState(() => {
     const now = new Date();
     const start = new Date(now.getFullYear(), 0, 0);
     return Math.floor((now - start) / (1000 * 60 * 60 * 24));
@@ -83,7 +84,7 @@ export const YantraDetail = ({ yantra, onBack }) => {
   const [chakraPanelOpen, setChakraPanelOpen] = useState(true);
   
   // Common state
-  const [isPlaying, setIsPlaying] = useState(false);
+  const [isPlaying] = useState(false);
   const [calculations, setCalculations] = useState({
     shadowLen: yantra.baseShadow || 1.45,
     azimuth: yantra.baseAzimuth || 210,
@@ -268,7 +269,22 @@ export const YantraDetail = ({ yantra, onBack }) => {
         { label: "Altitude", value: `${formatValue(findings.altitude, 1)}°`, color: "#06B6D4" },
       ];
     }
-  }, [htmlFindings, calculations, isShanku, isNadi, isRama, sunPath]);
+  }, [
+    htmlFindings,
+    calculations,
+    isShanku,
+    isNadi,
+    isRama,
+    sunPath,
+    isDigamsa,
+    digamsaStarAz,
+    digamsaObserverAz,
+    digamsaStringAz,
+    isChakra,
+    chakraHourAngle,
+    chakraDeclination,
+    latitude,
+  ]);
 
   // Auto-play animations
   useEffect(() => {
@@ -349,14 +365,7 @@ export const YantraDetail = ({ yantra, onBack }) => {
         dayOfYear: dayOfYear,
         timeOfDay: timeOfDay,
       };
-      
-      // Use findings from HTML if available
-      const currentFindings = htmlFindings || {
-        shadowLength: calculations.shadowLen,
-        azimuth: calculations.azimuth,
-        altitude: calculations.altitude,
-      };
-      
+
       await generateYantraPDF(yantra, params);
     } catch (error) {
       console.error("Error generating Shanku Builder PDF:", error);
@@ -415,35 +424,6 @@ export const YantraDetail = ({ yantra, onBack }) => {
     }
   };
 
-  const analysisContext = useMemo(
-    () => ({
-      id: yantra.id,
-      name: yantra.name,
-      subtitle: yantra.subtitle,
-      solarTime,
-      declination,
-      latitude,
-      longitude,
-      dayOfYear,
-      timeOfDay,
-      sunPath,
-      calculations,
-    }),
-    [
-      yantra.id,
-      yantra.name,
-      yantra.subtitle,
-      solarTime,
-      declination,
-      latitude,
-      longitude,
-      dayOfYear,
-      timeOfDay,
-      sunPath,
-      calculations,
-    ]
-  );
-
   return (
     <div className="relative min-h-screen bg-[#030712] text-white overflow-hidden">
       {/* Ambient background */}
@@ -478,50 +458,49 @@ export const YantraDetail = ({ yantra, onBack }) => {
           
           {/* Downloads in Header */}
           <div className="flex flex-row md:flex-col gap-2 w-full md:w-auto md:min-w-[200px]">
-            {(isSamrat || isNadi) && (
-          <div className="flex flex-row md:flex-col gap-2 w-full md:w-auto md:min-w-[220px]">
-            {/* Construction guide for all yantras */}
-            <button
-              onClick={handleDownloadConstructionPDF}
-              className="flex-1 md:flex-none px-4 py-2.5 rounded-xl border border-[#fbbf24]/50 bg-[#fbbf24]/10 hover:bg-[#fbbf24]/20 flex items-center justify-center gap-2 text-sm font-semibold transition-colors text-[#fbbf24]"
-              title="Download construction-ready guide"
-            >
-              <Download size={16} />
-              <span className="hidden sm:inline">Construction Guide</span>
-              <span className="sm:hidden">Guide</span>
-            </button>
+        {(isSamrat || isNadi) && (
+          <button
+            onClick={handleDownloadConstructionPDF}
+            className="flex-1 md:flex-none px-4 py-2.5 rounded-xl border border-[#fbbf24]/50 bg-[#fbbf24]/10 hover:bg-[#fbbf24]/20 flex items-center justify-center gap-2 text-sm font-semibold transition-colors text-[#fbbf24]"
+            title="Download construction-ready guide"
+          >
+            <Download size={16} />
+            <span className="hidden sm:inline">Construction Guide</span>
+            <span className="sm:hidden">Guide</span>
+          </button>
+        )}
 
-            {isShanku && (
-              <button
-                onClick={handleDownloadShankuBuilderPDF}
-                className="flex-1 md:flex-none px-4 py-2.5 rounded-xl border border-[#06B6D4]/50 bg-[#06B6D4]/10 hover:bg-[#06B6D4]/20 flex items-center justify-center gap-2 text-sm font-semibold transition-colors text-[#06B6D4]"
-              >
-                <FileText size={16} />
-                <span className="hidden sm:inline">Shanku Builder</span>
-                <span className="sm:hidden">Builder</span>
-              </button>
-            )}
+        {isShanku && (
+          <button
+            onClick={handleDownloadShankuBuilderPDF}
+            className="flex-1 md:flex-none px-4 py-2.5 rounded-xl border border-[#06B6D4]/50 bg-[#06B6D4]/10 hover:bg-[#06B6D4]/20 flex items-center justify-center gap-2 text-sm font-semibold transition-colors text-[#06B6D4]"
+          >
+            <FileText size={16} />
+            <span className="hidden sm:inline">Shanku Builder</span>
+            <span className="sm:hidden">Builder</span>
+          </button>
+        )}
 
-            <button
-              onClick={handleDownloadPDF}
-              className="flex-1 md:flex-none px-4 py-2.5 rounded-xl border border-white/20 bg-white/5 hover:bg-white/10 flex items-center justify-center gap-2 text-sm font-semibold transition-colors"
-            >
-              <FileText size={16} />
-              <span className="hidden sm:inline">PDF Brief</span>
-              <span className="sm:hidden">PDF</span>
-            </button>
+        <button
+          onClick={handleDownloadPDF}
+          className="flex-1 md:flex-none px-4 py-2.5 rounded-xl border border-white/20 bg-white/5 hover:bg-white/10 flex items-center justify-center gap-2 text-sm font-semibold transition-colors"
+        >
+          <FileText size={16} />
+          <span className="hidden sm:inline">PDF Brief</span>
+          <span className="sm:hidden">PDF</span>
+        </button>
 
-            {isSamrat && (
-              <button
-                onClick={handleOpenBlueprint}
-                className="flex-1 md:flex-none px-4 py-2.5 rounded-xl bg-[#f59e0b] hover:bg-[#d97706] text-[#0f172a] flex items-center justify-center gap-2 text-sm font-bold transition-all shadow-lg hover:shadow-xl hover:scale-105"
-                title="Generate printable blueprint with formulas and cutouts"
-              >
-                <Scissors size={16} />
-                <span className="hidden sm:inline">Generate Blueprint</span>
-                <span className="sm:hidden">Blueprint</span>
-              </button>
-            )}
+        {isSamrat && (
+          <button
+            onClick={handleOpenBlueprint}
+            className="flex-1 md:flex-none px-4 py-2.5 rounded-xl bg-[#f59e0b] hover:bg-[#d97706] text-[#0f172a] flex items-center justify-center gap-2 text-sm font-bold transition-all shadow-lg hover:shadow-xl hover:scale-105"
+            title="Generate printable blueprint with formulas and cutouts"
+          >
+            <Scissors size={16} />
+            <span className="hidden sm:inline">Generate Blueprint</span>
+            <span className="sm:hidden">Blueprint</span>
+          </button>
+        )}
 
             <button
               onClick={handleDownloadSTL}

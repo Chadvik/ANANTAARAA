@@ -14,11 +14,29 @@
             background: rgba(0, 0, 0, 0.85);
             padding: 20px;
             border-radius: 12px;
-            pointer-events: none;
+            pointer-events: auto;
             max-width: 400px;
             box-shadow: 0 8px 30px rgba(0,0,0,0.7);
             border-left: 5px solid #ffcc00;
         }
+        #info summary,
+        #controls summary {
+            font-weight: 700;
+            color: #ffcc00;
+            list-style: none;
+        }
+        #info summary::-webkit-details-marker,
+        #controls summary::-webkit-details-marker { display: none; }
+        #info summary::after,
+        #controls summary::after {
+            content: '▸';
+            margin-left: 8px;
+            font-size: 0.9rem;
+            color: #ccc;
+        }
+        #info[open] summary::after,
+        #controls[open] summary::after { content: '▾'; }
+        .panel-body { margin-top: 12px; pointer-events: auto; }
         h1 { margin: 0 0 10px 0; font-size: 1.5rem; color: #ffcc00; font-weight: 700; }
         p { margin: 8px 0; font-size: 0.9rem; line-height: 1.6; color: #ddd; }
         .highlight { color: #4db8ff; font-weight: bold; }
@@ -79,37 +97,43 @@
 
     <div id="loading">Constructing Masonry...</div>
 
-    <div id="info">
-        <h1>Jai Prakash Yantra</h1>
-        <p><strong>Detailed Architectural Model</strong></p>
-        <p>The visualization now perfectly captures the structure: **smooth, interlocking, radial sectors** that form seamless hemispheres, with **zero internal inscribed lines, grids, or scales.**</p>
-        <p>This structure accurately represents the complementary nature of the bowls (solid measuring surface vs. walkable open gaps) as per the authentic design.</p>
-        <div class="reading-box">
-            <div><strong>Shadow Reading:</strong></div>
-            <div id="readout">Aligning...</div>
+    <details id="info">
+        <summary>Jai Prakash Yantra — info</summary>
+        <div class="panel-body">
+            <h1>Jai Prakash Yantra</h1>
+            <p><strong>Detailed Architectural Model</strong></p>
+            <p>The visualization now perfectly captures the structure: **smooth, interlocking, radial sectors** that form seamless hemispheres, with **zero internal inscribed lines, grids, or scales.**</p>
+            <p>This structure accurately represents the complementary nature of the bowls (solid measuring surface vs. walkable open gaps) as per the authentic design.</p>
+            <div class="reading-box">
+                <div><strong>Shadow Reading:</strong></div>
+                <div id="readout">Aligning...</div>
+            </div>
         </div>
-    </div>
+    </details>
 
-    <div id="controls">
-        <div class="control-group">
-            <label>Time of Day (Hour)</label>
-            <input type="range" id="sunTime" min="6" max="18" step="0.02" value="10">
+    <details id="controls">
+        <summary>Controls</summary>
+        <div class="panel-body">
+            <div class="control-group">
+                <label>Time of Day (Hour)</label>
+                <input type="range" id="sunTime" min="6" max="18" step="0.02" value="10">
+            </div>
+            <div class="control-group">
+                <label>Season (Declination in °)</label>
+                <input type="range" id="sunSeason" min="-23.5" max="23.5" step="0.5" value="10">
+            </div>
+            <div id="timeDisplay" style="font-size: 0.9rem; color: #ccc; margin-top:8px;">
+                Time: 10:00 (600 mins)
+            </div>
+            <div id="shadowStatus" style="font-size: 0.9rem; color: #ccc; margin-top:6px;">
+                Active: Gap/Passage (no sector lit)
+            </div>
+            <div style="font-size: 0.8rem; color: #888; margin-top:10px;">
+                <p>Use the mouse or touch to rotate and zoom the view.</p>
+                <p>Adjust the sliders to see the ring's shadow (the red marker) trace the surfaces.</p>
+            </div>
         </div>
-        <div class="control-group">
-            <label>Season (Declination in °)</label>
-            <input type="range" id="sunSeason" min="-23.5" max="23.5" step="0.5" value="10">
-        </div>
-        <div id="timeDisplay" style="font-size: 0.9rem; color: #ccc; margin-top:8px;">
-            Time: 10:00 (600 mins)
-        </div>
-        <div id="shadowStatus" style="font-size: 0.9rem; color: #ccc; margin-top:6px;">
-            Active: Gap/Passage (no sector lit)
-        </div>
-        <div style="font-size: 0.8rem; color: #888; margin-top:10px;">
-            <p>Use the mouse or touch to rotate and zoom the view.</p>
-            <p>Adjust the sliders to see the ring's shadow (the red marker) trace the surfaces.</p>
-        </div>
-    </div>
+    </details>
 
     <script type="module">
         import * as THREE from 'three';
@@ -416,6 +440,20 @@
             readout.innerHTML = activeText;
             if (shadowStatus) {
                 shadowStatus.textContent = `Active: ${activeLabel}`;
+            }
+
+            // Share readings with parent (Yantra Detail) for live azimuth/altitude cards
+            if (window.parent && window.parent !== window) {
+                const safeAlt = (typeof alt === 'number' && !isNaN(alt)) ? alt : 0;
+                const safeAz = (typeof az === 'number' && !isNaN(az)) ? az : 0;
+
+                window.parent.postMessage({
+                    type: 'findings',
+                    findings: {
+                        altitude: safeAlt,
+                        azimuth: safeAz,
+                    },
+                }, '*');
             }
         }
 
