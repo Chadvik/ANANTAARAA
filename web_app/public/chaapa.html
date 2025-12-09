@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chaapa Yantra - The Analog Computer</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(to bottom, #87CEEB 0%, #E0F7FA 100%);
+        }
+
+        #canvas-container {
+            width: 100vw;
+            height: 100vh;
+            display: block;
+        }
+
+        /* Sidebar Styling */
+        #ui-layer {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            width: 380px;
+            max-height: 90vh;
+            overflow-y: auto;
+            color: #333;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.15);
+            pointer-events: auto;
+            scrollbar-width: thin;
+            transition: max-height 0.3s ease;
+        }
+
+        #ui-layer::-webkit-scrollbar { width: 8px; }
+        #ui-layer::-webkit-scrollbar-thumb { background-color: #c1c1c1; border-radius: 4px; }
+
+        .header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #D2691E;
+            padding-bottom: 8px;
+            margin-bottom: 10px;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 22px;
+            color: #8B4513;
+        }
+
+        #toggleBtn {
+            background: #8B4513;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 11px;
+            text-transform: uppercase;
+        }
+
+        #toggleBtn:hover { background: #5d4037; }
+
+        /* Classes for toggling visibility */
+        .details-section {
+            display: block;
+        }
+        
+        #ui-layer.collapsed .details-section {
+            display: none;
+        }
+
+        /* Standard text styling */
+        h2 {
+            font-size: 15px;
+            margin: 15px 0 8px 0;
+            color: #5d4037;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 1px solid #eee;
+        }
+
+        p {
+            font-size: 13px;
+            line-height: 1.5;
+            margin-bottom: 10px;
+            color: #444;
+            text-align: justify;
+        }
+
+        .highlight-box {
+            background: #fff8e1;
+            border-left: 4px solid #ffecb3;
+            padding: 10px;
+            margin: 10px 0;
+            font-size: 13px;
+        }
+
+        .controls {
+            background: #f1f8e9;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 5px; /* Reduced top margin for compact feel */
+            border: 1px solid #c5e1a5;
+        }
+
+        label {
+            font-weight: bold;
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            color: #33691e;
+        }
+
+        input[type=range] { width: 100%; cursor: pointer; }
+
+        .variable-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .var-card {
+            background: white;
+            padding: 8px;
+            border-radius: 4px;
+            border: 1px solid #e0e0e0;
+            text-align: center;
+        }
+
+        .var-name { display: block; font-size: 11px; color: #757575; font-weight: bold; }
+        .var-val { display: block; font-size: 16px; color: #d84315; font-weight: bold; margin-top: 2px; }
+        .var-sanskrit { font-style: italic; font-size: 10px; color: #888; }
+
+        .formula {
+            font-size: 14px;
+            text-align: center;
+            margin: 10px 0;
+            padding: 5px;
+            background: rgba(255,255,255,0.5);
+            border-radius: 4px;
+        }
+
+        #alignment-status {
+            text-align: center;
+            font-weight: bold;
+            margin-top: 10px;
+            font-size: 14px;
+            min-height: 20px;
+        }
+
+        #info-tooltip {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 10px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="ui-layer">
+        <div class="header-row">
+            <h1>Chaapa Yantra</h1>
+            <button id="toggleBtn">Hide Details</button>
+        </div>
+
+        <!-- INTRO TEXT (Collapsible) -->
+        <div class="details-section">
+            <p>
+                An analog computer operationalizing the geometry of the circle to solve problems of Spherical Astronomy and Terrestrial Surveying, as described in Bhaskaracharya's <em>Siddhanta Shiromani</em>.
+            </p>
+
+            <!-- Section 1: Hardware -->
+            <div class="highlight-box">
+                <strong>1. The Hardware (Yantra):</strong><br>
+                • Arc (Chaapa): Semi-circle (π radians).<br>
+                • Radius (Trijya): Scaling factor R.<br>
+                • Plumb Line (Lamba): The Vertical Axis (g).
+            </div>
+        </div>
+
+        <!-- CONTROLS (Always Visible) -->
+        <div class="controls">
+            <label for="tiltSlider">Tilt Stick to Sight Sun (Target: 30°)</label>
+            <input type="range" id="tiltSlider" min="0" max="90" value="0" step="0.1">
+            <div id="alignment-status" style="color:red;">NOT ALIGNED</div>
+            
+            <div class="variable-grid">
+                <div class="var-card">
+                    <span class="var-name">Instrument Reading</span>
+                    <span class="var-val" id="thetaVal">90.0°</span>
+                    <span class="var-sanskrit">θ (Zenith Dist)</span>
+                </div>
+                <div class="var-card">
+                    <span class="var-name">Calculated Altitude</span>
+                    <span class="var-val" id="alphaVal">0.0°</span>
+                    <span class="var-sanskrit">α (Unnata)</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- MATH DETAILS (Collapsible) -->
+        <div class="details-section">
+            <h2>3. Mathematical Algorithms</h2>
+            
+            <p><strong>A. Fundamental Transformation</strong><br>
+            The plumb line reading θ is the Zenith Distance (z).</p>
+            <div class="formula">
+                z = θ
+                Altitude (α) = 90° - θ
+            </div>
+
+            <p><strong>B. Terrestrial (Height)</strong><br>
+            Using <em>Trairashika</em> (Rule of Three) for a tower at distance d=100m.</p>
+            <div class="formula">
+                h = d × Jya(α)/Koti-jya(α) = d × tan(α)
+            </div>
+            <div class="variable-grid">
+                 <div class="var-card" style="grid-column: span 2; background: #e3f2fd; border-color: #90caf9;">
+                    <span class="var-name">Calculated Height (h)</span>
+                    <span class="var-val" id="heightVal" style="color:#1565c0;">--</span>
+                </div>
+            </div>
+
+            <!-- <p><strong>C. Key Algorithm (Triprashna)</strong><br>
+            Solving for Time (H) from Altitude (α):</p>
+            <div class="formula" style="font-size: 12px;">
+                cos(H) = (sin(α) - sin(φ)sin(δ)) / (cos(φ)cos(δ))
+            </div> -->
+        </div>
+    </div>
+
+    <div id="info-tooltip">
+        Drag to Rotate View • Scroll to Zoom
+    </div>
+
+    <div id="canvas-container"></div>
+
+    <script>
+        // --- UI TOGGLE LOGIC ---
+        const toggleBtn = document.getElementById('toggleBtn');
+        const uiLayer = document.getElementById('ui-layer');
+        
+        toggleBtn.addEventListener('click', () => {
+            uiLayer.classList.toggle('collapsed');
+            if (uiLayer.classList.contains('collapsed')) {
+                toggleBtn.innerText = "Show Details";
+            } else {
+                toggleBtn.innerText = "Hide Details";
+            }
+        });
+
+        // --- 1. Scene Setup ---
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0xE0F7FA, 0.02);
+
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 500);
+        camera.position.set(0, 5, 25); 
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        container.appendChild(renderer.domElement);
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.minDistance = 5;
+        controls.maxDistance = 50;
+
+        // --- 2. Lighting ---
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+        scene.add(ambientLight);
+
+        const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+        dirLight.position.set(5, 10, 10);
+        dirLight.castShadow = true;
+        scene.add(dirLight);
+
+        // --- 3. Materials ---
+        const woodMaterial = new THREE.MeshStandardMaterial({ 
+            color: 0x8B4513, 
+            roughness: 0.8,
+            metalness: 0.1
+        });
+
+        function createProtractorTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 1024;
+            canvas.height = 1024; 
+            const ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = '#B87333';
+            ctx.fillRect(0, 0, 1024, 1024);
+            const cx = 512;
+            const cy = 512; 
+            const rOuter = 500;
+            
+            ctx.strokeStyle = '#3e2723';
+            ctx.fillStyle = '#3e2723';
+            ctx.lineWidth = 5;
+            ctx.font = 'bold 40px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
+            for (let deg = 0; deg <= 180; deg++) {
+                const rad = (deg * Math.PI) / 180;
+                
+                let len = 25;
+                if (deg % 5 === 0) len = 50;
+                if (deg % 10 === 0) len = 70;
+
+                const x1 = cx + rOuter * Math.cos(rad);
+                const y1 = cy + rOuter * Math.sin(rad);
+                const x2 = cx + (rOuter - len) * Math.cos(rad);
+                const y2 = cy + (rOuter - len) * Math.sin(rad);
+
+                ctx.beginPath();
+                ctx.moveTo(x1, y1);
+                ctx.lineTo(x2, y2);
+                ctx.stroke();
+
+                if (deg % 10 === 0) {
+                    const tx = cx + (rOuter - len - 40) * Math.cos(rad);
+                    const ty = cy + (rOuter - len - 40) * Math.sin(rad);
+                    ctx.fillText(deg.toString(), tx, ty);
+                }
+            }
+             ctx.beginPath();
+             ctx.arc(cx, cy, rOuter, 0, Math.PI);
+             ctx.stroke();
+
+            const texture = new THREE.CanvasTexture(canvas);
+            return texture;
+        }
+
+        const copperMaterial = new THREE.MeshStandardMaterial({
+            map: createProtractorTexture(),
+            color: 0xffffff,
+            roughness: 0.5,
+            metalness: 0.4
+        });
+
+        const copperPlainMaterial = new THREE.MeshStandardMaterial({
+            color: 0xB87333,
+            roughness: 0.5,
+            metalness: 0.4
+        });
+
+        const stringMaterial = new THREE.LineBasicMaterial({ color: 0xeeeeee, linewidth: 2 });
+        const leadMaterial = new THREE.MeshStandardMaterial({ color: 0x4a4a4a, roughness: 0.5, metalness: 0.8 });
+
+        // --- 4. Building the Chaapa Yantra ---
+        const instrumentGroup = new THREE.Group();
+        scene.add(instrumentGroup);
+
+        const stickGeo = new THREE.BoxGeometry(14, 0.4, 0.4);
+        const stick = new THREE.Mesh(stickGeo, woodMaterial);
+        stick.castShadow = true;
+        stick.position.y = 0.2; 
+        instrumentGroup.add(stick);
+
+        // Add Sighting Laser (Child of stick)
+        const laserGeo = new THREE.BufferGeometry().setFromPoints([
+            new THREE.Vector3(0, 0, 0),
+            new THREE.Vector3(50, 0, 0) // Points right (Local X)
+        ]);
+        const laserMat = new THREE.LineBasicMaterial({ color: 0xff0000, transparent: true, opacity: 0.6 });
+        const laserLine = new THREE.Line(laserGeo, laserMat);
+        laserLine.position.y = 0.2; // Sit on top of stick
+        stick.add(laserLine);
+
+        const diskRadius = 4;
+        const diskThickness = 0.2;
+        const semiCircleGroup = new THREE.Group();
+        semiCircleGroup.position.set(-3, -0.01, 0);
+
+        const faceGeo = new THREE.CircleGeometry(diskRadius, 64, Math.PI, Math.PI);
+        const frontFace = new THREE.Mesh(faceGeo, copperMaterial);
+        frontFace.position.z = diskThickness / 2;
+        semiCircleGroup.add(frontFace);
+
+        const backFace = new THREE.Mesh(faceGeo, copperPlainMaterial);
+        backFace.position.z = -diskThickness / 2;
+        backFace.rotation.y = Math.PI; 
+        semiCircleGroup.add(backFace);
+
+        const rimGeo = new THREE.CylinderGeometry(diskRadius, diskRadius, diskThickness, 64, 1, true, 0, Math.PI);
+        const rim = new THREE.Mesh(rimGeo, copperPlainMaterial);
+        rim.rotation.x = Math.PI / 2;
+        semiCircleGroup.add(rim);
+
+        instrumentGroup.add(semiCircleGroup);
+
+        const stringLength = diskRadius + 2; 
+        const pendulumPivot = new THREE.Group();
+        pendulumPivot.position.set(-3, 0, diskThickness/2 + 0.15);
+        instrumentGroup.add(pendulumPivot);
+
+        const lineGeo = new THREE.BufferGeometry().setFromPoints([
+            new THREE.Vector3(0, 0, 0),
+            new THREE.Vector3(0, -stringLength, 0)
+        ]);
+        const stringLine = new THREE.Line(lineGeo, stringMaterial);
+        pendulumPivot.add(stringLine);
+
+        const bobGeo = new THREE.ConeGeometry(0.3, 0.8, 16);
+        const bob = new THREE.Mesh(bobGeo, leadMaterial);
+        bob.position.y = -stringLength;
+        bob.rotation.x = Math.PI; 
+        bob.castShadow = true;
+        pendulumPivot.add(bob);
+
+        // Ground
+        const ground = new THREE.Mesh(new THREE.PlaneGeometry(100, 100), new THREE.ShadowMaterial({ opacity: 0.3 }));
+        ground.rotation.x = -Math.PI / 2;
+        ground.position.y = -8;
+        scene.add(ground);
+
+        // Sun (Static Target)
+        const sunGeo = new THREE.SphereGeometry(1.5, 32, 32); // Bigger sun
+        const sunMat = new THREE.MeshBasicMaterial({ color: 0xffaa00 }); // Orange-Yellow
+        const sun = new THREE.Mesh(sunGeo, sunMat);
+        
+        // Add Glow (Simple scale)
+        const glowGeo = new THREE.SphereGeometry(1.8, 32, 32);
+        const glowMat = new THREE.MeshBasicMaterial({ color: 0xffdd44, transparent: true, opacity: 0.3 });
+        const sunGlow = new THREE.Mesh(glowGeo, glowMat);
+        sun.add(sunGlow);
+        
+        scene.add(sun);
+
+        // Position Sun at 30 degrees static
+        const sunAltitude = 30; // Degrees
+        const sunDist = 40;
+        const sunRad = THREE.MathUtils.degToRad(sunAltitude);
+        // x = r * cos(theta), y = r * sin(theta)
+        sun.position.x = sunDist * Math.cos(sunRad);
+        sun.position.y = sunDist * Math.sin(sunRad);
+        sun.position.z = 0;
+
+
+        // --- 5. Logic & Animation ---
+        const slider = document.getElementById('tiltSlider');
+        const thetaEl = document.getElementById('thetaVal');
+        const alphaEl = document.getElementById('alphaVal');
+        const heightEl = document.getElementById('heightVal');
+        const alignStatus = document.getElementById('alignment-status');
+
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+
+            // 1. Get Input
+            const tiltDeg = parseFloat(slider.value);
+            const tiltRad = THREE.MathUtils.degToRad(tiltDeg);
+
+            // 2. Animate 3D Model
+            instrumentGroup.rotation.z = tiltRad;
+            pendulumPivot.rotation.z = -tiltRad;
+
+            // 3. Sighting Logic (Check Alignment)
+            // Tolerance of +/- 1 degree
+            const diff = Math.abs(tiltDeg - sunAltitude);
+            if (diff < 1.0) {
+                laserMat.color.setHex(0x00ff00); // Green Laser
+                laserMat.opacity = 1.0;
+                alignStatus.innerText = "TARGET ALIGNED";
+                alignStatus.style.color = "green";
+            } else {
+                laserMat.color.setHex(0xff0000); // Red Laser
+                laserMat.opacity = 0.5;
+                alignStatus.innerText = "NOT ALIGNED";
+                alignStatus.style.color = "red";
+            }
+
+            // 4. Mathematical Logic
+            const z = 90 - tiltDeg; 
+            const alpha = 90 - z;
+
+            thetaEl.innerText = z.toFixed(1) + "°";
+            alphaEl.innerText = alpha.toFixed(1) + "°";
+
+            const distance = 100;
+            if (alpha > 89.9) {
+                 heightEl.innerText = "∞";
+            } else {
+                 const h = distance * Math.tan(THREE.MathUtils.degToRad(alpha));
+                 heightEl.innerText = h.toFixed(1) + "m";
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        animate();
+    </script>
+</body>
+</html>

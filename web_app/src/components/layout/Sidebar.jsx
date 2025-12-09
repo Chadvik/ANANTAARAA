@@ -1,9 +1,9 @@
 import React from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
-  Compass, Atom, Star, Users, Globe, Triangle,
+  Compass, Atom, Star, Users, Globe, Triangle,Square,
   Calendar, LogOut, User, ChevronLeft, ChevronRight, BookOpen,
-  GitCompare, Box, Cylinder, Orbit, Sparkles, GraduationCap
+  GitCompare, Box, Cylinder, Orbit, Sparkles, GraduationCap,
 } from "lucide-react";
 import { MagneticButton, Levitating } from "../ui/Shared";
 import { COLORS } from "../../data/constants";
@@ -25,7 +25,7 @@ const MENU_ITEMS = {
     { path: "/yantra-3d", icon: Box, label: "Shanku Builder", color: "#10B981" },
   ],
   common: [
-    { path: "/stellarium", icon: Globe, label: "Stellarium Sky", color: "#60A5FA" },
+    {path: "/stellarium", icon: Globe, label: "Stellarium Sky", color: "#60A5FA" },
     { path: "/glossary", icon: BookOpen, label: "Glossary", color: "#F59E0B" },
     { path: "/community", icon: Users, label: "Community Forum", color: "white" },
   ]
