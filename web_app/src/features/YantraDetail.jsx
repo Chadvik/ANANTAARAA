@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
+import { FileText, Box, BookOpen, ArrowLeft } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Download, FileText, Box, BookOpen, Settings, ArrowLeft, Target, Scissors } from "lucide-react";
 import { SpotlightCard } from "../components/ui/Shared";
@@ -29,7 +30,6 @@ const getDetailedDimensionsTooltip = (yantraId, dims, latitude) => {
       return null;
   }
 };
-import { RoyalAstronomerPanel } from "../components/yantra/RoyalAstronomerPanel";
 import { YantraIllustration } from "../components/yantra/YantraIllustration";
 import { exportYantraSTL } from "../utils/yantraSTLGenerator.js";
 import { generateYantraPDF } from "../utils/yantraPDFGenerator.js";
@@ -156,6 +156,43 @@ export const YantraDetail = ({ yantra, onBack }) => {
     }
   }, [yantra.id, latitude, longitude]);
 
+  // Calculate findings list for display
+  const findingsList = useMemo(() => {
+    // Use findings from HTML if available, otherwise use calculations
+    const findings = htmlFindings || {
+      shadowLength: calculations.shadowLen,
+      azimuth: calculations.azimuth,
+      altitude: calculations.altitude,
+    };
+
+    // Helper to safely format numbers
+    const formatValue = (value, decimals = 2) => {
+      const num = typeof value === 'number' && !isNaN(value) ? value : 0;
+      return num.toFixed(decimals);
+    };
+
+    if (isShanku || isNadi) {
+      return [
+        { label: "Shadow Length", value: `${formatValue(findings.shadowLength)}m`, color: "#06B6D4" },
+        { label: "Sun Altitude", value: `${formatValue(findings.altitude, 1)}°`, color: "#d4a574" },
+        { label: "Azimuth", value: `${formatValue(findings.azimuth, 1)}°`, color: "#06B6D4" },
+      ];
+    } else if (isRama) {
+      return [
+        { label: "Sun Path", value: `${formatValue(sunPath, 1)}°`, color: "#06B6D4" },
+        { label: "Sun Altitude", value: `${formatValue(findings.altitude, 1)}°`, color: "#d4a574" },
+        { label: "Sun Azimuth", value: `${formatValue(findings.azimuth, 1)}°`, color: "#06B6D4" },
+      ];
+    } else {
+      // Samrat or default
+      return [
+        { label: "Shadow Length", value: `${formatValue(findings.shadowLength)}m`, color: "#06B6D4" },
+        { label: "Azimuth", value: `${formatValue(findings.azimuth, 1)}°`, color: "#d4a574" },
+        { label: "Altitude", value: `${formatValue(findings.altitude, 1)}°`, color: "#06B6D4" },
+      ];
+    }
+  }, [htmlFindings, calculations, isShanku, isNadi, isRama, sunPath]);
+
   // Auto-play animations
   useEffect(() => {
     if (!isPlaying) return;
@@ -187,22 +224,6 @@ export const YantraDetail = ({ yantra, onBack }) => {
     }
   }, [isPlaying, isSamrat, isShanku, isRama, isNadi]);
 
-  const handleReset = () => {
-    if (isSamrat) {
-      setSolarTime(9.0);
-      setDeclination(0.0);
-    } else if (isShanku || isNadi) {
-      setLatitude(26.92);
-      setLongitude(75.78);
-      const now = new Date();
-      const start = new Date(now.getFullYear(), 0, 0);
-      setDayOfYear(Math.floor((now - start) / (1000 * 60 * 60 * 24)));
-      setTimeOfDay(now.getHours() + now.getMinutes() / 60);
-    } else if (isRama) {
-      setSunPath(90);
-    }
-    setIsPlaying(false);
-  };
 
   const handleDownloadPDF = async () => {
     try {
@@ -219,6 +240,30 @@ export const YantraDetail = ({ yantra, onBack }) => {
       await generateYantraPDF(yantra, params);
     } catch (error) {
       console.error("Error generating PDF:", error);
+      alert("Failed to generate PDF. Please try again.");
+    }
+  };
+
+  const handleDownloadShankuBuilderPDF = async () => {
+    try {
+      // Comprehensive Shanku Builder PDF with all findings
+      const params = {
+        latitude: latitude,
+        longitude: longitude,
+        dayOfYear: dayOfYear,
+        timeOfDay: timeOfDay,
+      };
+      
+      // Use findings from HTML if available
+      const currentFindings = htmlFindings || {
+        shadowLength: calculations.shadowLen,
+        azimuth: calculations.azimuth,
+        altitude: calculations.altitude,
+      };
+      
+      await generateYantraPDF(yantra, params);
+    } catch (error) {
+      console.error("Error generating Shanku Builder PDF:", error);
       alert("Failed to generate PDF. Please try again.");
     }
   };
@@ -328,6 +373,35 @@ export const YantraDetail = ({ yantra, onBack }) => {
           
           {/* Downloads in Header */}
           <div className="flex flex-row md:flex-col gap-2 w-full md:w-auto md:min-w-[200px]">
+            {isShanku ? (
+              <>
+                <button
+                  onClick={handleDownloadShankuBuilderPDF}
+                  className="flex-1 md:flex-none px-4 py-2.5 rounded-xl border border-[#06B6D4]/50 bg-[#06B6D4]/10 hover:bg-[#06B6D4]/20 flex items-center justify-center gap-2 text-sm font-semibold transition-colors text-[#06B6D4]"
+                >
+                  <FileText size={16} />
+                  {/* <span className="hidden sm:inline">Final Download</span> */}
+                  <span className="sm:hidden">Download</span>
+                </button>
+                <button
+                  onClick={handleDownloadPDF}
+                  className="flex-1 md:flex-none px-4 py-2.5 rounded-xl border border-white/20 bg-white/5 hover:bg-white/10 flex items-center justify-center gap-2 text-sm font-semibold transition-colors"
+                >
+                  <FileText size={16} />
+                  <span className="hidden sm:inline">PDF Brief</span>
+                  <span className="sm:hidden">PDF</span>
+                </button>
+              </>
+            ) : (
+              <button
+                onClick={handleDownloadPDF}
+                className="flex-1 md:flex-none px-4 py-2.5 rounded-xl border border-white/20 bg-white/5 hover:bg-white/10 flex items-center justify-center gap-2 text-sm font-semibold transition-colors"
+              >
+                <FileText size={16} />
+                <span className="hidden sm:inline">PDF Brief</span>
+                <span className="sm:hidden">PDF</span>
+              </button>
+            )}
             {isSamrat && (
               <button
                 onClick={handleOpenBlueprint}
@@ -434,30 +508,7 @@ export const YantraDetail = ({ yantra, onBack }) => {
           ))}
 
           {/* Dynamic Findings */}
-          {(() => {
-            // Use findings from HTML if available, otherwise use calculations
-            const findings = htmlFindings || {
-              shadowLength: calculations.shadowLen,
-              azimuth: calculations.azimuth,
-              altitude: calculations.altitude,
-            };
-
-            let findingsList = [];
-            if (isShanku || isNadi) {
-              findingsList = [
-                { label: "Shadow Length", value: `${findings.shadowLength?.toFixed(2) || calculations.shadowLen.toFixed(2)}m`, color: "#06B6D4" },
-                { label: "Sun Altitude", value: `${findings.altitude?.toFixed(1) || calculations.altitude.toFixed(1)}°`, color: "#d4a574" },
-                { label: "Azimuth", value: `${findings.azimuth?.toFixed(1) || calculations.azimuth.toFixed(1)}°`, color: "#06B6D4" },
-              ];
-            } else {
-              findingsList = [
-                { label: "Shadow Length", value: `${findings.shadowLength?.toFixed(2) || calculations.shadowLen.toFixed(2)}m`, color: "#06B6D4" },
-                { label: "Azimuth", value: `${findings.azimuth?.toFixed(1) || calculations.azimuth.toFixed(1)}°`, color: "#d4a574" },
-                { label: "Altitude", value: `${findings.altitude?.toFixed(1) || calculations.altitude.toFixed(1)}°`, color: "#06B6D4" },
-              ];
-            }
-            return findingsList;
-          })().map((finding) => (
+          {findingsList.map((finding) => (
             <div
               key={finding.label}
               className="rounded-[20px] border border-white/10 bg-white/5/40 backdrop-blur-sm p-3.5 md:p-4 flex flex-col gap-1.5"
