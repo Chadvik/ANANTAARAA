@@ -9,6 +9,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
     
+    <!-- LEAFLET CSS (For Map) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    
     <style>
         body { margin: 0; overflow: hidden; background-color: #0f172a; font-family: 'Inter', sans-serif; }
         
@@ -240,6 +243,90 @@
             color: #94a3b8; padding: 8px 16px; border-radius: 30px;
             font-size: 0.75rem; pointer-events: none; border: 1px solid rgba(255,255,255,0.1);
         }
+
+        /* MAP STYLES */
+        #map-frame {
+            height: 200px;
+            width: 100%;
+            border-radius: 8px;
+            margin-top: 8px;
+            z-index: 1;
+            border: 1px solid rgba(255,255,255,0.15);
+            cursor: crosshair;
+        }
+        
+        /* Dark Mode Map Filters */
+        .dark-map .leaflet-layer, 
+        .dark-map .leaflet-control-zoom-in, 
+        .dark-map .leaflet-control-zoom-out, 
+        .dark-map .leaflet-control-attribution {
+            filter: invert(90%) hue-rotate(180deg) contrast(90%);
+        }
+        /* Fix Popup color after inversion */
+        .dark-map .leaflet-popup-content-wrapper, 
+        .dark-map .leaflet-popup-tip {
+            filter: invert(100%) hue-rotate(180deg);
+            color: #000 !important;
+        }
+
+        /* ADDRESS PREVIEW */
+        .location-preview-text {
+            font-size: 0.7rem;
+            color: #e2e8f0;
+            background: rgba(15, 23, 42, 0.8);
+            border-left: 3px solid #d4af37;
+            padding: 6px 10px;
+            margin-top: 8px;
+            border-radius: 4px;
+            min-height: 2em;
+            display: flex;
+            align-items: center;
+            line-height: 1.3;
+        }
+
+        .map-confirm-btn {
+            background: #d4af37;
+            color: #0f172a;
+            border: none;
+            padding: 6px 12px;
+            width: 100%;
+            border-radius: 6px;
+            font-weight: 700;
+            margin-top: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.7rem;
+        }
+        .map-confirm-btn:hover { background: #b5952f; }
+        .map-confirm-btn:disabled { background: #334155; color: #64748b; cursor: not-allowed; }
+
+        /* Collapsible Details Styles */
+        details.inner-details {
+            background: rgba(0,0,0,0.2);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 6px;
+            margin-top: 8px;
+        }
+        details.inner-details > summary {
+            padding: 8px;
+            cursor: pointer;
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: #94a3b8;
+            list-style: none;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        details.inner-details > summary:hover { color: #e2e8f0; }
+        details.inner-details > summary::after { content: '+'; font-weight: bold; color: #d4af37; }
+        details.inner-details[open] > summary::after { content: '-'; }
+        details.inner-details[open] > summary { border-bottom: 1px solid rgba(255,255,255,0.1); color: #d4af37; }
+        .details-content { padding: 10px; }
     </style>
 </head>
 <body>
@@ -295,7 +382,33 @@
                     <option value="ahmedabad">Ahmedabad</option>
                 </select>
 
-                <div class="toggle-row">
+                <button class="action-btn primary" style="width: 100%; margin-top: 8px; margin-bottom: 8px;" onclick="useMyLocation()">
+                    📍 Use My Location
+                </button>
+
+                <!-- MAP INTEGRATION -->
+                <details id="map-details" class="inner-details" ontoggle="handleMapToggle()">
+                    <summary>Interactive Map</summary>
+                    <div class="details-content">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <span style="font-size: 0.65rem; color: #64748b;">
+                                Left Click: Move Pin<br>Right Click: Toggle Satellite
+                            </span>
+                        </div>
+                        
+                        <div id="map-frame" class="dark-map"></div>
+                        
+                        <div id="selected-location-text" class="location-preview-text">
+                            Click on map to select location
+                        </div>
+
+                        <button id="btn-confirm-loc" class="map-confirm-btn" onclick="confirmMapLocation()" disabled>
+                            <span>Confirm Location</span>
+                        </button>
+                    </div>
+                </details>
+
+                <div class="toggle-row" style="margin-top: 12px;">
                     <span class="label-name">Manual Coordinates</span>
                     <div id="manual-toggle" class="toggle-switch" onclick="toggleManualMode()">
                         <div class="toggle-knob"></div>
@@ -403,6 +516,9 @@
             }
         }
     </script>
+    
+    <!-- LEAFLET JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 
     <script type="module">
         import * as THREE from 'three';
@@ -508,10 +624,192 @@
                 latSlider.value = coords.lat;
                 longSlider.value = coords.long;
                 
+                // Update map if initialized
+                if (map && mapMarker) {
+                    map.setView([coords.lat, coords.long], 6);
+                    mapMarker.setLatLng([coords.lat, coords.long]);
+                    pendingCoords = null;
+                    document.getElementById('btn-confirm-loc').disabled = true;
+                    document.getElementById('selected-location-text').innerText = select.options[select.selectedIndex].text;
+                }
+                
                 // Trigger update
                 updateSimulation();
             }
         }
+
+        // --- MAP LOGIC ---
+        let map = null;
+        let mapMarker = null;
+        let pendingCoords = null;
+        let streetLayer, satelliteLayer;
+
+        window.initMap = () => {
+            if (map) return;
+            
+            streetLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '&copy; <a href="http://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+            });
+
+            satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                maxZoom: 19,
+                attribution: 'Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community'
+            });
+
+            map = L.map('map-frame', {
+                center: [systemState.lat, systemState.long],
+                zoom: 5,
+                layers: [streetLayer]
+            });
+
+            const baseMaps = {
+                "Street Map": streetLayer,
+                "Satellite": satelliteLayer
+            };
+            L.control.layers(baseMaps).addTo(map);
+
+            map.on('baselayerchange', function(e) {
+                const mapDiv = document.getElementById('map-frame');
+                if (e.name === "Satellite") {
+                    mapDiv.classList.remove('dark-map');
+                } else {
+                    mapDiv.classList.add('dark-map');
+                }
+            });
+
+            mapMarker = L.marker([systemState.lat, systemState.long]).addTo(map);
+
+            map.on('click', async function(e) {
+                const lat = e.latlng.lat;
+                const lon = e.latlng.lng;
+                
+                mapMarker.setLatLng([lat, lon]);
+                
+                const locText = document.getElementById('selected-location-text');
+                locText.innerHTML = `<span style="color:#d4af37;">Fetching address...</span>`;
+                
+                pendingCoords = { lat, lon, name: "Custom Pin" };
+
+                const btn = document.getElementById('btn-confirm-loc');
+                btn.disabled = false;
+                btn.innerHTML = `<span>📍 Confirm Selection</span>`;
+                btn.style.background = '#d4af37';
+
+                try {
+                    const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`);
+                    const data = await res.json();
+                    
+                    if(data && data.display_name) {
+                        const parts = data.display_name.split(',');
+                        const shortName = parts.slice(0, 3).join(', ');
+                        locText.innerText = shortName;
+                        pendingCoords.name = shortName;
+                    } else {
+                        locText.innerText = "Unknown Location";
+                    }
+                } catch(err) {
+                    console.warn("Reverse geocode failed", err);
+                    locText.innerText = `Lat: ${lat.toFixed(4)}, Lon: ${lon.toFixed(4)}`;
+                }
+            });
+
+            map.on('contextmenu', function(e) {
+                if (map.hasLayer(satelliteLayer)) {
+                    map.removeLayer(satelliteLayer);
+                    map.addLayer(streetLayer);
+                    document.getElementById('map-frame').classList.add('dark-map');
+                } else {
+                    map.removeLayer(streetLayer);
+                    map.addLayer(satelliteLayer);
+                    document.getElementById('map-frame').classList.remove('dark-map');
+                }
+            });
+        };
+
+        window.handleMapToggle = () => {
+            const details = document.getElementById('map-details');
+            if (details.open) {
+                setTimeout(() => {
+                    if (!map) initMap();
+                    else map.invalidateSize();
+                }, 100);
+            }
+        }
+
+        window.confirmMapLocation = () => {
+            if (!pendingCoords) return;
+            
+            // Update sliders
+            document.getElementById('lat-slider').value = pendingCoords.lat;
+            document.getElementById('long-slider').value = pendingCoords.lon;
+            
+            // Update system state
+            systemState.lat = pendingCoords.lat;
+            systemState.long = pendingCoords.lon;
+            
+            // Update UI
+            document.getElementById('city-select').value = 'manual';
+            if (!window.isManualMode) window.toggleManualMode();
+            
+            // Update simulation
+            updateSimulation();
+            
+            const btn = document.getElementById('btn-confirm-loc');
+            btn.disabled = true;
+            btn.innerHTML = `<span>✓ Location Updated</span>`;
+            btn.style.background = '#10b981';
+            
+            setTimeout(() => {
+                btn.innerHTML = `<span>Confirm Location</span>`;
+                btn.style.background = '';
+            }, 2000);
+        };
+
+        window.useMyLocation = () => {
+            if (!navigator.geolocation) {
+                alert("Geolocation is not supported on this device/browser.");
+                return;
+            }
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    const { latitude, longitude } = pos.coords || {};
+                    if (latitude == null || longitude == null) {
+                        alert("Could not read your coordinates.");
+                        return;
+                    }
+                    
+                    // Update sliders
+                    document.getElementById('lat-slider').value = latitude;
+                    document.getElementById('long-slider').value = longitude;
+                    
+                    // Update system state
+                    systemState.lat = latitude;
+                    systemState.long = longitude;
+                    
+                    // Update UI
+                    document.getElementById('city-select').value = 'manual';
+                    if (!window.isManualMode) window.toggleManualMode();
+                    
+                    // Update map if initialized
+                    if (map && mapMarker) {
+                        map.setView([latitude, longitude], 10);
+                        mapMarker.setLatLng([latitude, longitude]);
+                        pendingCoords = null;
+                        document.getElementById('btn-confirm-loc').disabled = true;
+                        document.getElementById('selected-location-text').innerText = "My Location";
+                    }
+                    
+                    // Update simulation
+                    updateSimulation();
+                },
+                (err) => {
+                    console.error(err);
+                    alert("Unable to fetch location. Please allow permission and try again.");
+                },
+                { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+            );
+        };
 
         // --- AI Logic ---
         async function callGemini(promptText) {

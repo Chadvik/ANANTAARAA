@@ -4,7 +4,7 @@ import { BookOpen } from "lucide-react";
 
 // Components
 import { Sidebar } from "./components/layout/Sidebar.jsx";
-import { AuthScreen } from "./features/AuthScreen.jsx"; 
+import { AuthScreen } from "./features/AuthScreen.jsx";
 import { LandingPage } from "./features/LandingPage.jsx";
 import { ScientistDashboard } from "./features/ScientistDashboard.jsx";
 import { HeritageDashboard } from "./features/HeritageDashboard.jsx";
@@ -15,12 +15,14 @@ import { YantraDetailPage } from "./features/YantraDetailPage.jsx";
 import { PlanetaryMotion } from "./features/PlanetaryMotion.jsx";
 import { Glossary } from "./features/Glossary.jsx";
 import { CommunityPage } from "./features/CommunityPage.jsx";
+import { AboutUs } from "./features/AboutUs.jsx"; // IMPORT ADDED
 
 // 3D Editors
 import { SamratYantra3DEditor } from "./features/SamratYantra3DEditor.jsx";
 import { RamaYantra3DEditor } from "./features/RamaYantra3DEditor.jsx";
 import { Yantra3DEditor } from "./features/Yantra3DEditor.jsx";
 import { YantraComparison } from "./features/YantraComparison.jsx";
+import { SamratYantraBlueprint } from "./features/SamratYantraBlueprint.jsx";
 
 // Admin Components
 import { AdminLayout } from "./features/admin/AdminLayout.jsx";
@@ -28,7 +30,7 @@ import { AdminHome } from "./features/admin/AdminHome.jsx";
 import { YantraManager } from "./features/admin/YantraManager.jsx";
 import { UserManager } from "./features/admin/UserManager.jsx";
 import { CommunityModerator } from "./features/admin/CommunityModerator.jsx";
-import { GlossaryManager } from "./features/admin/GlossaryManager.jsx"; 
+import { GlossaryManager } from "./features/admin/GlossaryManager.jsx";
 
 // UI
 import { DayBackground, StarField } from "./components/ui/Backgrounds.jsx";
@@ -46,7 +48,10 @@ import {
 const ClassroomPage = () => (
   <div className="h-screen flex items-center justify-center text-white px-6">
     <div className="text-center">
-      <BookOpen size={64} className="mx-auto text-[#D4A574] mb-4 opacity-50 animate-float" />
+      <BookOpen
+        size={64}
+        className="mx-auto text-[#D4A574] mb-4 opacity-50 animate-float"
+      />
       <h2 className="text-2xl font-bold">Ancient Wisdom Classroom</h2>
       <p className="text-white/50">Curriculum Coming Soon</p>
     </div>
@@ -58,10 +63,10 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [isLoadingSession, setIsLoadingSession] = useState(true);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
-  
-  // NEW: App Mode State ('heritage' | 'scientific' | null)
-  // Saved in sessionStorage so refresh keeps you in the same mode
-  const [appMode, setAppMode] = useState(() => sessionStorage.getItem("appMode") || null);
+
+  const [appMode, setAppMode] = useState(
+    () => sessionStorage.getItem("appMode") || null
+  );
 
   const location = useLocation();
   const navigate = useNavigate();
@@ -69,13 +74,9 @@ export default function App() {
   const isLanding = location.pathname === "/";
   const isLogin = location.pathname === "/login";
   const isAdmin = location.pathname.startsWith("/admin");
-  
-  // Sidebar is shown ONLY if:
-  // 1. Not Landing Page
-  // 2. Not Login Page
-  // 3. Not Admin Page
-  // 4. User has selected a Mode (appMode is not null)
-  const shouldShowSidebar = !isLanding && !isLogin && !isAdmin && appMode !== null;
+
+  const shouldShowSidebar =
+    !isLanding && !isLogin && !isAdmin && appMode !== null;
 
   useEffect(() => {
     const userData = loadSession();
@@ -95,7 +96,6 @@ export default function App() {
     setIsDay(hour > 6 && hour < 18);
   }, []);
 
-  // Persist mode changes
   useEffect(() => {
     if (appMode) {
       sessionStorage.setItem("appMode", appMode);
@@ -107,11 +107,11 @@ export default function App() {
   const handleLogin = (userData) => {
     saveSession(userData);
     setUser(userData);
-    
-    if (userData.role === 'Admin') {
-        navigate("/admin");
+
+    if (userData.role === "Admin") {
+      navigate("/admin");
     } else {
-        navigate("/");
+      navigate("/");
     }
   };
 
@@ -122,25 +122,22 @@ export default function App() {
     navigate("/login");
   };
 
-  // Called from Landing Page to set mode
   const handleModeSelect = (mode) => {
     setAppMode(mode);
-    if (mode === 'heritage') navigate('/heritage');
-    if (mode === 'scientific') navigate('/scientist');
+    if (mode === "heritage") navigate("/heritage");
+    if (mode === "scientific") navigate("/scientist");
   };
 
-  // Called from Sidebar "Exit" button (via logo click)
   const handleExitMode = () => {
     setAppMode(null);
-    navigate('/');
+    navigate("/");
   };
 
-  // NEW: Called from Sidebar "Switch" button
   const handleSwitchMode = () => {
-    const newMode = appMode === 'heritage' ? 'scientific' : 'heritage';
+    const newMode = appMode === "heritage" ? "scientific" : "heritage";
     setAppMode(newMode);
-    if (newMode === 'heritage') navigate('/heritage');
-    if (newMode === 'scientific') navigate('/scientist');
+    if (newMode === "heritage") navigate("/heritage");
+    if (newMode === "scientific") navigate("/scientist");
   };
 
   if (isLoadingSession) {
@@ -160,7 +157,6 @@ export default function App() {
 
   return (
     <div className={containerClass}>
-
       {!isAdmin && <SmoothFollower />}
       {!isAdmin && (isDay ? <DayBackground /> : <StarField />)}
 
@@ -172,24 +168,32 @@ export default function App() {
           onLogout={handleLogout}
           isCollapsed={isSidebarCollapsed}
           onToggleCollapse={() => setIsSidebarCollapsed((prev) => !prev)}
-          appMode={appMode}          // Pass current mode
-          onExitMode={handleExitMode} // Pass exit handler (for logo)
-          onSwitchMode={handleSwitchMode} // NEW: Pass switch handler
+          appMode={appMode}
+          onExitMode={handleExitMode}
+          onSwitchMode={handleSwitchMode}
         />
       )}
 
-      <main 
+      <main
         className={`bg-transparent min-h-screen transition-all duration-300 relative z-10 
-          ${!shouldShowSidebar ? "pl-0" : isSidebarCollapsed ? "pl-20" : "pl-64"}`}
+          ${
+            !shouldShowSidebar ? "pl-0" : isSidebarCollapsed ? "pl-20" : "pl-64"
+          }`}
       >
         <Routes>
-          <Route path="/" element={<LandingPage onSelectMode={handleModeSelect} userName={user?.name} />} />
-          <Route path="/login" element={<AuthScreen onLogin={handleLogin} />} /> 
-          
+          <Route
+            path="/"
+            element={
+              <LandingPage
+                onSelectMode={handleModeSelect}
+                userName={user?.name}
+              />
+            }
+          />
+          <Route path="/login" element={<AuthScreen onLogin={handleLogin} />} />
           <Route path="/heritage" element={<HeritageDashboard />} />
           <Route path="/scientist" element={<ScientistDashboard />} />
           <Route path="/scientist/:yantraId" element={<YantraDetailPage />} />
-          
           <Route path="/calendar" element={<HinduCalendar />} />
           <Route path="/stellarium" element={<Stellarium />} />
           <Route path="/kundali" element={<KundaliGenerator />} />
@@ -197,13 +201,18 @@ export default function App() {
           <Route path="/glossary" element={<Glossary />} />
           <Route path="/community" element={<CommunityPage />} />
           <Route path="/classroom" element={<ClassroomPage />} />
-
+          <Route path="/about" element={<AboutUs />} /> {/* ROUTE ADDED */}
           {/* 3D Builders */}
           <Route path="/samrat-yantra-3d" element={<SamratYantra3DEditor />} />
           <Route path="/rama-yantra-3d" element={<RamaYantra3DEditor />} />
           <Route path="/yantra-3d" element={<Yantra3DEditor />} />
           <Route path="/scientist/yantra-comparison" element={<YantraComparison />} />
+          <Route path="/samrat-yantra-blueprint" element={<SamratYantraBlueprint />} />
 
+          <Route
+            path="/scientist/yantra-comparison"
+            element={<YantraComparison />}
+          />
           {/* Admin Routes */}
           <Route path="/admin" element={<AdminLayout />}>
             <Route index element={<AdminHome />} />

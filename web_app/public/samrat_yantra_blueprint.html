@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Samrat Yantra: Custom Model Generator</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;700&family=Inter:wght@400;600&display=swap');
+        
+        :root {
+            --primary: #b91c1c; /* Brick Red */
+            --secondary: #1e293b; /* Slate */
+            --accent: #f59e0b; /* Gold */
+            --bg: #f8fafc;
+            --panel: #ffffff;
+        }
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background: var(--bg); 
+            color: var(--secondary);
+            margin: 0; padding: 40px 20px;
+        }
+        .container { 
+            max-width: 1100px; 
+            margin: 0 auto; 
+            background: var(--panel); 
+            border-radius: 16px; 
+            box-shadow: 0 10px 40px rgba(0,0,0,0.05); 
+            overflow: hidden;
+        }
+        header {
+            background: var(--secondary);
+            color: white;
+            padding: 30px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        h1 { 
+            font-family: 'Space Grotesk', sans-serif; 
+            margin: 0; 
+            font-size: 1.8rem; 
+            letter-spacing: -0.02em; 
+        }
+        
+        .badge {
+            background: var(--accent);
+            color: #000;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        /* Controls Section */
+        .controls { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); 
+            gap: 24px; 
+            padding: 30px 40px; 
+            background: #fff7ed; 
+            border-bottom: 1px solid #fed7aa;
+        }
+        
+        .input-group label { 
+            display: block; 
+            font-size: 0.75rem; 
+            text-transform: uppercase; 
+            letter-spacing: 0.05em; 
+            color: #9a3412; 
+            margin-bottom: 8px; 
+            font-weight: 700;
+        }
+        
+        .input-group input { 
+            width: 100%; 
+            padding: 12px; 
+            border: 2px solid #fdba74; 
+            border-radius: 8px; 
+            font-size: 1.1rem; 
+            font-family: 'Space Grotesk', monospace; 
+            transition: all 0.2s;
+            background: white;
+        }
+        
+        .input-group input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.1);
+        }
+
+        /* Formula Box */
+        .formula-box {
+            background: #f1f5f9;
+            border-left: 4px solid var(--primary);
+            padding: 16px;
+            margin: 16px 0;
+            border-radius: 4px;
+            font-family: 'Space Grotesk', monospace;
+        }
+        .formula-box .formula-title {
+            font-weight: 700;
+            color: var(--secondary);
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+        }
+        .formula-box .formula {
+            color: var(--primary);
+            font-size: 1.1rem;
+            margin: 4px 0;
+        }
+        .formula-box .formula-desc {
+            color: #64748b;
+            font-size: 0.85rem;
+            margin-top: 8px;
+            font-style: italic;
+        }
+
+        /* Blueprints */
+        .content-area { padding: 40px; }
+        
+        .blueprint-card { 
+            border: 2px dashed #cbd5e1; 
+            border-radius: 12px; 
+            padding: 30px; 
+            margin-bottom: 40px; 
+            position: relative; 
+            background: white;
+            transition: border-color 0.3s;
+        }
+        
+        .blueprint-card:hover { border-color: var(--primary); }
+        .card-label { 
+            position: absolute; 
+            top: -14px; 
+            left: 24px; 
+            background: var(--secondary); 
+            color: white; 
+            padding: 4px 16px; 
+            border-radius: 4px; 
+            font-family: 'Space Grotesk', sans-serif; 
+            font-weight: 700; 
+            font-size: 0.9rem;
+        }
+        .instruction-text {
+            color: #64748b;
+            margin-bottom: 20px;
+            line-height: 1.5;
+            font-size: 0.95rem;
+        }
+        svg { width: 100%; height: auto; overflow: visible; }
+        
+        .cut-line { stroke: #334155; stroke-width: 1.5; fill: none; stroke-dasharray: 6,4; }
+        .solid-line { stroke: #0f172a; stroke-width: 3; fill: none; stroke-linecap: round; }
+        .fold-line { stroke: #3b82f6; stroke-width: 1.5; fill: none; stroke-dasharray: 3,2; }
+        .glue-area { fill: url(#diagonalHatch); stroke: #b91c1c; stroke-width: 1; opacity: 0.3; }
+        .dim-text { font-size: 11px; fill: #b91c1c; font-family: 'Space Grotesk', monospace; font-weight: 700; }
+        .formula-text { font-size: 10px; fill: #0284c7; font-family: 'Inter', sans-serif; font-weight: 600; }
+        
+        /* Assembly Steps */
+        .assembly-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        .step-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 20px;
+        }
+        .step-num {
+            display: inline-block;
+            background: var(--primary);
+            color: white;
+            width: 24px; height: 24px;
+            border-radius: 50%;
+            text-align: center;
+            line-height: 24px;
+            font-size: 0.8rem;
+            margin-right: 8px;
+            font-weight: bold;
+        }
+
+        @media print {
+            body { padding: 0; background: white; }
+            .container { box-shadow: none; width: 100%; }
+            .controls, header { display: none; }
+            .blueprint-card { border: 1px solid #000; break-inside: avoid; }
+        }
+    </style>
+</head>
+<body>
+<!-- Hatch Pattern Definition -->
+<svg style="position: absolute; width: 0; height: 0; overflow: hidden;" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<defs>
+<pattern id="diagonalHatch" width="10" height="10" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
+<line x1="0" y1="0" x2="0" y2="10" style="stroke:#b91c1c; stroke-width:1" />
+</pattern>
+</defs>
+</svg>
+<div class="container">
+    <header>
+        <div>
+            <h1>Samrat Yantra Builder</h1>
+            <div style="font-size: 0.85rem; opacity: 0.8; margin-top: 4px;">Precision Papercraft Generator</div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px;">
+            <div class="badge" id="location-badge">Custom Edition</div>
+            <button id="pdf-download-btn" onclick="downloadPDF()" style="background: var(--accent); color: #000; border: none; padding: 8px 16px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.85rem; display: flex; align-items: center; gap: 6px; transition: all 0.2s;">
+                <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M8.5 6.5a.5.5 0 0 0-1 0v3.793L6.354 9.146a.5.5 0 1 0-.708.708l2 2a.5.5 0 0 0 .708 0l2-2a.5.5 0 0 0-.708-.708L8.5 10.293V6.5z"/><path d="M14 14V4.5L9.5 0H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2zM9.5 3A1.5 1.5 0 0 0 11 4.5h2V14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1h5.5v2z"/></svg>
+                Download PDF
+            </button>
+        </div>
+    </header>
+    <div class="controls">
+        <div class="input-group">
+            <label>Latitude (°)</label>
+            <input type="number" id="lat" value="26.9" step="0.1" oninput="updateBlueprints()">
+        </div>
+        <div class="input-group">
+            <label>Wall Height (cm)</label>
+            <input type="number" id="height" value="15" step="1" oninput="updateBlueprints()">
+        </div>
+        <div class="input-group">
+            <label>Wing Radius (cm)</label>
+            <input type="number" id="radius" value="12" step="1" oninput="updateBlueprints()">
+        </div>
+    </div>
+    <div class="content-area">
+        <!-- PART A -->
+        <div class="blueprint-card">
+            <div class="card-label">PART A: The Gnomon</div>
+            <p class="instruction-text">Cut this from <b>thick cardboard</b> or foam core. This is the central backbone.</p>
+            
+            <div class="formula-box">
+                <div class="formula-title">Mathematical Formulas:</div>
+                <div class="formula">H = L · tan(λ)</div>
+                <div class="formula-desc">Gnomon Height = Base Length × tan(Latitude)</div>
+                <div class="formula" style="margin-top: 8px;">S = √(L² + H²)</div>
+                <div class="formula-desc">Hypotenuse = √(Base² + Height²)</div>
+                <div class="formula" style="margin-top: 8px;">λ = arctan(H/L)</div>
+                <div class="formula-desc">Slope Angle = Latitude (ensures gnomon parallels Earth's axis)</div>
+            </div>
+
+            <svg id="svg-gnomon" viewBox="-50 -80 500 350"></svg>
+        </div>
+
+        <!-- PART B -->
+        <div class="blueprint-card">
+            <div class="card-label">PART B: The Dial Strip</div>
+            <p class="instruction-text">Cut from <b>flexible paper</b>. This will become the curved wing. Note the "Glue Zone".</p>
+            
+            <div class="formula-box">
+                <div class="formula-title">Mathematical Formulas:</div>
+                <div class="formula">Arc Length = (π × 2 × R) / 4</div>
+                <div class="formula-desc">Quarter circle arc length for 90° wing span</div>
+                <div class="formula" style="margin-top: 8px;">Hour Spacing = Arc Length / 6</div>
+                <div class="formula-desc">6-hour span (morning or afternoon) divided into hour marks</div>
+                <div class="formula" style="margin-top: 8px;">Angle per Hour = 15°</div>
+                <div class="formula-desc">Earth rotates 360° in 24 hours = 15° per hour</div>
+            </div>
+
+            <svg id="svg-dial" viewBox="-50 -50 800 200"></svg>
+        </div>
+
+        <!-- PART C -->
+        <div class="blueprint-card">
+            <div class="card-label">PART C: Support Wedge</div>
+            <p class="instruction-text">Cut <b>2 copies</b> from cardboard. These hold the paper strip at the correct angle.</p>
+            
+            <div class="formula-box">
+                <div class="formula-title">Mathematical Formulas:</div>
+                <div class="formula">Wedge Angle = 90° - λ</div>
+                <div class="formula-desc">Complementary angle to latitude for proper wing support</div>
+                <div class="formula" style="margin-top: 8px;">Top Edge = R (Wing Radius)</div>
+                <div class="formula-desc">Top edge matches wing radius for perfect fit</div>
+                <div class="formula" style="margin-top: 8px;">Bottom Length = R × cos(Wedge Angle)</div>
+                <div class="formula-desc">Horizontal projection of the wedge</div>
+                <div class="formula" style="margin-top: 8px;">Vertical Height = R × sin(Wedge Angle)</div>
+                <div class="formula-desc">Vertical component for proper angle support</div>
+            </div>
+
+            <svg id="svg-support" viewBox="-50 -50 400 300"></svg>
+        </div>
+
+        <!-- PART D: VISUAL ASSEMBLY -->
+        <div class="blueprint-card" style="background: #fff; border-color: var(--primary);">
+            <div class="card-label" style="background: var(--primary);">PART D: Visual Assembly Guide</div>
+            <p class="instruction-text">Follow these steps to glue the parts correctly.</p>
+            
+            <div class="assembly-grid">
+                <!-- STEP 1 -->
+                <div class="step-card">
+                    <div><span class="step-num">1</span> <b>Prepare Base</b></div>
+                    <div style="font-size: 0.8rem; color: #64748b; margin-bottom: 10px;">Stand Part A upright.</div>
+                    <div class="formula-box" style="margin: 10px 0; padding: 8px; font-size: 0.75rem;">
+                        <div class="formula" style="font-size: 0.85rem;">Verify: H = L × tan(λ)</div>
+                    </div>
+                    <svg id="svg-step1" viewBox="0 0 200 150"></svg>
+                </div>
+                
+                <!-- STEP 2 -->
+                <div class="step-card">
+                    <div><span class="step-num">2</span> <b>Attach Wedge</b></div>
+                    <div style="font-size: 0.8rem; color: #64748b; margin-bottom: 10px;">Glue Part C to the side. Align tops perfectly.</div>
+                    <div class="formula-box" style="margin: 10px 0; padding: 8px; font-size: 0.75rem;">
+                        <div class="formula" style="font-size: 0.85rem;">Angle = 90° - λ</div>
+                    </div>
+                    <svg id="svg-step2" viewBox="0 0 200 150"></svg>
+                </div>
+
+                <!-- STEP 3 -->
+                <div class="step-card">
+                    <div><span class="step-num">3</span> <b>Start the Arc</b></div>
+                    <div style="font-size: 0.8rem; color: #64748b; margin-bottom: 10px;">Glue Part B (12h line) to Part A.</div>
+                    <div class="formula-box" style="margin: 10px 0; padding: 8px; font-size: 0.75rem;">
+                        <div class="formula" style="font-size: 0.85rem;">12h = Noon = 0° Hour Angle</div>
+                    </div>
+                    <svg id="svg-step3" viewBox="0 0 200 150"></svg>
+                </div>
+
+                <!-- STEP 4 -->
+                <div class="step-card">
+                    <div><span class="step-num">4</span> <b>Curve & Stick</b></div>
+                    <div style="font-size: 0.8rem; color: #64748b; margin-bottom: 10px;">Curve Part B down along Part C.</div>
+                    <div class="formula-box" style="margin: 10px 0; padding: 8px; font-size: 0.75rem;">
+                        <div class="formula" style="font-size: 0.85rem;">Arc follows: R = constant</div>
+                    </div>
+                    <svg id="svg-step4" viewBox="0 0 200 150"></svg>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    function toRad(deg) { return deg * Math.PI / 180; }
+    function toDeg(rad) { return rad * 180 / Math.PI; }
+    
+    function drawLine(svg, x1, y1, x2, y2, type="solid", color) {
+        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        line.setAttribute("x1", x1); line.setAttribute("y1", y1);
+        line.setAttribute("x2", x2); line.setAttribute("y2", y2);
+        
+        let cls = "solid-line";
+        if(type === "cut") cls = "cut-line";
+        if(type === "fold") cls = "fold-line";
+        
+        line.setAttribute("class", cls);
+        if(color) { line.style.stroke = color; }
+        svg.appendChild(line);
+    }
+    
+    function drawRect(svg, x, y, w, h, cls="glue-area") {
+        const r = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        r.setAttribute("x", x); r.setAttribute("y", y);
+        r.setAttribute("width", w); r.setAttribute("height", h);
+        r.setAttribute("class", cls);
+        svg.appendChild(r);
+    }
+    
+    function drawText(svg, x, y, text, rotate=0, color="#b91c1c", size, className="dim-text") {
+        const txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        txt.setAttribute("x", x); txt.setAttribute("y", y);
+        txt.setAttribute("class", className);
+        if(color) txt.style.fill = color;
+        if(size) txt.style.fontSize = size;
+        if(rotate) txt.setAttribute("transform", `rotate(${rotate} ${x} ${y})`);
+        txt.textContent = text;
+        svg.appendChild(txt);
+    }
+
+    function updateBlueprints() {
+        const lat = parseFloat(document.getElementById('lat').value);
+        const H = parseFloat(document.getElementById('height').value); 
+        const R = parseFloat(document.getElementById('radius').value); 
+        const scale = 15; 
+        
+        // Update badge
+        const locations = {
+            26.9: "Jaipur Edition",
+            28.6: "Delhi Edition",
+            23.2: "Ujjain Edition",
+            16.3: "Guntur Edition"
+        };
+        document.getElementById('location-badge').textContent = locations[lat] || "Custom Edition";
+
+        // Calculation
+        const latRad = toRad(lat);
+        const Base = H / Math.tan(latRad);
+        const Hypotenuse = H / Math.sin(latRad);
+        
+        // --- PART A: GNOMON ---
+        const svgG = document.getElementById('svg-gnomon');
+        svgG.innerHTML = '';
+        const gX = 50, gY = 250;
+        const p1 = {x: gX, y: gY}; 
+        const p2 = {x: gX + Base*scale, y: gY}; 
+        const p3 = {x: gX, y: gY - H*scale}; 
+        
+        // Draw triangle with proper cut lines
+        drawLine(svgG, p1.x, p1.y, p2.x, p2.y, "cut"); // Base - CUT
+        drawLine(svgG, p2.x, p2.y, p3.x, p3.y, "cut", "#b91c1c"); // Hypotenuse - CUT
+        drawLine(svgG, p3.x, p3.y, p1.x, p1.y, "cut"); // Height - CUT
+        
+        // Add glue tabs on edges (for joining if needed)
+        const tabSize = 8;
+        // Tab on base
+        drawRect(svgG, p1.x - tabSize, p1.y - 2, tabSize, 4, "glue-area");
+        drawRect(svgG, p2.x, p2.y - 2, tabSize, 4, "glue-area");
+        
+        // Dimensions
+        drawText(svgG, (p1.x+p2.x)/2, p1.y + 20, `Base (L): ${Base.toFixed(1)} cm`);
+        drawText(svgG, p1.x - 40, (p1.y+p3.y)/2, `Height (H): ${H} cm`, -90);
+        drawText(svgG, (p2.x+p3.x)/2 + 20, (p2.y+p3.y)/2 - 10, `Hypotenuse: ${Hypotenuse.toFixed(1)} cm`, -Math.atan(H/Base)*180/Math.PI, "#b91c1c");
+        drawText(svgG, p2.x - 40, p2.y - 10, `λ = ${lat}°`);
+        
+        // Formula annotation
+        drawText(svgG, p1.x + Base*scale/2, p1.y + 40, `H = L × tan(${lat}°) = ${H.toFixed(1)} cm`, 0, "#0284c7", 10, "formula-text");
+        
+        // --- PART B: DIAL ---
+        const svgD = document.getElementById('svg-dial');
+        svgD.innerHTML = '';
+        const arcLength = (Math.PI * 2 * R) / 4; // Quarter circle
+        const width = 4 * scale; 
+        const dX = 50, dY = 50;
+        const stripW = arcLength * scale;
+        
+        // Glue Tab at start (for attaching to gnomon)
+        drawRect(svgD, dX - 30, dY, 30, width, "glue-area");
+        drawLine(svgD, dX - 30, dY, dX, dY, "cut");
+        drawLine(svgD, dX - 30, dY+width, dX, dY+width, "cut");
+        drawLine(svgD, dX - 30, dY, dX - 30, dY+width, "cut");
+        drawText(svgD, dX - 25, dY + width/2 + 4, "GLUE TAB", -90, "#999");
+        
+        // Main Strip - CUT lines
+        drawLine(svgD, dX, dY, dX + stripW, dY, "cut"); // Top edge
+        drawLine(svgD, dX + stripW, dY, dX + stripW, dY + width, "cut"); // Right edge
+        drawLine(svgD, dX + stripW, dY + width, dX, dY + width, "cut"); // Bottom edge
+        drawLine(svgD, dX, dY + width, dX, dY, "fold"); // Fold line at 12h (left edge)
+        
+        // Hour marks (6 hours: 6am to 12pm or 12pm to 6pm)
+        const hourStep = stripW / 6;
+        for(let i=0; i<=6; i++) {
+            const x = dX + (i * hourStep);
+            drawLine(svgD, x, dY, x, dY + width, "solid"); // Hour line
+            const hour = i === 0 ? 12 : i;
+            drawText(svgD, x - 5, dY - 10, `${hour}h`, 0, i===0 ? "#b91c1c" : "#333");
+            if(i===0) {
+                drawText(svgD, x + 5, dY + width + 20, "12:00 (Noon Line)", 0, "#b91c1c");
+                drawText(svgD, x + 5, dY + width + 35, "Fold here", 0, "#3b82f6", 9);
+            }
+        }
+        
+        // Dimensions
+        drawText(svgD, dX + stripW/2, dY + width + 45, `Arc Length: ${arcLength.toFixed(1)} cm`);
+        drawText(svgD, dX + stripW/2, dY + width + 60, `Radius (R): ${R} cm`, 0, "#0284c7", 10, "formula-text");
+        drawText(svgD, dX + stripW/2, dY + width + 75, `Length = (π × 2 × ${R}) / 4 = ${arcLength.toFixed(1)} cm`, 0, "#0284c7", 9, "formula-text");
+        
+        // --- PART C: WEDGE ---
+        const svgS = document.getElementById('svg-support');
+        svgS.innerHTML = '';
+        const sX = 50, sY = 250;
+        const wedgeAngle = 90 - lat;
+        const topEdgeLen = R;
+        const bottomLen = topEdgeLen * Math.cos(toRad(wedgeAngle));
+        const verticalLen = topEdgeLen * Math.sin(toRad(wedgeAngle));
+        
+        const sP1 = {x: sX, y: sY}; 
+        const sP2 = {x: sX + bottomLen*scale, y: sY}; 
+        const sP3 = {x: sX + bottomLen*scale, y: sY - verticalLen*scale}; 
+        
+        // Draw wedge triangle - all CUT lines
+        drawLine(svgS, sP1.x, sP1.y, sP2.x, sP2.y, "cut"); // Bottom edge
+        drawLine(svgS, sP2.x, sP2.y, sP3.x, sP3.y, "cut"); // Vertical edge
+        drawLine(svgS, sP3.x, sP3.y, sP1.x, sP1.y, "cut"); // Top edge (slope)
+        
+        // Glue area along vertical edge (attaches to gnomon)
+        drawRect(svgS, sP2.x - 20, sP3.y, 20, verticalLen*scale, "glue-area");
+        drawText(svgS, sP2.x - 15, (sP2.y+sP3.y)/2, "GLUE to GNOMON", -90, "#999");
+        
+        // Dimensions
+        drawText(svgS, sP1.x + 20, sP1.y - 10, `Wedge Angle: ${wedgeAngle.toFixed(1)}°`);
+        drawText(svgS, (sP1.x+sP3.x)/2 - 40, (sP1.y+sP3.y)/2 - 20, `Top Edge: ${R} cm`, -Math.atan(verticalLen/bottomLen)*180/Math.PI);
+        drawText(svgS, (sP1.x+sP2.x)/2, sP1.y + 20, `Bottom: ${bottomLen.toFixed(1)} cm`);
+        drawText(svgS, sP2.x + 10, (sP2.y+sP3.y)/2, `Height: ${verticalLen.toFixed(1)} cm`, -90);
+        
+        // Formula annotations
+        drawText(svgS, sP1.x + bottomLen*scale/2, sP1.y + 40, `Angle = 90° - ${lat}° = ${wedgeAngle.toFixed(1)}°`, 0, "#0284c7", 10, "formula-text");
+        drawText(svgS, sP1.x + bottomLen*scale/2, sP1.y + 55, `Bottom = R × cos(${wedgeAngle.toFixed(1)}°) = ${bottomLen.toFixed(1)} cm`, 0, "#0284c7", 9, "formula-text");
+        
+        // --- PART D: ASSEMBLY VISUALS (Simplified Iso) ---
+        
+        const drawIsoPartA = (svg, ox, oy) => {
+            const v1 = {x: ox+10, y: oy+130};
+            const v2 = {x: ox+120, y: oy+130};
+            const v3 = {x: ox+10, y: oy+20};
+            const poly = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+            poly.setAttribute("points", `${v1.x},${v1.y} ${v2.x},${v2.y} ${v3.x},${v3.y}`);
+            poly.setAttribute("fill", "#fee2e2");
+            poly.setAttribute("stroke", "#b91c1c");
+            poly.setAttribute("stroke-width", "2");
+            svg.appendChild(poly);
+            return {v1, v2, v3};
+        };
+
+        // STEP 1
+        const s1 = document.getElementById('svg-step1');
+        s1.innerHTML = '';
+        drawIsoPartA(s1, 20, 0);
+        drawText(s1, 80, 10, "Part A", 0, "#b91c1c", 10);
+
+        // STEP 2
+        const s2 = document.getElementById('svg-step2');
+        s2.innerHTML = '';
+        const base2 = drawIsoPartA(s2, 20, 0);
+        const wP1 = {x: base2.v3.x, y: base2.v3.y + 40};
+        const polyW = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+        polyW.setAttribute("points", `${wP1.x},${wP1.y} ${wP1.x+60},${wP1.y+20} ${wP1.x},${wP1.y+50}`);
+        polyW.setAttribute("fill", "#e0f2fe");
+        polyW.setAttribute("stroke", "#0284c7");
+        polyW.setAttribute("stroke-width", "2");
+        s2.appendChild(polyW);
+        drawText(s2, 80, 10, "Part A + C", 0, "#b91c1c", 10);
+        drawText(s2, 80, 50, "Glue Here", 0, "#0284c7", 9);
+
+        // STEP 3
+        const s3 = document.getElementById('svg-step3');
+        s3.innerHTML = '';
+        const base3 = drawIsoPartA(s3, 20, 0);
+        const lineStrip = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        lineStrip.setAttribute("x1", base3.v3.x); lineStrip.setAttribute("y1", base3.v3.y + 40);
+        lineStrip.setAttribute("x2", base3.v3.x + 80); lineStrip.setAttribute("y2", base3.v3.y + 20);
+        lineStrip.setAttribute("stroke", "#000");
+        lineStrip.setAttribute("stroke-width", "4");
+        s3.appendChild(lineStrip);
+        drawText(s3, 80, 10, "Attach Part B", 0, "#b91c1c", 10);
+        drawText(s3, 60, 40, "12h Line", 0, "#000", 9);
+
+        // STEP 4
+        const s4 = document.getElementById('svg-step4');
+        s4.innerHTML = '';
+        const base4 = drawIsoPartA(s4, 20, 0);
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        const start = {x: base4.v3.x, y: base4.v3.y + 40};
+        path.setAttribute("d", `M ${start.x} ${start.y} Q ${start.x+60} ${start.y+10} ${start.x+50} ${start.y+80}`);
+        path.setAttribute("fill", "none");
+        path.setAttribute("stroke", "#f59e0b");
+        path.setAttribute("stroke-width", "6");
+        s4.appendChild(path);
+        drawText(s4, 80, 10, "Curve Part B", 0, "#b91c1c", 10);
+        drawText(s4, 80, 100, "Follow Wedge", 0, "#f59e0b", 9);
+    }
+
+    // PDF Download Function
+    window.downloadPDF = async function() {
+        try {
+            // Dynamically load html2canvas and jsPDF from CDN
+            const html2canvasScript = document.createElement('script');
+            html2canvasScript.src = 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
+            document.head.appendChild(html2canvasScript);
+            
+            const jsPDFScript = document.createElement('script');
+            jsPDFScript.src = 'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js';
+            document.head.appendChild(jsPDFScript);
+            
+            // Wait for scripts to load
+            await Promise.all([
+                new Promise((resolve) => { html2canvasScript.onload = resolve; }),
+                new Promise((resolve) => { jsPDFScript.onload = resolve; })
+            ]);
+            
+            const container = document.querySelector('.container');
+            if (!container) {
+                alert('Content not found');
+                return;
+            }
+            
+            // Show loading
+            const btn = document.getElementById('pdf-download-btn');
+            if (btn) {
+                const originalText = btn.innerHTML;
+                btn.innerHTML = '<svg width="16" height="16" style="animation: spin 1s linear infinite;" fill="currentColor" viewBox="0 0 16 16"><path d="M11.534 7h3.932a.25.25 0 0 1 .192.41l-1.966 2.36a.25.25 0 0 1-.384 0l-1.966-2.36a.25.25 0 0 1 .192-.41zm-11 2h3.932a.25.25 0 0 0 .192-.41L2.692 6.23a.25.25 0 0 0-.384 0L.342 8.59A.25.25 0 0 0 .534 9z"/><path fill-rule="evenodd" d="M8 3c-1.552 0-2.94.707-3.857 1.818a.5.5 0 1 1-.771-.636A6.002 6.002 0 0 1 13.917 7H12.9A5.002 5.002 0 0 0 8 3zM3.1 9a5.002 5.002 0 0 0 8.757 2.182.5.5 0 1 1 .771.636A6.002 6.002 0 0 1 2.083 9H3.1z"/></svg> Generating...';
+                btn.disabled = true;
+            }
+            
+            // Use window.html2canvas and window.jspdf (from CDN)
+            const canvas = await window.html2canvas(container, {
+                scale: 2,
+                useCORS: true,
+                backgroundColor: '#ffffff',
+                logging: false,
+            });
+            
+            const imgData = canvas.toDataURL('image/png');
+            const imgWidth = canvas.width;
+            const imgHeight = canvas.height;
+            const pdfWidth = 210; // A4 width in mm
+            const pdfHeight = (imgHeight * pdfWidth) / imgWidth;
+            
+            // Create PDF using window.jspdf
+            const pdf = new window.jspdf.jsPDF('p', 'mm', 'a4');
+            const pageHeight = 297; // A4 height in mm
+            let heightLeft = pdfHeight;
+            let position = 0;
+            
+            // Add first page
+            pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, pdfHeight);
+            heightLeft -= pageHeight;
+            
+            // Add additional pages if needed
+            while (heightLeft > 0) {
+                position = heightLeft - pdfHeight;
+                pdf.addPage();
+                pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, pdfHeight);
+                heightLeft -= pageHeight;
+            }
+            
+            // Get dimensions for filename
+            const lat = document.getElementById('lat').value;
+            const height = document.getElementById('height').value;
+            const radius = document.getElementById('radius').value;
+            const filename = `samrat_yantra_blueprint_${lat}deg_${height}cm_${radius}cm.pdf`;
+            
+            // Save PDF
+            pdf.save(filename);
+            
+            // Restore button
+            if (btn) {
+                btn.innerHTML = '<svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M8.5 6.5a.5.5 0 0 0-1 0v3.793L6.354 9.146a.5.5 0 1 0-.708.708l2 2a.5.5 0 0 0 .708 0l2-2a.5.5 0 0 0-.708-.708L8.5 10.293V6.5z"/><path d="M14 14V4.5L9.5 0H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2zM9.5 3A1.5 1.5 0 0 0 11 4.5h2V14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1h5.5v2z"/></svg> Download PDF';
+                btn.disabled = false;
+            }
+        } catch (error) {
+            console.error('PDF generation error:', error);
+            alert('Failed to generate PDF. Please try using the browser Print option (Ctrl+P) and save as PDF.');
+            const btn = document.getElementById('pdf-download-btn');
+            if (btn) {
+                btn.innerHTML = '<svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M8.5 6.5a.5.5 0 0 0-1 0v3.793L6.354 9.146a.5.5 0 1 0-.708.708l2 2a.5.5 0 0 0 .708 0l2-2a.5.5 0 0 0-.708-.708L8.5 10.293V6.5z"/><path d="M14 14V4.5L9.5 0H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2zM9.5 3A1.5 1.5 0 0 0 11 4.5h2V14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1h5.5v2z"/></svg> Download PDF';
+                btn.disabled = false;
+            }
+        }
+    };
+
+    // Get parameters from URL if present
+    window.addEventListener('DOMContentLoaded', () => {
+        const urlParams = new URLSearchParams(window.location.search);
+        const lat = urlParams.get('lat');
+        const height = urlParams.get('height');
+        const radius = urlParams.get('radius');
+        
+        if (lat) document.getElementById('lat').value = lat;
+        if (height) document.getElementById('height').value = height;
+        if (radius) document.getElementById('radius').value = radius;
+        
+        updateBlueprints();
+    });
+</script>
+<style>
+    @keyframes spin {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+    }
+</style>
+</body>
+</html>
+
