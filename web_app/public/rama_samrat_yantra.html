@@ -7,7 +7,6 @@
     <title>Rama Yantra - Heritage Explorer</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/dat-gui/0.7.7/dat.gui.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
     <style>
         :root {
@@ -23,7 +22,7 @@
             --border-color: rgba(255, 255, 255, 0.1);
             --glass-bg: rgba(30, 45, 75, 0.85);
         }
-        
+
         body {
             margin: 0;
             overflow: hidden;
@@ -47,7 +46,7 @@
             width: 100vw;
             height: 100vh;
         }
-        
+
         /* --- Sidebar (Heritage Explorer Style) --- */
         #sidebar {
             position: absolute;
@@ -56,7 +55,6 @@
             height: 100%;
             width: 400px;
             background: var(--bg-dark);
-            /* Solid dark blue */
             border-right: 1px solid var(--border-color);
             transform: translateX(0);
             transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
@@ -113,20 +111,21 @@
             padding: 25px;
             overflow-y: auto;
             flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
         }
 
         /* Toggle Button (Floating Pill Style) */
         #toggle-sidebar-btn {
             position: absolute;
-            top: 25px;
+            top: 40px; /* Lowered slightly */
             left: 25px;
             background: var(--accent-gold);
             color: #1a2b4b;
-            /* Dark text on gold */
             border: none;
-            padding: 10px 20px;
+            padding: 12px 24px;
             border-radius: 50px;
-            /* Pill shape */
             cursor: pointer;
             z-index: 50;
             font-weight: 700;
@@ -134,6 +133,9 @@
             display: none;
             box-shadow: 0 4px 12px rgba(224, 164, 88, 0.3);
             transition: transform 0.2s, box-shadow 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
         }
 
         #toggle-sidebar-btn:hover {
@@ -146,8 +148,13 @@
             background: var(--panel-bg);
             border-radius: 12px;
             padding: 20px;
-            margin-bottom: 20px;
             border: 1px solid var(--border-color);
+        }
+
+        /* Control Card Specifics */
+        .control-card {
+            background: rgba(42, 59, 91, 0.6);
+            border: 1px solid var(--accent-gold);
         }
 
         h2 {
@@ -155,6 +162,9 @@
             color: var(--accent-gold);
             margin: 0 0 15px 0;
             font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
         }
 
         p,
@@ -169,12 +179,80 @@
             font-weight: 600;
         }
 
+        /* Custom Slider Styling */
+        .slider-container {
+            margin-top: 10px;
+            margin-bottom: 5px;
+        }
+
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            color: #fff;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+        }
+
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+
+        input[type=range]:focus {
+            outline: none;
+        }
+
+        /* Slider Track */
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+        }
+        
+        input[type=range]::-moz-range-track {
+            width: 100%;
+            height: 6px;
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+        }
+
+        /* Slider Thumb */
+        input[type=range]::-webkit-slider-thumb {
+            height: 18px;
+            width: 18px;
+            border-radius: 50%;
+            background: var(--accent-gold);
+            cursor: pointer;
+            -webkit-appearance: none;
+            margin-top: -6px; /* center on track */
+            box-shadow: 0 0 10px rgba(224, 164, 88, 0.5);
+            transition: transform 0.1s;
+        }
+
+        input[type=range]::-moz-range-thumb {
+            height: 18px;
+            width: 18px;
+            border: none;
+            border-radius: 50%;
+            background: var(--accent-gold);
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(224, 164, 88, 0.5);
+        }
+
+        input[type=range]:active::-webkit-slider-thumb {
+            transform: scale(1.2);
+        }
+
         /* Dashboard Readout */
         .readout-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 10px;
-            margin-top: 15px;
+            margin-top: 5px;
         }
 
         .metric-box {
@@ -218,7 +296,6 @@
 
         .status-badge.active {
             background: rgba(224, 164, 88, 0.2);
-            /* Gold tint */
             color: var(--accent-gold);
             border: 1px solid rgba(224, 164, 88, 0.3);
         }
@@ -238,7 +315,6 @@
             border: 1px solid var(--border-color);
             transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
             transform: translateY(calc(100% - 60px));
-            /* Start minimized */
             overflow: hidden;
         }
 
@@ -269,7 +345,6 @@
             flex-direction: column;
             gap: 15px;
             background: #1e2d4a;
-            /* Slightly darker inner bg */
         }
 
         .message {
@@ -321,20 +396,6 @@
             background: var(--accent-gold);
             color: #1a2b4b;
         }
-
-        /* dat.gui Tweaks to match theme */
-        .dg.main .close-button {
-            background-color: var(--panel-bg) !important;
-        }
-
-        .dg .c {
-            background-color: #1a2b4b !important;
-        }
-
-        .dg .cr.function:hover,
-        .dg .cr.boolean:hover {
-            background: #2a3b5b !important;
-        }
     </style>
 </head>
 
@@ -349,12 +410,12 @@
     </script>
 
     <!-- Floating Toggle Button -->
-    <button id="toggle-sidebar-btn" onclick="toggleSidebar()" style="display: block;">
-        <span style="margin-right:8px;">◫</span> INFO PANEL
+    <button id="toggle-sidebar-btn" onclick="toggleSidebar()" style="display: none;">
+        <span>◫</span> CONTROLS
     </button>
 
     <!-- Sidebar (Dashboard Style) -->
-    <div id="sidebar" class="collapsed">
+    <div id="sidebar">
         <div class="sidebar-header">
             <div>
                 <span class="sub-header">Jantar Mantar, Delhi</span>
@@ -364,6 +425,19 @@
         </div>
 
         <div class="sidebar-content">
+            
+            <!-- Controls Card (New Addition) -->
+            <div class="info-card control-card">
+                <h2>Sun Position Control <span>☀</span></h2>
+                <div class="slider-container">
+                    <div class="slider-label">
+                        <span>East (Morning)</span>
+                        <span>West (Evening)</span>
+                    </div>
+                    <!-- Custom HTML Range Slider -->
+                    <input type="range" id="sun-slider" min="0" max="180" value="90">
+                </div>
+            </div>
 
             <!-- Instrument Data Card -->
             <div class="info-card">
@@ -388,19 +462,17 @@
                     <div class="status-row" style="border:none;">
                         <span style="font-size:0.9em; color:#fff;">Yantra B (12° Walls)</span>
                         <span class="status-badge" id="status-b">STANDBY</span>
-                </div>
+                    </div>
                 </div>
             </div>
 
-            <!-- Educational Info Card -->
+            <!-- Educational Info Card (Moved to bottom) -->
             <div class="info-card">
                 <h2>Architectural Logic</h2>
                 <p>The observatory uses a split-design to allow observers to walk inside the instrument.</p>
                 <ul style="padding-left:15px; margin:0;">
-                    <li><span class="highlight">Yantra A:</span> Has broad 18° pillars. The shadow lingers here for 72
-                        minutes.</li>
-                    <li><span class="highlight">Yantra B:</span> Has narrow 12° pillars. The shadow lingers here for 48
-                        minutes.</li>
+                    <li><span class="highlight">Yantra A:</span> Has broad 18° pillars. The shadow lingers here for 72 minutes.</li>
+                    <li><span class="highlight">Yantra B:</span> Has narrow 12° pillars. The shadow lingers here for 48 minutes.</li>
                 </ul>
                 <p style="margin-top:15px; font-size:0.85em; color:var(--accent-gold);">
                     Combined, they capture the full 360° movement of the sun.
@@ -419,8 +491,7 @@
             <span style="font-size: 1.2em; color:#666;">▴</span>
         </div>
         <div id="chat-container">
-            <div class="message ai">Namaste. I am the Royal Astronomer. Adjust the sun's path and ask me to interpret
-                the shadows.</div>
+            <div class="message ai">Namaste. I am the Royal Astronomer. Adjust the sun's path using the controls and ask me to interpret the shadows.</div>
         </div>
         <div class="ai-actions">
             <button class="btn-ai" onclick="analyzeReading()">Analyze Alignment</button>
@@ -436,9 +507,9 @@
             if (sidebar.classList.contains('collapsed')) {
                 sidebar.classList.remove('collapsed');
                 btn.style.display = 'none';
-                } else {
+            } else {
                 sidebar.classList.add('collapsed');
-                btn.style.display = 'block';
+                btn.style.display = 'flex'; // Changed to flex for icon alignment
             }
         }
 
@@ -455,22 +526,21 @@
             floorHeight: 1.5,
             wallThickness: 2.0,
 
-            spacing: 60, // Increased spacing from 40 to 60
+            spacing: 60,
 
             // Theme Colors passed to 3D
             sectorColor: 0xD68A74,
             plasterColor: 0xE0E0E0,
-            groundColor: 0x5C8C45, // Bright green for grass
+            groundColor: 0x5C8C45,
             pathColor: 0x1a2b4b,
-            skyTop: 0x87CEEB,      // Bright day sky
-            skyBottom: 0xB0E0E6,   // Lighter horizon
+            skyTop: 0x87CEEB,
+            skyBottom: 0xB0E0E6,
         };
 
         // --- Three.js Setup ---
         const scene = new THREE.Scene();
-        // Bright Day Theme Background
         scene.background = new THREE.Color(CONFIG.skyTop);
-        scene.fog = new THREE.Fog(CONFIG.skyTop, 60, 250); // Adjusted fog for daytime
+        scene.fog = new THREE.Fog(CONFIG.skyTop, 60, 250);
 
         const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 1000);
         camera.position.set(0, 45, 70);
@@ -492,16 +562,14 @@
             const btn = document.getElementById('toggle-sidebar-btn');
             if (!sidebar.classList.contains('collapsed')) {
                 sidebar.classList.add('collapsed');
-                btn.style.display = 'block';
+                btn.style.display = 'flex';
             }
         });
 
         // --- Lighting ---
-        // Increased ambient light for bright day
         const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
         scene.add(ambientLight);
 
-        // Increased sun intensity
         const sunLight = new THREE.DirectionalLight(0xffffff, 1.5);
         sunLight.castShadow = true;
         sunLight.shadow.mapSize.width = 4096;
@@ -519,10 +587,8 @@
             canvas.width = 512;
             canvas.height = 512;
             const ctx = canvas.getContext('2d');
-            // Base green color - Darker
             ctx.fillStyle = '#2a5a1a';
             ctx.fillRect(0, 0, 512, 512);
-            // Add some noise/texture - Darker variations
             for (let i = 0; i < 5000; i++) {
                 ctx.fillStyle = Math.random() > 0.5 ? '#3c7a2a' : '#1e4a0e';
                 ctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
@@ -540,12 +606,11 @@
             const canvas = document.createElement('canvas');
             canvas.width = width;
             canvas.height = height;
-        const ctx = canvas.getContext('2d');
+            const ctx = canvas.getContext('2d');
         
-            ctx.fillStyle = '#F5F5F5'; // Slightly off-white for realism
+            ctx.fillStyle = '#F5F5F5';
             ctx.fillRect(0, 0, width, height);
 
-            // Vertical Grid
             const colWidth = width / numAzimuthSegments;
             ctx.strokeStyle = '#333';
             ctx.lineWidth = 2;
@@ -555,7 +620,6 @@
                 ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke();
             }
 
-            // Altitude Lines
             ctx.lineWidth = 2;
             ctx.font = 'bold 30px Segoe UI';
             ctx.fillStyle = '#333';
@@ -616,13 +680,7 @@
         const wallScaleMatA = new THREE.MeshStandardMaterial({ map: wallTexA, roughness: 0.6, color: 0xffffff });
         const wallScaleMatB = new THREE.MeshStandardMaterial({ map: wallTexB, roughness: 0.6, color: 0xffffff });
         const floorScaleMat = new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.6, color: 0xffffff });
-
-        // New Grass Material
-        const groundMat = new THREE.MeshStandardMaterial({
-            map: grassTex,
-            color: CONFIG.groundColor,
-            roughness: 0.8
-        });
+        const groundMat = new THREE.MeshStandardMaterial({ map: grassTex, color: CONFIG.groundColor, roughness: 0.8 });
         const foundationMat = new THREE.MeshStandardMaterial({ color: CONFIG.pathColor, roughness: 1 });
 
         // --- Geometry Construction Helpers ---
@@ -648,32 +706,22 @@
             return mesh;
         }
 
-        // New Function: Create Stairs
         function createStairs(width, height, depth, steps) {
             const stepHeight = height / steps;
             const stepDepth = depth / steps;
             const group = new THREE.Group();
-
-            // Create ramp/base
-            const rampGeo = new THREE.BufferGeometry();
-            // Simplified ramp geometry or just individual steps
-            // Let's use individual steps for crisp look
             const stepMat = stoneMat;
 
             for (let i = 0; i < steps; i++) {
                 const h = (i + 1) * stepHeight;
                 const geo = new THREE.BoxGeometry(width, stepHeight, stepDepth);
                 const mesh = new THREE.Mesh(geo, stepMat);
-                // Position: 
-                // y: sits on previous step height roughly? No, stack them.
-                // Z: moves forward
                 mesh.position.y = h - (stepHeight / 2);
                 mesh.position.z = i * stepDepth;
                 mesh.castShadow = true;
                 mesh.receiveShadow = true;
                 group.add(mesh);
             }
-
             return group;
         }
 
@@ -691,7 +739,6 @@
             cap.position.y = CONFIG.wallHeight + 0.2;
             group.add(cap);
 
-            // Foundation (Pit/Base) - Widened slightly for stairs landing
             const foundationRadius = CONFIG.radius + CONFIG.wallThickness + 2;
             const pitGeo = new THREE.CylinderGeometry(foundationRadius, foundationRadius, 0.4, 64);
             const pit = new THREE.Mesh(pitGeo, foundationMat);
@@ -699,42 +746,9 @@
             pit.receiveShadow = true;
             group.add(pit);
 
-            // --- Add Stairs ---
-            // Place stairs leading up to the floor height (1.5)
-            // Position them pointing towards the center path or outside
-            // In the image, stairs are often at the cardinal directions. 
-            // We'll place one set of stairs for visual reference.
-            const stairs = createStairs(3, CONFIG.floorHeight, 4, 6); // 3 wide, up to floor, 4 deep, 6 steps
-
-            // Orient stairs: Rotate to face outward
-            // Position: At the edge of the radius, leading down to foundation
-            // If we place them at angle 0 (East) or 180 (West)
-
-            // Place stairs at -Z (North) for A and +Z (South) for B to look good? 
-            // Or towards the connecting path?
-            // Let's place them at 90 deg (facing the connection path) for visual flow
-
-            // For simulation, let's place them at -90 deg (facing viewer/right)
-            stairs.rotation.y = Math.PI / 2;
-            stairs.position.set(CONFIG.radius + 1, -0.2, 0); // Start at ground, move out
-            // Actually, stairs go UP to the floor. 
-            // Base of stairs should be at ground (-0.2). Top should align with Floor (1.5).
-            // So we simply place them.
-
-            // Adjust position to be just outside the wall radius
-            stairs.position.x = CONFIG.radius + CONFIG.wallThickness;
-            stairs.position.y = -0.2;
-
-            // Rotate to point inward? createStairs builds in +Z. 
-            // We want to walk UP (+Y) as we go IN (-X?).
-            // Let's just place a static stair block for visuals.
-            stairs.rotation.y = -Math.PI / 2; // Face Left
+            const stairs = createStairs(3, CONFIG.floorHeight, 4, 6);
+            stairs.rotation.y = -Math.PI / 2;
             stairs.position.set(CONFIG.radius + 2, -0.2, 0);
-
-            // We need to align it with a gap. 
-            // Yantra A (18 deg walls) -> Gaps are 12 deg.
-            // Yantra B (12 deg walls) -> Gaps are 18 deg.
-            // Let's just add it to the group; it might clip a wall but looks "connected" like the image.
             group.add(stairs);
 
             const numPairs = 12;
@@ -780,7 +794,6 @@
             return group;
         }
 
-        // Use half of the new spacing value for offset
         const yantraA = buildYantra(-CONFIG.spacing / 2, 0, true);
         const yantraB = buildYantra(CONFIG.spacing / 2, 0, false);
 
@@ -791,21 +804,11 @@
         ground.receiveShadow = true;
         scene.add(ground);
 
-        // --- Connecting Path ---
-        const pathWidth = 5;
-        const foundationRad = CONFIG.radius + CONFIG.wallThickness + 2;
-        const distBetweenFoundations = CONFIG.spacing - (foundationRad * 2);
-
-        // Make the path slightly overlap the foundations
-        const pathLength = distBetweenFoundations + 2;
-
-        const pathGeo = new THREE.PlaneGeometry(pathLength, pathWidth);
+        const pathLength = (CONFIG.spacing - ((CONFIG.radius + CONFIG.wallThickness + 2) * 2)) + 2;
+        const pathGeo = new THREE.PlaneGeometry(pathLength, 5);
         const pathMesh = new THREE.Mesh(pathGeo, foundationMat);
         pathMesh.rotation.x = -Math.PI / 2;
-        pathMesh.position.set(0, -0.19, 0); // Same height as foundation top (-0.2 base + 0.4 height = 0.2 top? No, foundation is centered at -0.2 with height 0.4, so top is 0.0)
-        // Foundation y=-0.2, height 0.4. Top is 0. 
-        // Let's put path at y=0.01 to be flush/visible
-        pathMesh.position.y = 0.01;
+        pathMesh.position.set(0, 0.01, 0);
         pathMesh.receiveShadow = true;
         scene.add(pathMesh);
 
@@ -815,6 +818,13 @@
         scene.add(markerA);
         scene.add(markerB);
         const raycaster = new THREE.Raycaster();
+
+        // --- SLIDER EVENT LISTENER ---
+        const sunSlider = document.getElementById('sun-slider');
+        sunSlider.addEventListener('input', (e) => {
+            CONFIG.sunPath = parseInt(e.target.value);
+            updateSun();
+        });
 
         function updateSun() {
             // Logic: Sun Path Slider 0-180
@@ -827,11 +837,14 @@
             document.getElementById('az-val').innerText = Math.round(CONFIG.sunAzimuth) + "°";
             document.getElementById('alt-val').innerText = Math.round(CONFIG.sunAltitude) + "°";
             
-            // Calculate shadow length (approximate based on gnomon height)
-            const gnomonHeight = CONFIG.wallHeight * 0.5; // Approximate gnomon height
+            // Sync slider if function called programmatically
+            if(document.getElementById('sun-slider').value != path) {
+                document.getElementById('sun-slider').value = path;
+            }
+
+            const gnomonHeight = CONFIG.wallHeight * 0.5;
             const shadowLength = CONFIG.sunAltitude > 0 ? gnomonHeight / Math.tan(THREE.Math.degToRad(CONFIG.sunAltitude)) : 0;
             
-            // Send findings to parent window (for iframe embedding)
             if (window.parent && window.parent !== window) {
                 window.parent.postMessage({
                     type: 'findings',
@@ -850,7 +863,7 @@
             sunLight.position.set(r * Math.sin(phi) * Math.sin(theta), r * Math.cos(phi), r * Math.sin(phi) * Math.cos(theta));
             const dir = new THREE.Vector3().subVectors(new THREE.Vector3(0, 0, 0), sunLight.position).normalize();
 
-            // Check A - Use new offset
+            // Check A
             const originA = new THREE.Vector3(-CONFIG.spacing / 2, CONFIG.wallHeight, 0);
             raycaster.set(originA, dir);
             const hitsA = raycaster.intersectObjects(yantraA.children, true);
@@ -862,7 +875,7 @@
             }
             if (!validA) markerA.visible = false;
 
-            // Check B - Use new offset
+            // Check B
             const originB = new THREE.Vector3(CONFIG.spacing / 2, CONFIG.wallHeight, 0);
             raycaster.set(originB, dir);
             const hitsB = raycaster.intersectObjects(yantraB.children, true);
@@ -886,7 +899,7 @@
         }
 
         // --- GEMINI AI INTEGRATION ---
-        const apiKey = "AIzaSyBPS7Dit919Uie8ZwL7w6ZIk4pT-mm6YxY"; // Runtime provided
+        const apiKey = ""; // Runtime provided
 
         function toggleAI() {
             const panel = document.getElementById('ai-panel');
@@ -927,7 +940,6 @@
         }
 
         async function analyzeReading() {
-            // Ensure panel is open
             const panel = document.getElementById('ai-panel');
             panel.style.transform = 'translateY(0%)';
 
@@ -956,37 +968,12 @@
             appendMessage('ai', response);
         }
 
-        // --- GUI ---
-        const gui = new dat.GUI();
-        gui.add(CONFIG, 'sunPath', 0, 180).name('Sun Path').onChange(updateSun);
-
-        // Close GUI by default (collapsed)
-        gui.close();
-
-        // Listen for messages from parent window (for external controls)
+        // Listen for messages from parent window
         window.addEventListener('message', (event) => {
-            if (event.data && event.data.type === 'updateParams') {
+            if (event.data && (event.data.type === 'updateParams' || event.data.type === 'setSunPath')) {
                 if (event.data.sunPath !== undefined) {
                     CONFIG.sunPath = event.data.sunPath;
                     updateSun();
-                    // Update GUI display
-                    gui.__controllers.forEach(controller => {
-                        if (controller.property === 'sunPath') {
-                            controller.updateDisplay();
-                        }
-                    });
-                }
-            }
-            // Also support setSunPath for compatibility
-            if (event.data && event.data.type === 'setSunPath') {
-                if (event.data.sunPath !== undefined) {
-                    CONFIG.sunPath = event.data.sunPath;
-                    updateSun();
-                    gui.__controllers.forEach(controller => {
-                        if (controller.property === 'sunPath') {
-                            controller.updateDisplay();
-                        }
-                    });
                 }
             }
         });
