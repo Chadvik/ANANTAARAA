@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Moon Phase - Anantaaraa</title>
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: transparent;
+            width: 100vw;
+            height: 100vh;
+            font-family: 'monospace', monospace;
+        }
+        
+        #moon-container {
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+        
+        #phase-label {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            text-align: right;
+            z-index: 10;
+            pointer-events: none;
+        }
+        
+        #phase-label .label-text {
+            font-size: 10px;
+            font-weight: bold;
+            letter-spacing: 1.2px;
+            color: rgba(255, 255, 255, 0.4);
+            text-transform: uppercase;
+            margin-bottom: 4px;
+        }
+        
+        #phase-label .phase-name {
+            font-size: 14px;
+            font-weight: bold;
+            color: #06B6D4;
+            font-family: 'monospace', monospace;
+            margin-bottom: 2px;
+        }
+        
+        #phase-label .illumination {
+            font-size: 10px;
+            color: rgba(255, 255, 255, 0.3);
+            font-family: 'monospace', monospace;
+        }
+    </style>
+</head>
+<body>
+    <div id="moon-container"></div>
+    <div id="phase-label">
+        <div class="label-text">PHASE VIEW</div>
+        <div class="phase-name" id="phase-name">Loading...</div>
+        <div class="illumination" id="illumination">0% Lit</div>
+    </div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        let scene, camera, renderer, moonMesh, sunLight;
+        let currentPhaseAngle = 0;
+        let currentIllumination = 0;
+        let currentLabel = 'New Moon';
+        let animationId;
+
+        // Initialize Three.js scene
+        function init() {
+            const container = document.getElementById('moon-container');
+            const width = container.clientWidth || 300;
+            const height = container.clientHeight || 300;
+
+            // Scene setup
+            scene = new THREE.Scene();
+            scene.background = null; // Transparent background
+
+            // Camera
+            camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
+            camera.position.z = 18;
+
+            // Renderer
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(width, height);
+            renderer.setPixelRatio(window.devicePixelRatio || 1);
+            container.appendChild(renderer.domElement);
+
+            // Controls (disabled for phase view)
+            const controls = new OrbitControls(camera, renderer.domElement);
+            controls.enablePan = false;
+            controls.enableZoom = false;
+            controls.enableRotate = false;
+
+            // Moon geometry and material
+            const geometry = new THREE.SphereGeometry(5, 64, 64);
+            const textureLoader = new THREE.TextureLoader();
+            
+            // Moon texture
+            const mapUrl = 'https://raw.githubusercontent.com/mrdoob/three.js/master/examples/textures/planets/moon_1024.jpg';
+            const bumpUrl = 'https://raw.githubusercontent.com/mrdoob/three.js/master/examples/textures/planets/moon_1024.jpg';
+            
+            const material = new THREE.MeshStandardMaterial({
+                color: 0xffffff,
+                map: textureLoader.load(mapUrl),
+                bumpMap: textureLoader.load(bumpUrl),
+                bumpScale: 0.05,
+                roughness: 0.8,
+                metalness: 0.1,
+            });
+
+            moonMesh = new THREE.Mesh(geometry, material);
+            moonMesh.rotation.y = -Math.PI / 2;
+            scene.add(moonMesh);
+
+            // Lighting
+            sunLight = new THREE.DirectionalLight(0xffffff, 3.5);
+            scene.add(sunLight);
+            
+            const ambientLight = new THREE.AmbientLight(0x222244, 0.2);
+            scene.add(ambientLight);
+
+            // Animation loop
+            animate();
+
+            // Resize handler
+            window.addEventListener('resize', handleResize);
+            setTimeout(handleResize, 100);
+        }
+
+        function animate() {
+            animationId = requestAnimationFrame(animate);
+            renderer.render(scene, camera);
+        }
+
+        function handleResize() {
+            const container = document.getElementById('moon-container');
+            if (!container) return;
+            
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+            
+            if (width && height && camera && renderer) {
+                camera.aspect = width / height;
+                camera.updateProjectionMatrix();
+                renderer.setSize(width, height);
+            }
+        }
+
+        // Update moon phase
+        function updatePhase(phaseAngle, illumination, label) {
+            currentPhaseAngle = phaseAngle;
+            currentIllumination = illumination;
+            currentLabel = label || 'Moon';
+
+            if (sunLight) {
+                const rad = THREE.MathUtils.degToRad(phaseAngle);
+                sunLight.position.set(
+                    Math.sin(rad) * 25,
+                    0,
+                    -Math.cos(rad) * 25
+                );
+            }
+
+            // Update UI labels
+            const phaseNameEl = document.getElementById('phase-name');
+            const illuminationEl = document.getElementById('illumination');
+            
+            if (phaseNameEl) phaseNameEl.textContent = currentLabel;
+            if (illuminationEl) {
+                illuminationEl.textContent = `${(currentIllumination * 100).toFixed(0)}% Lit`;
+            }
+        }
+
+        // Listen for messages from Flutter
+        window.addEventListener('message', (event) => {
+            if (event.data && event.data.type === 'updateMoonPhase') {
+                updatePhase(
+                    event.data.phaseAngle || 0,
+                    event.data.illumination || 0,
+                    event.data.label || 'Moon'
+                );
+            }
+        });
+
+        // Initialize when DOM is ready
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', init);
+        } else {
+            init();
+        }
+    </script>
+</body>
+</html>
+

@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Yasti Yantra Experiment (Bhaskaracharya)</title>
+    <style>
+        body { margin: 0; overflow: hidden; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #1a1a1a; }
+        
+        /* UI Panels */
+        #info {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: #e0e0e0;
+            background: rgba(0, 0, 0, 0.85);
+            padding: 20px;
+            border-radius: 12px;
+            max-width: 320px;
+            border: 1px solid #ffca28;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.6);
+            backdrop-filter: blur(5px);
+        }
+        h1 { margin: 0 0 10px 0; font-size: 1.4rem; color: #ffca28; text-transform: uppercase; letter-spacing: 1px; }
+        h2 { margin: 15px 0 5px 0; font-size: 1rem; color: #4fc3f7; border-bottom: 1px solid #555; padding-bottom: 3px; }
+        p { margin: 5px 0; font-size: 0.9rem; line-height: 1.5; color: #ccc; }
+        
+        .formula-box {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 10px;
+            border-radius: 6px;
+            margin: 10px 0;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            text-align: center;
+            border: 1px dashed #ffca28;
+        }
+
+        /* Controls Area */
+        #controls {
+            position: absolute;
+            bottom: 30px;
+            right: 30px;
+            width: 300px;
+            background: rgba(0, 0, 0, 0.85);
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid #444;
+            color: #fff;
+        }
+
+        .control-group { margin-bottom: 15px; }
+        label { display: block; color: #ffca28; font-weight: bold; margin-bottom: 5px; font-size: 0.9rem; }
+        
+        input[type=range] {
+            width: 100%;
+            cursor: pointer;
+            accent-color: #ffca28;
+        }
+
+        .btn-row { display: flex; gap: 10px; margin-top: 10px; }
+        button {
+            flex: 1;
+            padding: 8px;
+            background: #333;
+            border: 1px solid #ffca28;
+            color: #ffca28;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+        button:hover { background: #ffca28; color: #000; }
+        button:active { transform: scale(0.98); }
+
+        /* Data Display */
+        .data-row { display: flex; justify-content: space-between; font-size: 0.85rem; margin-top: 5px; border-bottom: 1px solid #333; padding-bottom: 2px;}
+        .val { color: #4fc3f7; font-family: monospace; }
+        .result-section { margin-top: 15px; padding-top: 10px; border-top: 1px solid #555; text-align: center; }
+        .result-val { font-size: 1.5rem; color: #69f0ae; font-weight: bold; }
+
+    </style>
+</head>
+<body>
+
+    <div id="info">
+        <h1>Yasti Yantra</h1>
+        <p><strong>Bhaskaracharya's Method</strong></p>
+        <p>Determine height (H) without measuring distance to the object.</p>
+        
+        <div class="formula-box">
+            H = d × (h₁L₂ / h₂L₁) + d
+        </div>
+        
+        <p style="font-size: 0.8rem; color: #aaa;">
+            <strong>d:</strong> Height of instrument (Pivot)<br>
+            <strong>h₁, L₁:</strong> Vertical & Horizontal projection (Top)<br>
+            <strong>h₂, L₂:</strong> Vertical & Horizontal projection (Bottom)
+        </p>
+    </div>
+
+    <div id="controls">
+        <div class="control-group">
+            <label>1. Rotate Stick (Sight Object)</label>
+            <input type="range" id="angleSlider" min="-45" max="45" value="0" step="0.1">
+            <div style="text-align: right; font-size: 0.8rem; color: #aaa; margin-top:2px;">Current Angle: <span id="currentAngle">0</span>°</div>
+        </div>
+
+        <div class="control-group">
+            <label>2. Record Readings</label>
+            <div class="btn-row">
+                <button onclick="recordReading(1)">Record Top (A)</button>
+                <button onclick="recordReading(2)">Record Base (B)</button>
+            </div>
+        </div>
+
+        <div class="control-group">
+            <label>3. Measurements</label>
+            <div class="data-row"><span>Top (A) h₁:</span> <span id="val-h1" class="val">--</span></div>
+            <div class="data-row"><span>Top (A) L₁:</span> <span id="val-l1" class="val">--</span></div>
+            <div class="data-row"><span>Base (B) h₂:</span> <span id="val-h2" class="val">--</span></div>
+            <div class="data-row"><span>Base (B) L₂:</span> <span id="val-l2" class="val">--</span></div>
+        </div>
+
+        <div class="result-section">
+            <div style="font-size: 0.9rem; color:#aaa; margin-bottom:5px;">Calculated Height (H)</div>
+            <div id="resultOutput" class="result-val">--</div>
+            <div style="font-size: 0.7rem; color:#666; margin-top:5px;">(Assuming instrument height d=1.5m)</div>
+        </div>
+    </div>
+
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <script>
+        // --- Variables ---
+        let scene, camera, renderer, controls;
+        let yastiStick, pivotGroup, boardGroup;
+        let lineH, lineL, markerPoint; // Visual helpers for projections
+        
+        // Physics/Math Constants
+        const STICK_LENGTH = 2.4;
+        const INSTRUMENT_HEIGHT_D = 1.5; // 'd' in formula
+        
+        // State
+        let currentAngleDeg = 0;
+        let reading1 = null; // { h: 0, l: 0 }
+        let reading2 = null; // { h: 0, l: 0 }
+
+        // --- Initialization ---
+        init();
+        animate();
+
+        function init() {
+            // Scene Setup
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x222222);
+            scene.fog = new THREE.Fog(0x222222, 5, 40);
+
+            camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+            camera.position.set(3.5, 2.5, 4.5);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.shadowMap.enabled = true;
+            document.body.appendChild(renderer.domElement);
+
+            // Lights
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+            scene.add(ambientLight);
+            const dirLight = new THREE.DirectionalLight(0xfffaed, 1);
+            dirLight.position.set(5, 10, 5);
+            dirLight.castShadow = true;
+            scene.add(dirLight);
+
+            // --- Build The Yantra ---
+            
+            // Materials
+            const woodMat = new THREE.MeshStandardMaterial({ color: 0x5d4037, roughness: 0.8 });
+            const boardMat = new THREE.MeshStandardMaterial({ color: 0x8d6e63, roughness: 0.6 });
+            const metalMat = new THREE.MeshStandardMaterial({ color: 0x888888, metalness: 0.8, roughness: 0.3 });
+            const groundMat = new THREE.MeshStandardMaterial({ color: 0x1b2e1a });
+
+            // Ground
+            const ground = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), groundMat);
+            ground.rotation.x = -Math.PI / 2;
+            ground.receiveShadow = true;
+            scene.add(ground);
+
+            // Post
+            const postHeight = 3.0;
+            const post = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, postHeight, 16), woodMat);
+            post.position.y = postHeight / 2;
+            post.castShadow = true;
+            scene.add(post);
+
+            // The Board (Phalaka)
+            boardGroup = new THREE.Group();
+            boardGroup.position.set(0, 2.2, 0.15); // Mounted high
+            scene.add(boardGroup);
+
+            const boardW = 2.0;
+            const boardH = 1.5;
+            const board = new THREE.Mesh(new THREE.BoxGeometry(boardW, boardH, 0.05), boardMat);
+            board.castShadow = true;
+            boardGroup.add(board);
+
+            // Grid markings on board
+            const grid = new THREE.GridHelper(1.8, 10, 0x3e2723, 0x5d4037);
+            grid.rotation.x = Math.PI / 2;
+            grid.position.z = 0.03;
+            boardGroup.add(grid);
+
+            // Pivot Point
+            const pivot = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.15, 16), metalMat);
+            pivot.rotation.x = Math.PI/2;
+            pivot.position.z = 0.05;
+            boardGroup.add(pivot);
+
+            // The Stick (Yasti)
+            pivotGroup = new THREE.Group();
+            pivotGroup.position.z = 0.08; // Slightly in front of board
+            boardGroup.add(pivotGroup);
+
+            const stickGeo = new THREE.CylinderGeometry(0.015, 0.015, STICK_LENGTH, 8);
+            stickGeo.rotateZ(Math.PI / 2); // Orient horizontal initially
+            // Offset geometry so it pivots from one end (the observer's eye)
+            stickGeo.translate(STICK_LENGTH/2, 0, 0); 
+            
+            yastiStick = new THREE.Mesh(stickGeo, woodMat);
+            // Re-center pivot for this specific model:
+            // Bhaskaracharya's description often implies pivoting from center or end. 
+            // For the similar triangle diagram provided, the pivot 'O' is the eye.
+            // So we pivot from the end (0,0) of the group.
+            pivotGroup.add(yastiStick);
+
+            // --- Visualization Helpers (Projections) ---
+            
+            // Helper Group
+            const helpGroup = new THREE.Group();
+            helpGroup.position.z = 0.04; // On board surface
+            boardGroup.add(helpGroup);
+
+            // Projection Lines (Dynamic)
+            const lineMat = new THREE.LineBasicMaterial({ color: 0xff0000, linewidth: 2 });
+            const lineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0), new THREE.Vector3(1,0,0)]);
+            
+            lineL = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: 0x4fc3f7 })); // Horizontal L
+            lineH = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: 0x69f0ae })); // Vertical h
+            
+            helpGroup.add(lineL);
+            helpGroup.add(lineH);
+
+            // Marker Point P/Q
+            markerPoint = new THREE.Mesh(new THREE.SphereGeometry(0.04), new THREE.MeshBasicMaterial({color: 0xffca28}));
+            helpGroup.add(markerPoint);
+
+
+            // Controls
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+
+            // Listeners
+            window.addEventListener('resize', onWindowResize, false);
+            document.getElementById('angleSlider').addEventListener('input', (e) => {
+                updateStick(parseFloat(e.target.value));
+            });
+
+            updateStick(0); // init
+        }
+
+        function updateStick(angle) {
+            currentAngleDeg = angle;
+            document.getElementById('currentAngle').innerText = angle.toFixed(1);
+            
+            // Convert to radians
+            // Note: In ThreeJS Z rotation, + is CCW.
+            // If we look at board, + Angle is Up (Top of hill), - Angle is Down (Bottom of hill).
+            const rad = angle * (Math.PI / 180);
+            pivotGroup.rotation.z = rad;
+
+            // Update Projections Visualization
+            // Stick vector length R on the board. Let's assume the board reading is taken at a fixed radius or the end of the stick.
+            // The diagram implies we project the *end* of the stick onto the horizontal and vertical axes.
+            
+            const R = STICK_LENGTH * 0.8; // Measurement point on the stick (arbitrary fixed length for instrument)
+            
+            // Coordinates of tip
+            const x = Math.cos(rad) * R; // L (Horizontal)
+            const y = Math.sin(rad) * R; // h (Vertical)
+
+            // Update L Line (Origin to x,0)
+            const pointsL = [new THREE.Vector3(0,0,0), new THREE.Vector3(x,0,0)];
+            lineL.geometry.setFromPoints(pointsL);
+
+            // Update h Line (x,0 to x,y) - This forms the right angle triangle
+            const pointsH = [new THREE.Vector3(x,0,0), new THREE.Vector3(x,y,0)];
+            lineH.geometry.setFromPoints(pointsH);
+
+            markerPoint.position.set(x, y, 0);
+        }
+
+        function recordReading(type) {
+            // Calculate current h and L based on angle
+            // Use Math.abs because geometric lengths are positive scalars in the formula context
+            const rad = currentAngleDeg * (Math.PI / 180);
+            const R = 1.0; // Unit length for ratio calculation (actual length cancels out)
+            
+            const L = Math.abs(Math.cos(rad) * R);
+            const h = Math.abs(Math.sin(rad) * R);
+
+            if (type === 1) {
+                // Top Reading
+                reading1 = { h: h, l: L };
+                document.getElementById('val-h1').innerText = h.toFixed(3);
+                document.getElementById('val-l1').innerText = L.toFixed(3);
+                
+                // Add a permanent visual marker for A
+                addGhostMarker(0x69f0ae); 
+            } else {
+                // Bottom Reading
+                reading2 = { h: h, l: L };
+                document.getElementById('val-h2').innerText = h.toFixed(3);
+                document.getElementById('val-l2').innerText = L.toFixed(3);
+                
+                // Add a permanent visual marker for B
+                addGhostMarker(0x4fc3f7);
+            }
+
+            calculateHeight();
+        }
+
+        function addGhostMarker(color) {
+            // Creates a faint line showing the recorded position
+            const ghost = yastiStick.clone();
+            ghost.material = new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: 0.3 });
+            const container = new THREE.Group();
+            container.rotation.z = pivotGroup.rotation.z;
+            container.position.copy(pivotGroup.position);
+            boardGroup.add(container);
+            container.add(ghost);
+        }
+
+        function calculateHeight() {
+            if (reading1 && reading2) {
+                const h1 = reading1.h;
+                const L1 = reading1.l;
+                const h2 = reading2.h;
+                const L2 = reading2.l;
+                const d = INSTRUMENT_HEIGHT_D;
+
+                // Prevent division by zero
+                if (h2 === 0 || L1 === 0) {
+                    document.getElementById('resultOutput').innerText = "Invalid Angle";
+                    return;
+                }
+
+                // Formula: H = d * ( (h1 * L2) / (h2 * L1) ) + d
+                // Note: The formula in the prompt is H = d * (h1 L2 / h2 L1) + d
+                // This assumes h2 is the drop angle to the base. 
+                
+                const term = (h1 * L2) / (h2 * L1);
+                const H = (d * term) + d;
+
+                document.getElementById('resultOutput').innerText = H.toFixed(2) + " m";
+            }
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            renderer.render(scene, camera);
+        }
+    </script>
+</body>
+</html>

@@ -241,6 +241,7 @@ class YantraDetailScreen extends StatelessWidget {
     final isShanku = yantra.id == 'shanku';
     final isRama = yantra.id == 'rama';
     final isNadi = yantra.id == 'nadi';
+    final isDigamsa = yantra.id == 'digamsa';
     final currentLat = isSamrat
         ? viewModel.samratLatitude
         : isNadi
@@ -831,6 +832,22 @@ class YantraDetailScreen extends StatelessWidget {
                     Navigator.of(context).push(
                       MaterialPageRoute(
                         builder: (context) => NadiIllustrationFullscreen(
+                          viewModel: currentViewModel,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ] else if (isDigamsa) ...[
+                _DigamsaWebViewPreview(
+                  onOpenFullscreen: () {
+                    final currentViewModel = Provider.of<YantraDetailViewModel>(
+                      context,
+                      listen: false,
+                    );
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (context) => DigamsaIllustrationFullscreen(
                           viewModel: currentViewModel,
                         ),
                       ),
@@ -2990,6 +3007,122 @@ class _RamaWebViewPreviewState extends State<_RamaWebViewPreview> {
   }
 }
 
+class _DigamsaWebViewPreview extends StatefulWidget {
+  final VoidCallback onOpenFullscreen;
+
+  const _DigamsaWebViewPreview({required this.onOpenFullscreen});
+
+  @override
+  State<_DigamsaWebViewPreview> createState() => _DigamsaWebViewPreviewState();
+}
+
+class _DigamsaWebViewPreviewState extends State<_DigamsaWebViewPreview> {
+  late final WebViewController _controller;
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setBackgroundColor(AppColors.deepNavy)
+      ..setNavigationDelegate(
+        NavigationDelegate(
+          onPageFinished: (_) {
+            setState(() => _isLoading = false);
+          },
+        ),
+      )
+      ..loadFlutterAsset('assets/digamsa_yantra.html');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        Container(
+          height: 320,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: Colors.white.withOpacity(0.1)),
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: Stack(
+              children: [
+                WebViewWidget(controller: _controller),
+                if (_isLoading)
+                  Container(
+                    color: AppColors.deepNavy,
+                    child: const Center(
+                      child: CircularProgressIndicator(
+                        color: AppColors.gold,
+                        strokeWidth: 2,
+                      ),
+                    ),
+                  ),
+                Positioned(
+                  top: 12,
+                  left: 12,
+                  right: 12,
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withOpacity(0.6),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: Colors.white.withOpacity(0.1)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text(
+                          'Digamsa Yantra — Observer Alignment',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Toggle observer view, then align star, crosswire, and thread.',
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: Colors.white.withOpacity(0.7),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        Positioned(
+          bottom: 12,
+          right: 12,
+          child: ElevatedButton.icon(
+            onPressed: widget.onOpenFullscreen,
+            icon: const Icon(Icons.open_in_full, size: 18),
+            label: const Text('Open'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.gold,
+              foregroundColor: AppColors.deepNavy,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+              ),
+              elevation: 4,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _NadiWebViewPreview extends StatefulWidget {
   final YantraDetailViewModel viewModel;
   final VoidCallback onOpenFullscreen;
@@ -3203,6 +3336,65 @@ class _NumberField extends StatelessWidget {
           },
         ),
       ],
+    );
+  }
+}
+
+class DigamsaIllustrationFullscreen extends StatefulWidget {
+  final YantraDetailViewModel viewModel;
+
+  const DigamsaIllustrationFullscreen({super.key, required this.viewModel});
+
+  @override
+  State<DigamsaIllustrationFullscreen> createState() => _DigamsaIllustrationFullscreenState();
+}
+
+class _DigamsaIllustrationFullscreenState extends State<DigamsaIllustrationFullscreen> {
+  late final WebViewController _controller;
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setBackgroundColor(AppColors.deepNavy)
+      ..setNavigationDelegate(
+        NavigationDelegate(
+          onPageFinished: (_) {
+            setState(() => _isLoading = false);
+          },
+        ),
+      )
+      ..loadFlutterAsset('assets/digamsa_yantra.html');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.deepNavy,
+      appBar: AppBar(
+        backgroundColor: AppColors.deepNavy,
+        iconTheme: const IconThemeData(color: Colors.white),
+        title: const Text(
+          'Digamsa Yantra Interactive',
+          style: TextStyle(color: Colors.white),
+        ),
+      ),
+      body: Stack(
+        children: [
+          WebViewWidget(controller: _controller),
+          if (_isLoading)
+            Container(
+              color: AppColors.deepNavy,
+              child: const Center(
+                child: CircularProgressIndicator(
+                  color: AppColors.gold,
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

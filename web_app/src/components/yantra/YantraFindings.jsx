@@ -3,22 +3,27 @@ import { Calculator, TrendingUp, Target } from "lucide-react";
 import { ScrambleText } from "../ui/Shared";
 
 export const YantraFindings = ({ shadowLen, azimuth, altitude, yantraName }) => {
+  // Add safety checks for undefined/null values
+  const safeShadowLen = shadowLen ?? 0;
+  const safeAzimuth = azimuth ?? 0;
+  const safeAltitude = altitude ?? 0;
+
   const findings = [
     {
       label: "Shadow Length",
-      value: `${shadowLen.toFixed(2)}m`,
+      value: `${safeShadowLen.toFixed(2)}m`,
       icon: TrendingUp,
       color: "#06B6D4",
     },
     {
       label: "Azimuth",
-      value: `${azimuth.toFixed(1)}°`,
+      value: `${safeAzimuth.toFixed(1)}°`,
       icon: Target,
       color: "#D4A574",
     },
     {
       label: "Altitude",
-      value: `${altitude.toFixed(1)}°`,
+      value: `${safeAltitude.toFixed(1)}°`,
       icon: Calculator,
       color: "#06B6D4",
     },

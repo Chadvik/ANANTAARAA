@@ -2,6 +2,7 @@ import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../core/app_theme.dart';
@@ -10,8 +11,13 @@ import '../core/app_theme.dart';
 /// Loads the panorama hosted by the backend (`/panorama/index.html`).
 class PanoramaScreen extends StatefulWidget {
   final VoidCallback onBack;
+  final ValueChanged<bool>? onFullscreenChanged;
 
-  const PanoramaScreen({super.key, required this.onBack});
+  const PanoramaScreen({
+    super.key,
+    required this.onBack,
+    this.onFullscreenChanged,
+  });
 
   @override
   State<PanoramaScreen> createState() => _PanoramaScreenState();
@@ -22,13 +28,14 @@ class _PanoramaScreenState extends State<PanoramaScreen> {
     'PANORAMA_BASE_URL',
   );
   static const String _devTunnelBaseUrl =
-      'https://w3f4lpt9-7000.inc1.devtunnels.ms';
+      'https://qkhgtfns-7000.inc1.devtunnels.ms';
 
   late final WebViewController _controller;
   late final String _panoramaBaseUrl;
   late Uri _currentPanoramaUri;
   bool _isLoading = true;
   String? _error;
+  bool _isFullscreen = false;
 
   @override
   void initState() {
@@ -112,27 +119,73 @@ class _PanoramaScreenState extends State<PanoramaScreen> {
     _controller.loadRequest(_currentPanoramaUri);
   }
 
+  void _toggleFullscreen() {
+    setState(() {
+      _isFullscreen = !_isFullscreen;
+    });
+    
+    // Notify parent about fullscreen state change
+    widget.onFullscreenChanged?.call(_isFullscreen);
+    
+    if (_isFullscreen) {
+      // Hide system UI for true fullscreen
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    } else {
+      // Restore system UI when exiting fullscreen
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    }
+  }
+
+  void _exitFullscreen() {
+    if (_isFullscreen) {
+      setState(() {
+        _isFullscreen = false;
+      });
+      widget.onFullscreenChanged?.call(false);
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    }
+  }
+
+  @override
+  void dispose() {
+    // Restore system UI when disposing
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.deepNavy,
-      body: SafeArea(
-        child: Column(
-          children: [
-            _buildHeader(),
-            _buildConnectionBanner(),
-            Expanded(
-              child: Stack(
+      body: _isFullscreen
+          ? Stack(
+              children: [
+                // Fullscreen WebView - fills entire screen, no SafeArea
+                Positioned.fill(
+                  child: WebViewWidget(controller: _controller),
+                ),
+                if (_isLoading) _buildLoadingOverlay(),
+                if (_error != null) _buildErrorOverlay(),
+                _buildFullscreenBackButton(),
+              ],
+            )
+          : SafeArea(
+              child: Column(
                 children: [
-                  WebViewWidget(controller: _controller),
-                  if (_isLoading) _buildLoadingOverlay(),
-                  if (_error != null) _buildErrorOverlay(),
+                  _buildHeader(),
+                  _buildConnectionBanner(),
+                  Expanded(
+                    child: Stack(
+                      children: [
+                        WebViewWidget(controller: _controller),
+                        if (_isLoading) _buildLoadingOverlay(),
+                        if (_error != null) _buildErrorOverlay(),
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),
-          ],
-        ),
-      ),
     );
   }
 
@@ -169,6 +222,11 @@ class _PanoramaScreenState extends State<PanoramaScreen> {
                 ),
               ],
             ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.fullscreen, color: AppColors.gold),
+            tooltip: 'Enter fullscreen for VR',
+            onPressed: _toggleFullscreen,
           ),
           IconButton(
             icon: const Icon(Icons.refresh, color: AppColors.gold),
@@ -250,6 +308,30 @@ class _PanoramaScreenState extends State<PanoramaScreen> {
               label: const Text('Try again'),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFullscreenBackButton() {
+    return Positioned(
+      top: MediaQuery.of(context).padding.top + 8,
+      left: 8,
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.black.withOpacity(0.6),
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: AppColors.gold.withOpacity(0.7),
+            width: 2,
+          ),
+        ),
+        child: IconButton(
+          icon: const Icon(Icons.arrow_back, color: AppColors.gold),
+          tooltip: 'Exit fullscreen',
+          onPressed: _exitFullscreen,
+          iconSize: 24,
+          padding: const EdgeInsets.all(8),
         ),
       ),
     );

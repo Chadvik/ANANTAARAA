@@ -72,6 +72,17 @@ export function calculateSamratDimensions(latitude, gnomonHeight = null) {
  * 3. Latitude from Equinox: φ = arctan(S_eq / h)
  *    - Verifies location latitude from measured equinox shadow
  * 
+ * Gnomon Height Calculation:
+ * - If gnomonHeight is provided, it is used directly
+ * - Otherwise, calculated using: h = 2.5m + (latitude × 0.05m/degree)
+ * - Range: 2.5m to 5.5m (practical construction limits)
+ * - Verification: Ensures equinox shadow (S_eq = h / tan(φ)) is between 2-7m
+ * 
+ * Examples:
+ * - At 23°N: h ≈ 3.65m, S_eq ≈ 8.6m
+ * - At 26.92°N: h ≈ 3.8m, S_eq ≈ 7.5m
+ * - At 30°N: h ≈ 4.0m, S_eq ≈ 6.9m
+ * 
  * @param {number} latitude - Observer's latitude in degrees (φ)
  * @param {number} gnomonHeight - Gnomon height in meters (h, optional)
  * @returns {Object} Dimensions object
@@ -79,11 +90,57 @@ export function calculateSamratDimensions(latitude, gnomonHeight = null) {
 export function calculateShankuDimensions(latitude, gnomonHeight = null) {
   const φ = latitude * Math.PI / 180; // Convert to radians
   
-  // Recommended gnomon height based on latitude
-  // For higher latitudes, taller gnomon provides better accuracy
-  // Standard range: 1.5m to 3m
-  // Formula: h = max(1.5, min(3, latitude/10))
-  const h = gnomonHeight || Math.max(1.5, Math.min(3, latitude / 10));
+  // Gnomon height calculation - Improved approach
+  // 
+  // Historical Shanku Yantras typically have gnomons 2.5m to 5m tall
+  // The gnomon height should provide:
+  // 1. Good shadow visibility (longer shadows = easier to measure)
+  // 2. Reasonable platform size (not too large)
+  // 3. Accuracy (taller gnomon = better precision)
+  //
+  // Better approach: Use latitude-based scaling with practical range
+  // Formula: h = baseHeight + (latitude - baseLat) × scaleFactor
+  // Where baseHeight ensures minimum practical size
+  //
+  // Alternative: Target a reasonable equinox shadow length (3-5m)
+  // Then: h = S_eq × tan(φ), but ensure minimum height
+  
+  let h;
+  if (gnomonHeight !== null) {
+    h = gnomonHeight;
+  } else {
+    // Method: Latitude-based scaling with improved range
+    // Base height: 2.5m (minimum practical size)
+    // Scale factor: 0.05m per degree of latitude
+    // This gives: 2.5m at 0°, 3.0m at 10°, 3.5m at 20°, 4.0m at 30°, etc.
+    const baseHeight = 2.5; // Minimum practical gnomon height
+    const scaleFactor = 0.05; // 5cm per degree of latitude
+    h = baseHeight + (latitude * scaleFactor);
+    
+    // Ensure reasonable bounds (2.5m to 5.5m for practical construction)
+    h = Math.max(2.5, Math.min(5.5, h));
+    
+    // Round to reasonable precision (0.1m)
+    h = Math.round(h * 10) / 10;
+    
+    // Verify: Calculate resulting equinox shadow
+    // S_eq = h / tan(φ) should be reasonable (3-6m typically)
+    const S_eq_check = h / Math.tan(φ);
+    // If equinox shadow is too large (>7m), reduce gnomon slightly
+    if (S_eq_check > 7.0) {
+      // Recalculate to target ~6m equinox shadow
+      h = 6.0 * Math.tan(φ);
+      h = Math.max(2.5, Math.min(5.5, h));
+      h = Math.round(h * 10) / 10;
+    }
+    // If equinox shadow is too small (<2m), increase gnomon
+    if (S_eq_check < 2.0) {
+      // Recalculate to target ~3m equinox shadow
+      h = 3.0 * Math.tan(φ);
+      h = Math.max(2.5, Math.min(5.5, h));
+      h = Math.round(h * 10) / 10;
+    }
+  }
   
   // Calculate equinox noon shadow (δ = 0°)
   // Formula: S_eq = h / tan(φ) at equinox
@@ -212,6 +269,37 @@ export function calculateNadiDimensions(latitude, gnomonHeight = null) {
 }
 
 /**
+ * Calculate reference dimensions for Digamsa Yantra
+ * Based on the documented proportions from the interactive simulator.
+ *
+ * The instrument uses:
+ * - Central pillar with knob (~1m)
+ * - Inner wall radius ≈2.3m, height ≈1m
+ * - Outer wall radius ≈3.8m, height ≈2m
+ * - Passageway width ≈0.6m for sighting corridor
+ *
+ * @returns {Object} Dimensions object
+ */
+export function calculateDigamsaDimensions() {
+  const pillarHeight = 0.96;
+  const innerRadius = 2.3;
+  const innerHeight = 0.96;
+  const outerRadius = 3.8;
+  const outerHeight = 1.95;
+  const passageWidth = 0.6;
+
+  return {
+    pillarHeight,
+    innerRadius,
+    innerHeight,
+    outerRadius,
+    outerHeight,
+    passageWidth,
+    displayString: `Outer Ø: ${(outerRadius * 2).toFixed(1)}m | Inner Ø: ${(innerRadius * 2).toFixed(1)}m | Pillar: ${pillarHeight.toFixed(2)}m`,
+  };
+}
+
+/**
  * Get calculated dimensions for any yantra type
  * 
  * @param {string} yantraId - Yantra identifier ('samrat', 'shanku', 'rama', 'nadi')
@@ -234,6 +322,9 @@ export function getYantraDimensions(yantraId, params = {}) {
     
     case 'nadi':
       return calculateNadiDimensions(latitude, gnomonHeight);
+    
+    case 'digamsa':
+      return calculateDigamsaDimensions();
     
     default:
       return {

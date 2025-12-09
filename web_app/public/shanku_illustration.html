@@ -1456,6 +1456,15 @@
       CONFIG.lat = lat;
       CONFIG.lon = lon;
       
+      // Send location update to parent window (for dimension recalculation)
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({
+          type: 'locationUpdate',
+          latitude: lat,
+          longitude: lon,
+        }, '*');
+      }
+      
       // Sync UI
       document.getElementById('city-lat-disp').textContent = lat.toFixed(2);
       document.getElementById('city-lon-disp').textContent = lon.toFixed(2);
@@ -1494,10 +1503,26 @@
         if(id === 'lat-slider') {
            CONFIG.lat = val;
            document.getElementById('lat-val').textContent = val.toFixed(2);
-           generateStaticTracks(); 
+           generateStaticTracks();
+           // Send location update to parent window
+           if (window.parent && window.parent !== window) {
+             window.parent.postMessage({
+               type: 'locationUpdate',
+               latitude: val,
+               longitude: CONFIG.lon,
+             }, '*');
+           }
         } else {
            CONFIG.lon = val;
            document.getElementById('lon-val').textContent = val.toFixed(2);
+           // Send location update to parent window
+           if (window.parent && window.parent !== window) {
+             window.parent.postMessage({
+               type: 'locationUpdate',
+               latitude: CONFIG.lat,
+               longitude: val,
+             }, '*');
+           }
         }
         updateSimulation();
       });

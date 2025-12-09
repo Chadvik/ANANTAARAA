@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digamsa Yantra: Official Simulation</title>
+    <style>
+        body { margin: 0; overflow: hidden; background-color: #87CEEB; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        
+        /* UI Container */
+        #ui-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        /* Info Panel */
+        #info-panel {
+            background: rgba(12, 19, 32, 0.88);
+            padding: 20px;
+            margin: 20px;
+            border-radius: 14px;
+            box-shadow: 0 8px 28px rgba(0,0,0,0.35);
+            max-width: 380px;
+            pointer-events: auto;
+            backdrop-filter: blur(12px);
+            max-height: 90vh;
+            overflow-y: auto;
+            border: 1px solid rgba(255, 215, 128, 0.35);
+        }
+
+        h1 { margin: 0 0 6px 0; font-size: 1.5em; color: #f7d27d; letter-spacing: 0.5px; }
+        h2 { margin: 0 0 15px 0; font-size: 0.9em; color: #9fb4d0; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; }
+        p { margin: 8px 0; font-size: 0.9em; color: #e5edf7; line-height: 1.5; }
+        
+        .instruction-box {
+            background: rgba(30, 41, 59, 0.8);
+            border: 1px solid rgba(247, 210, 125, 0.35);
+            padding: 12px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            font-size: 0.85em;
+            color: #e8f0ff;
+        }
+
+        /* Controls */
+        .control-group { margin-top: 15px; padding: 12px; border-radius: 10px; background: rgba(30, 41, 59, 0.55); border: 1px solid rgba(255,255,255,0.06); }
+        
+        .control-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 700;
+            font-size: 0.92em;
+            color: #f7d27d;
+            margin-bottom: 6px;
+        }
+        
+        .control-sub { font-size: 0.75em; color: #9fb4d0; display: block; margin-bottom: 5px; }
+
+        input[type=range] { width: 100%; cursor: pointer; accent-color: #f7d27d; }
+
+        /* Action Button */
+        #viewToggle {
+            background: linear-gradient(135deg, #f7d27d, #f4b942);
+            color: #0c131f;
+            border: none;
+            padding: 12px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            width: 100%;
+            margin-top: 10px;
+            transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+            box-shadow: 0 10px 24px rgba(0,0,0,0.35);
+        }
+        #viewToggle:hover { transform: translateY(-1px); filter: brightness(1.02); }
+        #viewToggle.active { background: linear-gradient(135deg, #ef4444, #c81e1e); color: #fff; }
+
+        /* Status Toast */
+        #status-toast {
+            align-self: center;
+            background: rgba(15, 23, 42, 0.95);
+            color: #f7d27d;
+            padding: 12px 24px;
+            border-radius: 14px;
+            margin-bottom: 40px;
+            font-size: 0.95em;
+            font-weight: 700;
+            opacity: 0;
+            transition: opacity 0.3s, background-color 0.3s, color 0.3s;
+            pointer-events: none;
+            text-align: center;
+            box-shadow: 0 12px 30px rgba(0,0,0,0.35);
+            border: 1px solid rgba(247, 210, 125, 0.35);
+        }
+
+        /* Crosshair Overlay */
+        #sight-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 2px;
+            height: 100px;
+            background: rgba(255,255,255,0.3);
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+    </style>
+    <!-- Import Three.js -->
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+</head>
+<body>
+    <div id="sight-overlay"></div>
+    <div id="ui-container">
+        <div id="info-panel">
+            <h1>Digamsa Yantra</h1>
+            <h2>Azimuth Instrument</h2>
+            
+            <div class="instruction-box">
+                <strong>Official Method:</strong>
+                <br>1. Stand in the passageway.
+                <br>2. Align the <strong>Star</strong> vertically above the <strong>Central Knob</strong>.
+                <br>3. Move the <strong>String</strong> (attached to Knob & Outer Wall) to bisect this view.
+            </div>
+
+            <button id="viewToggle">👁️ Enter Observer View</button>
+
+            <div class="control-group">
+                <div class="control-header">
+                    <span>1. Celestial Body (Star)</span>
+                    <span id="val-star">45°</span>
+                </div>
+                <span class="control-sub">Set random star position</span>
+                <input type="range" id="slider-star" min="0" max="360" value="45">
+            </div>
+
+            <div class="control-group">
+                <div class="control-header">
+                    <span>2. Observer Position</span>
+                    <span id="val-obs">225°</span>
+                </div>
+                <span class="control-sub">Walk around to align Star & Knob</span>
+                <input type="range" id="slider-obs" min="0" max="360" value="225">
+            </div>
+
+            <div class="control-group">
+                <div class="control-header">
+                    <span>3. String Position</span>
+                    <span id="val-string">0°</span>
+                </div>
+                <span class="control-sub">Move string on Outer Wall to bisect view</span>
+                <input type="range" id="slider-string" min="0" max="360" value="0">
+            </div>
+        </div>
+
+        <div id="status-toast">Ready to measure</div>
+    </div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        // --- Constants & Dimensions ---
+        // Based on documentation: Pillar & Inner Wall = ~1m (0.96), Outer Wall = ~2m (1.95)
+        const DIMS = {
+            pillar: { r: 0.52, h: 0.96 },
+            inner: { rIn: 2.0, rOut: 2.3, h: 0.96 },
+            outer: { rIn: 3.5, rOut: 3.8, h: 1.95 },
+            knob: { r: 0.04, h: 0.1 }, // The Gnomon
+            passagewayWidth: 0.6
+        };
+
+        const COLORS = {
+            stone: 0xB35A42,    // Red Sandstone
+            marble: 0xF0F0F0,   // White Marble Scales
+            ground: 0x567d46,   // Grass
+            string: 0xFFFFFF,   // White Cotton String
+            knob: 0x2c3e50,     // Dark Metal/Stone Knob
+            star: 0xFFD700
+        };
+
+        // --- Scene Init ---
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x87CEEB); 
+        scene.fog = new THREE.Fog(0x87CEEB, 15, 60);
+
+        const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 100);
+        const initCamPos = new THREE.Vector3(0, 7, 12);
+        camera.position.copy(initCamPos);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        document.body.appendChild(renderer.domElement);
+
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.maxPolarAngle = Math.PI / 2 - 0.05;
+
+        // --- Lighting ---
+        const ambient = new THREE.AmbientLight(0xffffff, 0.6);
+        scene.add(ambient);
+        
+        const sun = new THREE.DirectionalLight(0xffffff, 1.2);
+        sun.position.set(10, 20, 10);
+        sun.castShadow = true;
+        sun.shadow.mapSize.width = 2048;
+        sun.shadow.mapSize.height = 2048;
+        scene.add(sun);
+
+        // --- Materials ---
+        const matStone = new THREE.MeshStandardMaterial({ color: COLORS.stone, roughness: 0.9 });
+        const matMarble = new THREE.MeshStandardMaterial({ color: COLORS.marble, roughness: 0.4 });
+        const matKnob = new THREE.MeshStandardMaterial({ color: COLORS.knob, roughness: 0.5 });
+        const matString = new THREE.LineBasicMaterial({ color: COLORS.string, linewidth: 2 });
+
+        // --- Construction ---
+
+        // 1. Central Pillar with Knob
+        const pillarGroup = new THREE.Group();
+        const pBody = new THREE.Mesh(new THREE.CylinderGeometry(DIMS.pillar.r, DIMS.pillar.r, DIMS.pillar.h, 32), matStone);
+        pBody.position.y = DIMS.pillar.h / 2;
+        pBody.castShadow = true;
+        pBody.receiveShadow = true;
+        
+        // Marble Top
+        const pTop = new THREE.Mesh(new THREE.CylinderGeometry(DIMS.pillar.r, DIMS.pillar.r, 0.02, 32), matMarble);
+        pTop.position.y = DIMS.pillar.h + 0.01;
+        pTop.receiveShadow = true;
+
+        // The Gnomon (Knob) - Crucial for official method
+        const knob = new THREE.Mesh(new THREE.CylinderGeometry(DIMS.knob.r, DIMS.knob.r, DIMS.knob.h, 16), matKnob);
+        knob.position.y = DIMS.pillar.h + 0.02 + (DIMS.knob.h / 2);
+        knob.castShadow = true;
+
+        pillarGroup.add(pBody, pTop, knob);
+        scene.add(pillarGroup);
+
+        // 2. Walls (Inner & Outer)
+        function createWall(dims) {
+            const group = new THREE.Group();
+            const gapAngle = DIMS.passagewayWidth / dims.rIn;
+            const segmentAngle = (Math.PI * 2) / 4 - gapAngle;
+
+            for (let i = 0; i < 4; i++) {
+                const startAngle = (i * Math.PI / 2) + gapAngle / 2;
+                const shape = new THREE.Shape();
+                shape.absarc(0, 0, dims.rOut, startAngle, startAngle + segmentAngle, false);
+                shape.absarc(0, 0, dims.rIn, startAngle + segmentAngle, startAngle, true);
+                
+                // Body
+                const geo = new THREE.ExtrudeGeometry(shape, { steps: 1, depth: dims.h, bevelEnabled: false });
+                geo.rotateX(-Math.PI / 2);
+                const mesh = new THREE.Mesh(geo, matStone);
+                mesh.castShadow = true;
+                mesh.receiveShadow = true;
+                group.add(mesh);
+
+                // Marble Scale
+                const capGeo = new THREE.ExtrudeGeometry(shape, { steps: 1, depth: 0.05, bevelEnabled: false });
+                capGeo.rotateX(-Math.PI / 2);
+                const cap = new THREE.Mesh(capGeo, matMarble);
+                cap.position.y = dims.h;
+                cap.receiveShadow = true;
+                group.add(cap);
+            }
+            return group;
+        }
+
+        scene.add(createWall(DIMS.inner));
+        scene.add(createWall(DIMS.outer));
+
+        // 3. Ground
+        const ground = new THREE.Mesh(new THREE.CircleGeometry(20, 64), new THREE.MeshStandardMaterial({ color: COLORS.ground }));
+        ground.rotation.x = -Math.PI / 2;
+        ground.receiveShadow = true;
+        scene.add(ground);
+
+        // 4. Crosswires (Visual only, on outer wall, for context)
+        // Though not used for Star sighting, they are physically there.
+        const wireH = DIMS.outer.h + 0.05;
+        const wireR = DIMS.outer.rOut;
+        const wirePts = [
+            new THREE.Vector3(0, wireH, -wireR), new THREE.Vector3(0, wireH, wireR),
+            new THREE.Vector3(-wireR, wireH, 0), new THREE.Vector3(wireR, wireH, 0)
+        ];
+        const wires = new THREE.LineSegments(
+            new THREE.BufferGeometry().setFromPoints(wirePts),
+            new THREE.LineBasicMaterial({ color: 0x333333, transparent: true, opacity: 0.5 })
+        );
+        scene.add(wires);
+
+
+        // --- Dynamic Elements ---
+
+        // Star
+        const starObj = new THREE.Group();
+        const starMesh = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 16), new THREE.MeshBasicMaterial({ color: COLORS.star }));
+        const glow = new THREE.Sprite(new THREE.SpriteMaterial({ 
+            map: new THREE.TextureLoader().load('https://threejs.org/examples/textures/sprites/glow.png'), 
+            color: COLORS.star, blending: THREE.AdditiveBlending 
+        }));
+        glow.scale.set(5, 5, 1);
+        starMesh.add(glow);
+        starObj.add(starMesh);
+        scene.add(starObj);
+
+        // The Measuring String
+        // Connects Knob (Center) to Outer Wall
+        const stringGeo = new THREE.BufferGeometry();
+        const stringLine = new THREE.Line(stringGeo, matString);
+        scene.add(stringLine);
+
+        // String Anchor/Weight on Outer Wall (Visual feedback)
+        const anchor = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.2), new THREE.MeshStandardMaterial({ color: 0x333333 }));
+        scene.add(anchor);
+
+        // --- Logic & Interaction ---
+
+        const state = {
+            starAz: 45,
+            obsAz: 225,
+            stringAz: 0,
+            viewMode: false
+        };
+
+        const ui = {
+            star: document.getElementById('slider-star'),
+            obs: document.getElementById('slider-obs'),
+            str: document.getElementById('slider-string'),
+            valStar: document.getElementById('val-star'),
+            valObs: document.getElementById('val-obs'),
+            valStr: document.getElementById('val-string'),
+            btn: document.getElementById('viewToggle'),
+            toast: document.getElementById('status-toast'),
+            overlay: document.getElementById('sight-overlay')
+        };
+
+        function updateScene() {
+            // 1. Star Position
+            // Star is at infinite distance effectively, but we place it far.
+            const starDist = 40;
+            const starH = 15; // High Altitude
+            const starRad = THREE.MathUtils.degToRad(state.starAz);
+            // 0 deg = East (+X), 90 deg = South (+Z)
+            const sx = Math.cos(starRad) * starDist;
+            const sz = Math.sin(starRad) * starDist;
+            starObj.position.set(sx, starH, sz);
+            starObj.lookAt(0,0,0);
+
+            // 2. String Position
+            // Starts at Knob Top
+            const p1 = new THREE.Vector3(0, DIMS.pillar.h + DIMS.knob.h + 0.02, 0);
+            
+            // Ends at Outer Wall Rim
+            const stringRad = THREE.MathUtils.degToRad(state.stringAz);
+            const stringR = DIMS.outer.rOut;
+            const px = Math.cos(stringRad) * stringR;
+            const pz = Math.sin(stringRad) * stringR;
+            const p2 = new THREE.Vector3(px, DIMS.outer.h + 0.05, pz);
+
+            stringLine.geometry.setFromPoints([p1, p2]);
+            
+            // Move Anchor
+            anchor.position.copy(p2);
+            anchor.lookAt(0, p2.y, 0);
+
+            // 3. Observer Logic
+            const obsRad = THREE.MathUtils.degToRad(state.obsAz);
+            const obsR = (DIMS.inner.rOut + DIMS.outer.rIn) / 2; // Mid Passageway
+            const ox = Math.cos(obsRad) * obsR;
+            const oz = Math.sin(obsRad) * obsR;
+            const eyeH = 1.6; // Average eye height
+
+            if (state.viewMode) {
+                camera.position.set(ox, eyeH, oz);
+                // Observer looks at the Knob
+                camera.lookAt(0, DIMS.pillar.h + 0.05, 0); 
+            }
+
+            // 4. Status Check (The "Game" Logic)
+            // Goal 1: Observer is roughly opposite to Star (to see Star above Knob)
+            // Goal 2: String is on the same azimuth line as Observer
+            
+            // Normalize angles
+            const obsOpposite = (state.obsAz + 180) % 360; // Direction observer is facing
+            let diffLookStar = Math.abs(obsOpposite - state.starAz);
+            if (diffLookStar > 180) diffLookStar = 360 - diffLookStar;
+
+            // Does String Bisect? String Azimuth should match Observer Azimuth (since thread comes TO observer)
+            let diffStringObs = Math.abs(state.stringAz - state.obsAz);
+            if (diffStringObs > 180) diffStringObs = 360 - diffStringObs;
+
+            if (state.viewMode) {
+                ui.toast.style.opacity = 1;
+                
+                if (diffLookStar < 5) {
+                    // Observer is aligned with Star
+                    if (diffStringObs < 2) {
+                        ui.toast.innerText = "✨ PERFECT ALIGNMENT ✨";
+                        ui.toast.style.backgroundColor = "#27ae60"; // Green
+                        stringLine.material.color.setHex(0x00FF00);
+                    } else {
+                        ui.toast.innerText = "Step 2: Move String to bisect Knob & Star";
+                        ui.toast.style.backgroundColor = "#e67e22"; // Orange
+                        stringLine.material.color.setHex(COLORS.string);
+                    }
+                } else {
+                    ui.toast.innerText = "Step 1: Walk to align Star above Knob";
+                    ui.toast.style.backgroundColor = "#c0392b"; // Red
+                    stringLine.material.color.setHex(COLORS.string);
+                }
+            } else {
+                ui.toast.style.opacity = 0;
+            }
+
+            // Text Updates
+            ui.valStar.innerText = state.starAz + "°";
+            ui.valObs.innerText = state.obsAz + "°";
+            ui.valStr.innerText = state.stringAz + "°";
+        }
+
+        // --- Interaction Handlers ---
+
+        function toggleView() {
+            state.viewMode = !state.viewMode;
+            if (state.viewMode) {
+                ui.btn.classList.add('active');
+                ui.btn.innerText = "Exit Observer View";
+                controls.enabled = false;
+                ui.overlay.style.opacity = 1; // Show crosshair helper
+            } else {
+                ui.btn.classList.remove('active');
+                ui.btn.innerText = "👁️ Enter Observer View";
+                controls.enabled = true;
+                camera.position.copy(initCamPos);
+                controls.target.set(0,0,0);
+                ui.overlay.style.opacity = 0;
+            }
+            updateScene();
+        }
+
+        ui.star.addEventListener('input', (e) => { state.starAz = parseInt(e.target.value); updateScene(); });
+        ui.obs.addEventListener('input', (e) => { state.obsAz = parseInt(e.target.value); updateScene(); });
+        ui.str.addEventListener('input', (e) => { state.stringAz = parseInt(e.target.value); updateScene(); });
+        ui.btn.addEventListener('click', toggleView);
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        function animate() {
+            requestAnimationFrame(animate);
+            if (!state.viewMode) controls.update();
+            renderer.render(scene, camera);
+        }
+
+        updateScene();
+        animate();
+
+    </script>
+</body>
+</html>

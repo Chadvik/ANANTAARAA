@@ -246,13 +246,13 @@
 
         /* MAP STYLES */
         #map-frame {
-            height: 200px;
-            width: 100%;
+            height: 300px; width: 100%;
             border-radius: 8px;
             margin-top: 8px;
             z-index: 1;
             border: 1px solid rgba(255,255,255,0.15);
             cursor: crosshair;
+            position: relative;
         }
         
         /* Dark Mode Map Filters */
@@ -271,62 +271,69 @@
 
         /* ADDRESS PREVIEW */
         .location-preview-text {
-            font-size: 0.7rem;
-            color: #e2e8f0;
+            font-size: 0.75rem; color: #e2e8f0; 
             background: rgba(15, 23, 42, 0.8);
             border-left: 3px solid #d4af37;
-            padding: 6px 10px;
-            margin-top: 8px;
+            padding: 8px 12px; margin-top: 8px;
             border-radius: 4px;
-            min-height: 2em;
-            display: flex;
-            align-items: center;
+            min-height: 2.5em; display: flex; align-items: center;
             line-height: 1.3;
         }
 
         .map-confirm-btn {
-            background: #d4af37;
-            color: #0f172a;
-            border: none;
-            padding: 6px 12px;
-            width: 100%;
-            border-radius: 6px;
-            font-weight: 700;
-            margin-top: 8px;
-            cursor: pointer;
+            background: #d4af37; color: #0f172a; border: none; 
+            padding: 8px 16px; width: 100%; border-radius: 6px; 
+            font-weight: 700; margin-top: 8px; cursor: pointer;
             transition: all 0.2s;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            gap: 6px;
-            font-size: 0.7rem;
+            display: flex; justify-content: center; align-items: center; gap: 6px;
+            font-family: 'Inter', sans-serif; font-size: 0.75rem;
         }
         .map-confirm-btn:hover { background: #b5952f; }
         .map-confirm-btn:disabled { background: #334155; color: #64748b; cursor: not-allowed; }
 
-        /* Collapsible Details Styles */
-        details.inner-details {
-            background: rgba(0,0,0,0.2);
-            border: 1px solid rgba(255,255,255,0.1);
-            border-radius: 6px;
-            margin-top: 8px;
+        /* Search Input */
+        .search-row { display: flex; gap: 8px; margin-top: 8px; }
+        .search-input {
+            flex: 1; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+            padding: 8px; color: #fff; border-radius: 8px; outline: none; font-family: 'Inter', sans-serif;
+            font-size: 0.8rem; transition: border-color 0.2s;
         }
-        details.inner-details > summary {
-            padding: 8px;
-            cursor: pointer;
-            font-size: 0.7rem;
-            font-weight: 600;
-            color: #94a3b8;
-            list-style: none;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
+        .search-input:focus { border-color: #d4af37; }
+        
+        .search-btn {
+            background: #d4af37; color: #0f172a; border: none; padding: 0 16px;
+            border-radius: 8px; font-weight: 700; cursor: pointer; transition: background 0.2s;
+            font-family: 'Inter', sans-serif; font-size: 0.75rem;
         }
-        details.inner-details > summary:hover { color: #e2e8f0; }
-        details.inner-details > summary::after { content: '+'; font-weight: bold; color: #d4af37; }
-        details.inner-details[open] > summary::after { content: '-'; }
-        details.inner-details[open] > summary { border-bottom: 1px solid rgba(255,255,255,0.1); color: #d4af37; }
-        .details-content { padding: 10px; }
+        .search-btn:hover { background: #b5952f; }
+
+        .gps-btn {
+            background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255,255,255,0.15); color: #e2e8f0;
+            padding: 8px; border-radius: 8px; cursor: pointer; transition: all 0.2s;
+            font-size: 0.75rem; font-weight: 600; text-align: center; width: 100%; margin-top: 8px;
+            font-family: 'Inter', sans-serif;
+        }
+        .gps-btn:hover { border-color: #d4af37; color: #d4af37; background: rgba(212, 175, 55, 0.05); }
+
+        /* Quick Presets */
+        .preset-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 8px; }
+        .preset-btn {
+            background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255,255,255,0.15); color: #94a3b8;
+            padding: 6px; border-radius: 6px; cursor: pointer; transition: all 0.2s;
+            font-size: 0.7rem; font-weight: 500; text-align: center;
+            font-family: 'Inter', sans-serif;
+        }
+        .preset-btn:hover, .preset-btn.active { background: rgba(212, 175, 55, 0.15); color: #d4af37; border-color: #d4af37; }
+
+        /* Manual Coordinates Input */
+        .coord-input-group { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+        .coord-input {
+            background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+            padding: 6px; color: #fff; border-radius: 6px; outline: none; font-family: 'Inter', sans-serif;
+            font-size: 0.75rem;
+        }
+        .coord-input:focus { border-color: #d4af37; }
+        .coord-label { font-size: 0.7rem; color: #64748b; margin-bottom: 4px; }
     </style>
 </head>
 <body>
@@ -366,7 +373,15 @@
             
             <!-- Location Tab -->
             <div id="tab-location" class="tab-panel active">
-                <div class="section-label">Select City</div>
+                <div class="section-label">Search City</div>
+                <div class="search-row">
+                    <input type="text" id="citySearchInput" class="search-input" placeholder="Search city..." onkeypress="handleSearchKey(event)">
+                    <button class="search-btn" onclick="searchCity()">Go</button>
+                </div>
+                <button class="gps-btn" onclick="useMyLocation()">📍 Use My Location</button>
+
+                <!-- Select City -->
+                <div class="section-label" style="margin-top: 16px;">Select City</div>
                 <select id="city-select" onchange="onCityChange()">
                     <option value="manual">-- Select a City --</option>
                     <option value="jaipur" selected>Jaipur (Jantar Mantar)</option>
@@ -382,31 +397,18 @@
                     <option value="ahmedabad">Ahmedabad</option>
                 </select>
 
-                <button class="action-btn primary" style="width: 100%; margin-top: 8px; margin-bottom: 8px;" onclick="useMyLocation()">
-                    📍 Use My Location
-                </button>
-
                 <!-- MAP INTEGRATION -->
-                <details id="map-details" class="inner-details" ontoggle="handleMapToggle()">
-                    <summary>Interactive Map</summary>
-                    <div class="details-content">
-                        <div style="display: flex; justify-content: space-between; align-items: center;">
-                            <span style="font-size: 0.65rem; color: #64748b;">
-                                Left Click: Move Pin<br>Right Click: Toggle Satellite
-                            </span>
-                        </div>
-                        
-                        <div id="map-frame" class="dark-map"></div>
-                        
-                        <div id="selected-location-text" class="location-preview-text">
-                            Click on map to select location
-                        </div>
-
-                        <button id="btn-confirm-loc" class="map-confirm-btn" onclick="confirmMapLocation()" disabled>
-                            <span>Confirm Location</span>
-                        </button>
-                    </div>
-                </details>
+                <div class="section-label" style="margin-top: 16px;">Interactive Map</div>
+                <div style="font-size: 0.65rem; color: #64748b; margin-bottom: 6px;">
+                    Left Click: Move Pin • Right Click: Toggle Satellite
+                </div>
+                <div id="map-frame" class="dark-map"></div>
+                <div id="selected-location-text" class="location-preview-text">
+                    Click on map to select location
+                </div>
+                <button id="btn-confirm-loc" class="map-confirm-btn" onclick="confirmMapLocation()" disabled>
+                    <span>Confirm Location</span>
+                </button>
 
                 <div class="toggle-row" style="margin-top: 12px;">
                     <span class="label-name">Manual Coordinates</span>
@@ -415,30 +417,61 @@
                     </div>
                 </div>
 
-                <div id="manual-controls">
-                    <div class="control-group">
-                        <div class="label-row">
-                            <span class="label-name">Latitude</span>
-                            <span id="lat-display" class="value">26.9° N</span>
-                        </div>
-                        <input type="range" id="lat-slider" min="0" max="90" step="0.1" value="26.9">
-                        <div class="sub-label">Adjusts Instrument Angle</div>
-                    </div>
+                <!-- QUICK PRESETS -->
+                <div class="section-label" style="margin-top: 16px;">Quick Presets</div>
+                <div class="preset-grid">
+                    <button class="preset-btn active" onclick="setLoc(26.9, 75.8, 'Jaipur', this)">Jaipur</button>
+                    <button class="preset-btn" onclick="setLoc(28.6, 77.2, 'Delhi', this)">Delhi</button>
+                    <button class="preset-btn" onclick="setLoc(23.2, 75.8, 'Ujjain', this)">Ujjain</button>
+                    <button class="preset-btn" onclick="setLoc(19.1, 72.9, 'Mumbai', this)">Mumbai</button>
+                </div>
 
-                    <div class="control-group">
-                        <div class="label-row">
-                            <span class="label-name">Longitude</span>
-                            <span id="long-display" class="value">75.8° E</span>
-                        </div>
-                        <input type="range" id="long-slider" min="68" max="98" step="0.1" value="75.8">
-                        <div class="sub-label">Adjusts Solar Time</div>
+                <!-- LATITUDE SLIDER -->
+                <div class="control-group" style="margin-top: 16px;">
+                    <div class="label-row">
+                        <span class="label-name">Latitude</span>
+                        <span id="lat-display" class="value">26.9° N</span>
+                    </div>
+                    <input type="range" id="lat-slider" min="0" max="90" step="0.1" value="26.9">
+                    <div class="sub-label">Adjusts Instrument Angle</div>
+                </div>
+
+                <!-- LONGITUDE SLIDER -->
+                <div class="control-group">
+                    <div class="label-row">
+                        <span class="label-name">Longitude</span>
+                        <span id="long-display" class="value">75.8° E</span>
+                    </div>
+                    <input type="range" id="long-slider" min="68" max="98" step="0.1" value="75.8">
+                    <div class="sub-label">Adjusts Solar Time</div>
+                </div>
+
+                <!-- MANUAL COORDINATES -->
+                <div class="section-label" style="margin-top: 16px;">Manual Coordinates</div>
+                <div class="coord-input-group">
+                    <div>
+                        <div class="coord-label">Latitude</div>
+                        <input type="number" id="inp-lat" value="26.9" step="0.1" class="coord-input">
+                    </div>
+                    <div>
+                        <div class="coord-label">Longitude</div>
+                        <input type="number" id="inp-lon" value="75.8" step="0.1" class="coord-input">
                     </div>
                 </div>
+                <button class="gps-btn" onclick="applyManualCoords()" style="margin-top: 8px;">Update Yantra</button>
             </div>
 
             <!-- Time Tab -->
             <div id="tab-time" class="tab-panel">
                 <div class="section-label">Temporal Settings</div>
+                
+                <!-- Run Simulation Button - Prominent Placement -->
+                <div class="control-group" style="margin-bottom: 20px; background: rgba(212, 175, 55, 0.1); border: 1px solid rgba(212, 175, 55, 0.3); border-radius: 8px; padding: 12px;">
+                    <button class="action-btn primary" onclick="toggleAnimation()" id="animBtn" style="width: 100%; padding: 14px; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 0.9rem; font-weight: 700; text-transform: none; box-shadow: 0 4px 12px rgba(212, 175, 55, 0.3);">
+                        <svg width="20" height="20" fill="currentColor" viewBox="0 0 16 16" style="flex-shrink: 0;"><path d="M11.596 8.697l-6.363 3.692c-.54.313-1.233-.066-1.233-.697V4.308c0-.63.692-1.01 1.233-.696l6.363 3.692a.802.802 0 0 1 0 1.393z"/></svg>
+                        <span>▶ Start Simulation</span>
+                    </button>
+                </div>
 
                 <div class="control-group">
                     <div class="label-row">
@@ -464,6 +497,14 @@
                     <div class="info-row">
                         <span class="info-label">Sun Altitude</span>
                         <span id="alt-val" class="info-val">--°</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Azimuth</span>
+                        <span id="az-val" class="info-val">--°</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Shadow Length</span>
+                        <span id="shadow-len-val" class="info-val" style="color:#06B6D4">--m</span>
                     </div>
                     <div class="info-row">
                         <span class="info-label">Declination</span>
@@ -508,6 +549,9 @@
 
     <div id="tooltip">Drag to rotate • Scroll to zoom</div>
 
+    <!-- LEAFLET JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
     <script type="importmap">
         {
             "imports": {
@@ -516,9 +560,6 @@
             }
         }
     </script>
-    
-    <!-- LEAFLET JS -->
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 
     <script type="module">
         import * as THREE from 'three';
@@ -527,23 +568,20 @@
 
         const apiKey = ""; // Insert your Gemini API Key here
 
-        // --- City Data ---
+        // Cities data for dropdown
         const cities = {
-            'jaipur': { lat: 26.9, long: 75.8 },
-            'ujjain': { lat: 23.2, long: 75.8 },
-            'delhi': { lat: 28.6, long: 77.2 },
-            'varanasi': { lat: 25.3, long: 82.9 },
-            'mathura': { lat: 27.5, long: 77.7 },
-            'mumbai': { lat: 19.1, long: 72.9 },
-            'kolkata': { lat: 22.6, long: 88.4 },
-            'chennai': { lat: 13.1, long: 80.3 },
-            'bengaluru': { lat: 12.9, long: 77.6 },
-            'hyderabad': { lat: 17.4, long: 78.5 },
-            'ahmedabad': { lat: 23.0, long: 72.6 }
+            jaipur: { lat: 26.9, long: 75.8 },
+            ujjain: { lat: 23.2, long: 75.8 },
+            delhi: { lat: 28.6, long: 77.2 },
+            varanasi: { lat: 25.3, long: 82.9 },
+            mathura: { lat: 27.5, long: 77.7 },
+            mumbai: { lat: 19.1, long: 72.9 },
+            kolkata: { lat: 22.6, long: 88.4 },
+            chennai: { lat: 13.1, long: 80.3 },
+            bengaluru: { lat: 12.9, long: 77.6 },
+            hyderabad: { lat: 17.4, long: 78.5 },
+            ahmedabad: { lat: 23.0, long: 72.6 }
         };
-
-        // --- UI Logic ---
-        window.isManualMode = false;
 
         window.showControls = function() {
             const container = document.getElementById('ui-container');
@@ -583,6 +621,26 @@
             // Update Panels
             document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.remove('active'));
             document.getElementById(`tab-${tabName}`).classList.add('active');
+
+            // Initialize map when location tab is opened
+            if (tabName === 'location') {
+                setTimeout(() => {
+                    if (!map) {
+                        initMap();
+                    } else {
+                        // Ensure map container is visible before invalidating size
+                        const mapFrame = document.getElementById('map-frame');
+                        if (mapFrame && mapFrame.offsetHeight > 0) {
+                            map.invalidateSize();
+                        } else {
+                            // If container not visible yet, wait a bit more
+                            setTimeout(() => {
+                                if (map) map.invalidateSize();
+                            }, 200);
+                        }
+                    }
+                }, 150);
+            }
         }
 
         window.toggleManualMode = function() {
@@ -647,6 +705,14 @@
         window.initMap = () => {
             if (map) return;
             
+            // Ensure container is ready
+            const mapContainer = document.getElementById('map-frame');
+            if (!mapContainer || mapContainer.offsetHeight === 0) {
+                console.warn('Map container not ready, retrying...');
+                setTimeout(initMap, 200);
+                return;
+            }
+            
             streetLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 maxZoom: 19,
                 attribution: '&copy; <a href="http://www.openstreetmap.org/copyright">OpenStreetMap</a>'
@@ -659,8 +725,10 @@
 
             map = L.map('map-frame', {
                 center: [systemState.lat, systemState.long],
-                zoom: 5,
-                layers: [streetLayer]
+                zoom: 6,
+                layers: [streetLayer],
+                zoomControl: true,
+                attributionControl: true
             });
 
             const baseMaps = {
@@ -715,6 +783,7 @@
             });
 
             map.on('contextmenu', function(e) {
+                e.originalEvent.preventDefault();
                 if (map.hasLayer(satelliteLayer)) {
                     map.removeLayer(satelliteLayer);
                     map.addLayer(streetLayer);
@@ -727,38 +796,14 @@
             });
         };
 
-        window.handleMapToggle = () => {
-            const details = document.getElementById('map-details');
-            if (details.open) {
-                setTimeout(() => {
-                    if (!map) initMap();
-                    else map.invalidateSize();
-                }, 100);
-            }
-        }
-
         window.confirmMapLocation = () => {
             if (!pendingCoords) return;
-            
-            // Update sliders
-            document.getElementById('lat-slider').value = pendingCoords.lat;
-            document.getElementById('long-slider').value = pendingCoords.lon;
-            
-            // Update system state
-            systemState.lat = pendingCoords.lat;
-            systemState.long = pendingCoords.lon;
-            
-            // Update UI
-            document.getElementById('city-select').value = 'manual';
-            if (!window.isManualMode) window.toggleManualMode();
-            
-            // Update simulation
-            updateSimulation();
+            setLoc(pendingCoords.lat, pendingCoords.lon, pendingCoords.name, null);
             
             const btn = document.getElementById('btn-confirm-loc');
             btn.disabled = true;
             btn.innerHTML = `<span>✓ Location Updated</span>`;
-            btn.style.background = '#10b981';
+            btn.style.background = '#22c55e';
             
             setTimeout(() => {
                 btn.innerHTML = `<span>Confirm Location</span>`;
@@ -778,30 +823,7 @@
                         alert("Could not read your coordinates.");
                         return;
                     }
-                    
-                    // Update sliders
-                    document.getElementById('lat-slider').value = latitude;
-                    document.getElementById('long-slider').value = longitude;
-                    
-                    // Update system state
-                    systemState.lat = latitude;
-                    systemState.long = longitude;
-                    
-                    // Update UI
-                    document.getElementById('city-select').value = 'manual';
-                    if (!window.isManualMode) window.toggleManualMode();
-                    
-                    // Update map if initialized
-                    if (map && mapMarker) {
-                        map.setView([latitude, longitude], 10);
-                        mapMarker.setLatLng([latitude, longitude]);
-                        pendingCoords = null;
-                        document.getElementById('btn-confirm-loc').disabled = true;
-                        document.getElementById('selected-location-text').innerText = "My Location";
-                    }
-                    
-                    // Update simulation
-                    updateSimulation();
+                    setLoc(latitude, longitude, "My Location", null);
                 },
                 (err) => {
                     console.error(err);
@@ -1099,7 +1121,82 @@
             lat: 26.9, // Default Jaipur
             long: 75.8,
             time: 17.38,
-            day: 325
+            day: 325,
+            locationName: 'Jaipur'
+        };
+
+        // --- SEARCH LOGIC ---
+        window.handleSearchKey = (e) => { if(e.key === 'Enter') searchCity(); }
+
+        window.searchCity = async () => {
+            const query = document.getElementById('citySearchInput').value;
+            if(!query) return;
+            
+            try {
+                // Nominatim API (Free OpenStreetMap)
+                const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=1`);
+                const data = await res.json();
+                
+                if(data && data.length > 0) {
+                    const lat = parseFloat(data[0].lat);
+                    const lon = parseFloat(data[0].lon);
+                    const name = data[0].name || query; 
+                    setLoc(lat, lon, name, null);
+                } else {
+                    console.log("City not found");
+                    alert("City not found. Please try a different search term.");
+                }
+            } catch(e) {
+                console.error(e);
+                alert("Error searching for city. Please try again.");
+            }
+        };
+
+        // Set location and update simulation
+        window.setLoc = (lat, lon, name, btn) => {
+            systemState.lat = lat;
+            systemState.long = lon;
+            systemState.locationName = name || 'Custom Location';
+            
+            // Update UI sliders
+            document.getElementById('lat-slider').value = lat;
+            document.getElementById('long-slider').value = lon;
+            
+            // Update display values
+            document.getElementById('lat-display').innerText = lat.toFixed(1) + "° N";
+            document.getElementById('long-display').innerText = lon.toFixed(1) + "° E";
+            
+            // Sync Manual Inputs
+            document.getElementById('inp-lat').value = lat;
+            document.getElementById('inp-lon').value = lon;
+
+            // Reset preset buttons styling
+            document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+            if(btn) btn.classList.add('active');
+
+            // Map Sync (If initialized)
+            if (map && mapMarker) {
+                map.setView([lat, lon], 6);
+                mapMarker.setLatLng([lat, lon]);
+                
+                // Clear pending state
+                pendingCoords = null;
+                document.getElementById('btn-confirm-loc').disabled = true;
+                document.getElementById('selected-location-text').innerText = name || 'Custom Location';
+            }
+
+            // Update simulation with new location
+            updateSimulation();
+        };
+
+        window.applyManualCoords = () => {
+            const lat = parseFloat(document.getElementById('inp-lat').value);
+            const lon = parseFloat(document.getElementById('inp-lon').value);
+            if (isNaN(lat) || isNaN(lon)) {
+                alert("Please enter valid coordinates.");
+                return;
+            }
+            setLoc(lat, lon, "Manual", null);
         };
 
         // Animation State for Camera
@@ -1256,8 +1353,19 @@
             let azRad = Math.acos(Math.min(1, Math.max(-1, cosAz)));
             if (Math.sin(haRad) > 0) azRad = 2*Math.PI - azRad;
 
-            // Stats
-            document.getElementById('alt-val').innerText = THREE.MathUtils.radToDeg(altRad).toFixed(1) + "°";
+            // Convert to degrees for display
+            const altDeg = THREE.MathUtils.radToDeg(altRad);
+            const azDeg = THREE.MathUtils.radToDeg(azRad);
+
+            // Calculate shadow length
+            // For Nadi Valaya, the gnomon height is the pin length (gnomonLen = 5)
+            // Shadow length = gnomon height / tan(altitude) when altitude > 0
+            const shadowLength = altDeg > 0 ? gnomonLen / Math.tan(altRad) : 0;
+
+            // Stats - Update all display values
+            document.getElementById('alt-val').innerText = altDeg.toFixed(1) + "°";
+            document.getElementById('az-val').innerText = azDeg.toFixed(1) + "°";
+            document.getElementById('shadow-len-val').innerText = shadowLength.toFixed(2) + "m";
             document.getElementById('dec-val').innerText = decDeg.toFixed(1) + "°";
 
             // Update Active Face UI
@@ -1290,6 +1398,18 @@
                 sunLight.intensity = 2.5 * fade;
                 ambientLight.intensity = 0.3 + (0.2*fade);
             }
+
+            // Send findings to parent window (for iframe embedding)
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage({
+                    type: 'findings',
+                    findings: {
+                        shadowLength: shadowLength,
+                        azimuth: azDeg,
+                        altitude: altDeg,
+                    }
+                }, '*');
+            }
         }
 
         // --- Camera Movements ---
@@ -1311,7 +1431,33 @@
         };
 
         // --- Event Listeners ---
-        ['lat-slider', 'long-slider', 'time-slider', 'date-slider'].forEach(id => {
+        document.getElementById('lat-slider').addEventListener('input', function(e) {
+            const lat = parseFloat(e.target.value);
+            systemState.lat = lat;
+            document.getElementById('lat-display').innerText = lat.toFixed(1) + "° N";
+            document.getElementById('inp-lat').value = lat;
+            // Update map if initialized
+            if (map && mapMarker) {
+                mapMarker.setLatLng([lat, systemState.long]);
+                map.setView([lat, systemState.long], map.getZoom());
+            }
+            updateSimulation();
+        });
+
+        document.getElementById('long-slider').addEventListener('input', function(e) {
+            const lon = parseFloat(e.target.value);
+            systemState.long = lon;
+            document.getElementById('long-display').innerText = lon.toFixed(1) + "° E";
+            document.getElementById('inp-lon').value = lon;
+            // Update map if initialized
+            if (map && mapMarker) {
+                mapMarker.setLatLng([systemState.lat, lon]);
+                map.setView([systemState.lat, lon], map.getZoom());
+            }
+            updateSimulation();
+        });
+
+        ['time-slider', 'date-slider'].forEach(id => {
             document.getElementById(id).addEventListener('input', updateSimulation);
         });
 
@@ -1343,10 +1489,119 @@
             renderer.render(scene, camera);
         }
 
+        // Animation state
+        let anim = null;
+
+        // Toggle animation/simulation
+        window.toggleAnimation = function() {
+            const btn = document.getElementById('animBtn');
+            if (!btn) {
+                console.error('Animation button not found!');
+                return;
+            }
+            
+            if(anim) { 
+                // Stop animation
+                clearInterval(anim); 
+                anim = null; 
+                btn.innerHTML = `<svg width="20" height="20" fill="currentColor" viewBox="0 0 16 16" style="flex-shrink: 0;"><path d="M11.596 8.697l-6.363 3.692c-.54.313-1.233-.066-1.233-.697V4.308c0-.63.692-1.01 1.233-.696l6.363 3.692a.802.802 0 0 1 0 1.393z"/></svg> <span>▶ Start Simulation</span>`;
+                btn.style.color = '';
+                btn.style.borderColor = '';
+                btn.style.background = '#d4af37';
+                btn.style.boxShadow = '0 4px 12px rgba(212, 175, 55, 0.3)';
+            }
+            else {
+                // Start animation
+                btn.innerHTML = `<svg width="20" height="20" fill="currentColor" viewBox="0 0 16 16" style="flex-shrink: 0;"><path d="M5.5 3.5A1.5 1.5 0 0 1 7 5v6a1.5 1.5 0 0 1-3 0V5a1.5 1.5 0 0 1 1.5-1.5zm5 0A1.5 1.5 0 0 1 12 5v6a1.5 1.5 0 0 1-3 0V5a1.5 1.5 0 0 1 1.5-1.5z"/></svg> <span>⏸ Stop Simulation</span>`;
+                btn.style.color = '#fff';
+                btn.style.borderColor = '#ef4444';
+                btn.style.background = '#ef4444';
+                btn.style.boxShadow = '0 4px 12px rgba(239, 68, 68, 0.3)';
+                
+                anim = setInterval(() => {
+                    const timeSlider = document.getElementById('time-slider');
+                    const dateSlider = document.getElementById('date-slider');
+                    if (!timeSlider || !dateSlider) {
+                        clearInterval(anim);
+                        anim = null;
+                        return;
+                    }
+                    
+                    let time = parseFloat(timeSlider.value) + 0.05;
+                    if(time > 19.5) {
+                        time = 5.0;
+                        // Advance day
+                        let day = parseInt(dateSlider.value) + 1;
+                        if(day > 364) day = 0;
+                        dateSlider.value = day;
+                        systemState.day = day;
+                    }
+                    timeSlider.value = time;
+                    systemState.time = time;
+                    updateSimulation();
+                }, 50);
+            }
+        };
+
+        // Listen for messages from parent window (for iframe embedding)
+        window.addEventListener('message', (event) => {
+            if (event.data && event.data.type === 'updateParams') {
+                const { latitude, longitude, dayOfYear, timeOfDay } = event.data;
+                
+                if (typeof latitude === 'number' && !isNaN(latitude)) {
+                    systemState.lat = latitude;
+                    document.getElementById('lat-slider').value = latitude;
+                    document.getElementById('lat-display').innerText = latitude.toFixed(1) + "° N";
+                    document.getElementById('inp-lat').value = latitude;
+                }
+                
+                if (typeof longitude === 'number' && !isNaN(longitude)) {
+                    systemState.long = longitude;
+                    document.getElementById('long-slider').value = longitude;
+                    document.getElementById('long-display').innerText = longitude.toFixed(1) + "° E";
+                    document.getElementById('inp-lon').value = longitude;
+                }
+                
+                if (typeof dayOfYear === 'number' && !isNaN(dayOfYear) && dayOfYear >= 1 && dayOfYear <= 365) {
+                    systemState.day = dayOfYear - 1; // Convert to 0-364 range
+                    document.getElementById('date-slider').value = systemState.day;
+                }
+                
+                if (typeof timeOfDay === 'number' && !isNaN(timeOfDay) && timeOfDay >= 0 && timeOfDay <= 24) {
+                    systemState.time = timeOfDay;
+                    document.getElementById('time-slider').value = timeOfDay;
+                }
+                
+                // Update map if initialized
+                if (map && mapMarker && typeof latitude === 'number' && typeof longitude === 'number') {
+                    map.setView([latitude, longitude], map.getZoom());
+                    mapMarker.setLatLng([latitude, longitude]);
+                }
+                
+                updateSimulation();
+            }
+        });
+
+        // Check for embedded mode (hide UI if ?mode=preview)
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get('mode') === 'preview') {
+            document.body.classList.add('embedded');
+        }
+
         // Init
         window.showControls(); // Open by default
         updateSimulation();
         animate();
+        
+        // Initialize map if location tab is active (after a short delay to ensure UI is rendered)
+        setTimeout(() => {
+            const locationTab = document.getElementById('tab-location');
+            if (locationTab && locationTab.classList.contains('active')) {
+                setTimeout(() => {
+                    if (!map) initMap();
+                }, 300);
+            }
+        }, 500);
 
     </script>
 </body>

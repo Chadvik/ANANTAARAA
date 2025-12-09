@@ -1,5 +1,11 @@
 import React, { useEffect, useRef, useState } from "react";
 
+const getPublicUrl = (file) => {
+  const base = (import.meta.env?.BASE_URL || "/").replace(/\/+$/, "");
+  const cleanFile = file.replace(/^\/+/, "");
+  return `${base}/${cleanFile}`;
+};
+
 export const YantraIllustration = ({ 
   yantraId, 
   solarTime, 
@@ -9,6 +15,12 @@ export const YantraIllustration = ({
   dayOfYear,
   timeOfDay,
   sunPath,
+  starAzimuth,
+  observerAzimuth,
+  stringAzimuth,
+  chakraHourAngle,
+  chakraDeclination,
+  chakraLatitude,
   showLocationPanel = true, // hide external UI when embedding in preview contexts
   onFindingsUpdate, // callback to receive findings from HTML
 }) => {
@@ -25,6 +37,20 @@ export const YantraIllustration = ({
           longitude: longitude || 75.78,
           dayOfYear: dayOfYear || 180,
           timeOfDay: timeOfDay || 12.0,
+        }, '*');
+      } else if (yantraId === 'digamsa') {
+        iframeRef.current.contentWindow?.postMessage({
+          type: 'updateParams',
+          starAzimuth: starAzimuth ?? 45,
+          observerAzimuth: observerAzimuth ?? 225,
+          stringAzimuth: stringAzimuth ?? 0,
+        }, '*');
+      } else if (yantraId === 'chakra') {
+        iframeRef.current.contentWindow?.postMessage({
+          type: 'updateParams',
+          hourAngle: chakraHourAngle ?? 0,
+          declination: chakraDeclination ?? 0,
+          latitude: chakraLatitude ?? latitude ?? 27,
         }, '*');
       } else if (yantraId === 'rama') {
         // Rama uses sunPath (0-180)
@@ -50,14 +76,16 @@ export const YantraIllustration = ({
 
   // Map yantra IDs to their HTML file paths
   const htmlFileMap = {
-    samrat: '/samrat_yantra_standalone.html',
-    shanku: '/shanku_illustration.html',
-    rama: '/rama_samrat_yantra.html',
-    nadi: '/nadi_valaya.html',
+    samrat: 'samrat_yantra_standalone.html',
+    shanku: 'shanku_illustration.html',
+    rama: 'rama_samrat_yantra.html',
+    nadi: 'nadi_valaya.html',
+    digamsa: 'digamsa_yantra.html',
+    chakra: 'chakra_yantra.html',
   };
 
   const [iframeLoaded, setIframeLoaded] = useState(false);
-  const iframeSrc = `${htmlFileMap[yantraId] || htmlFileMap.samrat}${showLocationPanel ? "" : "?mode=preview"}`;
+  const iframeSrc = `${getPublicUrl(htmlFileMap[yantraId] || htmlFileMap.samrat)}${showLocationPanel ? "" : "?mode=preview"}`;
 
   // Function to send parameters to iframe
   const sendParamsToIframe = () => {
@@ -78,6 +106,24 @@ export const YantraIllustration = ({
             return Math.floor((now - start) / (1000 * 60 * 60 * 24)) || 1;
           })(),
           timeOfDay: typeof timeOfDay === 'number' && !isNaN(timeOfDay) && timeOfDay >= 0 && timeOfDay <= 24 ? timeOfDay : 12.0,
+        };
+        iframeRef.current.contentWindow.postMessage(params, '*');
+      } else if (yantraId === 'digamsa') {
+        const params = {
+          type: 'updateParams',
+          starAzimuth: typeof starAzimuth === 'number' && !isNaN(starAzimuth) ? starAzimuth : 45,
+          observerAzimuth: typeof observerAzimuth === 'number' && !isNaN(observerAzimuth) ? observerAzimuth : 225,
+          stringAzimuth: typeof stringAzimuth === 'number' && !isNaN(stringAzimuth) ? stringAzimuth : 0,
+        };
+        iframeRef.current.contentWindow.postMessage(params, '*');
+      } else if (yantraId === 'chakra') {
+        const params = {
+          type: 'updateParams',
+          hourAngle: typeof chakraHourAngle === 'number' && !isNaN(chakraHourAngle) ? chakraHourAngle : 0,
+          declination: typeof chakraDeclination === 'number' && !isNaN(chakraDeclination) ? chakraDeclination : 0,
+          latitude: typeof chakraLatitude === 'number' && !isNaN(chakraLatitude)
+            ? chakraLatitude
+            : (typeof latitude === 'number' && !isNaN(latitude) ? latitude : 27),
         };
         iframeRef.current.contentWindow.postMessage(params, '*');
       } else if (yantraId === 'rama') {
@@ -115,7 +161,7 @@ export const YantraIllustration = ({
       }, 100);
       return () => clearTimeout(timeout);
     }
-  }, [solarTime, declination, yantraId, latitude, longitude, dayOfYear, timeOfDay, sunPath, iframeLoaded]);
+  }, [solarTime, declination, yantraId, latitude, longitude, dayOfYear, timeOfDay, sunPath, starAzimuth, observerAzimuth, stringAzimuth, chakraHourAngle, chakraDeclination, chakraLatitude, iframeLoaded]);
 
   // Reset loaded state when yantra changes
   useEffect(() => {

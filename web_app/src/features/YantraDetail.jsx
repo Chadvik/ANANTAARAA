@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
 import { Download, FileText, Box, BookOpen, Settings, ArrowLeft, Target, Scissors } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { SpotlightCard } from "../components/ui/Shared";
 import { SimulationControls } from "../components/yantra/SimulationControls";
 import { ShankuControls } from "../components/yantra/ShankuControls";
@@ -25,20 +25,29 @@ const getDetailedDimensionsTooltip = (yantraId, dims, latitude) => {
       return `Gnomon Height: ${dims.gnomonHeight?.toFixed(2)}m\nBase Diameter: ${(dims.baseRadius * 2)?.toFixed(2)}m\nMax Shadow: ${dims.maxShadowLength?.toFixed(2)}m\nGnomon Diameter: ${(dims.gnomonDiameter * 100)?.toFixed(0)}cm\nLatitude: ${latitude.toFixed(2)}°`;
     case 'rama':
       return `Wall Height: ${dims.wallHeight?.toFixed(2)}m\nRadius: ${dims.radius?.toFixed(2)}m\nDiameter: ${dims.diameter?.toFixed(2)}m\nPillar Radius: ${dims.pillarRadius?.toFixed(2)}m\nLatitude: ${latitude.toFixed(2)}°`;
+    case 'digamsa':
+      return `Outer Radius: ${dims.outerRadius?.toFixed(2)}m\nOuter Height: ${dims.outerHeight?.toFixed(2)}m\nInner Radius: ${dims.innerRadius?.toFixed(2)}m\nPillar Height: ${dims.pillarHeight?.toFixed(2)}m\nPassage Width: ${dims.passageWidth?.toFixed(2)}m`;
     default:
       return null;
   }
 };
-import { RoyalAstronomerPanel } from "../components/yantra/RoyalAstronomerPanel";
 import { YantraIllustration } from "../components/yantra/YantraIllustration";
 import { exportYantraSTL } from "../utils/yantraSTLGenerator.js";
 import { generateYantraPDF } from "../utils/yantraPDFGenerator.js";
 
+const getPublicUrl = (file) => {
+  const base = (import.meta.env?.BASE_URL || "/").replace(/\/+$/, "");
+  const clean = file.replace(/^\/+/, "");
+  return `${base}/${clean}`;
+};
+
 const SIMULATOR_PATHS = {
-  samrat: "/samrat_yantra_standalone.html",
-  rama: "/rama_samrat_yantra.html",
-  shanku: "/shanku_illustration.html",
-  nadi: "/nadi_valaya.html",
+  samrat: "samrat_yantra_standalone.html",
+  rama: "rama_samrat_yantra.html",
+  shanku: "shanku_illustration.html",
+  nadi: "nadi_valaya.html",
+  digamsa: "digamsa_yantra.html",
+  chakra: "chakra_yantra.html",
 };
 
 export const YantraDetail = ({ yantra, onBack }) => {
@@ -63,6 +72,15 @@ export const YantraDetail = ({ yantra, onBack }) => {
   
   // Rama parameters
   const [sunPath, setSunPath] = useState(90); // 0-180, 90 is noon
+  // Digamsa parameters
+  const [digamsaStarAz, setDigamsaStarAz] = useState(45);
+  const [digamsaObserverAz, setDigamsaObserverAz] = useState(225);
+  const [digamsaStringAz, setDigamsaStringAz] = useState(0);
+  const [digamsaPanelOpen, setDigamsaPanelOpen] = useState(true);
+  // Chakra parameters
+  const [chakraHourAngle, setChakraHourAngle] = useState(0);
+  const [chakraDeclination, setChakraDeclination] = useState(0);
+  const [chakraPanelOpen, setChakraPanelOpen] = useState(true);
   
   // Common state
   const [isPlaying, setIsPlaying] = useState(false);
@@ -85,6 +103,8 @@ export const YantraDetail = ({ yantra, onBack }) => {
   const [blueprintHeight, setBlueprintHeight] = useState(isSamrat ? 15 : 0); // cm (Samrat only)
   const [blueprintRadius, setBlueprintRadius] = useState(isSamrat ? 12 : (isNadi ? 8 : 0)); // cm
   const [blueprintLength, setBlueprintLength] = useState(isNadi ? 30 : 0); // cm (Nadi only)
+  const isDigamsa = yantra.id === "digamsa";
+  const isChakra = yantra.id === "chakra";
 
   const calculationsMemo = useMemo(() => {
     if (isSamrat) {
@@ -92,6 +112,20 @@ export const YantraDetail = ({ yantra, onBack }) => {
     }
     if (isShanku || isNadi) {
       return calculateShankuYantra(latitude, longitude, dayOfYear, timeOfDay);
+    }
+    if (isDigamsa) {
+      return {
+        starAzimuth: digamsaStarAz,
+        observerAzimuth: digamsaObserverAz,
+        stringAzimuth: digamsaStringAz,
+      };
+    }
+    if (isChakra) {
+      return {
+        hourAngle: chakraHourAngle,
+        declination: chakraDeclination,
+        latitude,
+      };
     }
     return {
       shadowLen: yantra.baseShadow || 1.2,
@@ -110,6 +144,13 @@ export const YantraDetail = ({ yantra, onBack }) => {
     timeOfDay,
     yantra.baseShadow,
     yantra.baseAzimuth,
+    isDigamsa,
+    digamsaStarAz,
+    digamsaObserverAz,
+    digamsaStringAz,
+    isChakra,
+    chakraHourAngle,
+    chakraDeclination,
   ]);
 
   useEffect(() => {
@@ -157,6 +198,78 @@ export const YantraDetail = ({ yantra, onBack }) => {
     }
   }, [yantra.id, latitude, longitude]);
 
+  // Calculate findings list for display
+  const findingsList = useMemo(() => {
+    // Use findings from HTML if available, otherwise use calculations
+    const findings = htmlFindings || {
+      shadowLength: calculations.shadowLen,
+      azimuth: calculations.azimuth,
+      altitude: calculations.altitude,
+      starAzimuth: calculations.starAzimuth,
+      observerAzimuth: calculations.observerAzimuth,
+      stringAzimuth: calculations.stringAzimuth,
+    };
+
+    // Helper to safely format numbers
+    const formatValue = (value, decimals = 2) => {
+      const num = typeof value === 'number' && !isNaN(value) ? value : 0;
+      return num.toFixed(decimals);
+    };
+
+    if (isShanku || isNadi) {
+      return [
+        { label: "Shadow Length", value: `${formatValue(findings.shadowLength)}m`, color: "#06B6D4" },
+        { label: "Sun Altitude", value: `${formatValue(findings.altitude, 1)}°`, color: "#d4a574" },
+        { label: "Azimuth", value: `${formatValue(findings.azimuth, 1)}°`, color: "#06B6D4" },
+      ];
+    } else if (isDigamsa) {
+      const starAz = typeof findings.starAzimuth === 'number' ? findings.starAzimuth : digamsaStarAz;
+      const observerAz = typeof findings.observerAzimuth === 'number' ? findings.observerAzimuth : digamsaObserverAz;
+      const stringAz = typeof findings.stringAzimuth === 'number' ? findings.stringAzimuth : digamsaStringAz;
+
+      // Local alignment calc fallback mirrors iframe logic
+      const obsOpposite = (observerAz + 180) % 360;
+      let diffLook = Math.abs(obsOpposite - starAz);
+      if (diffLook > 180) diffLook = 360 - diffLook;
+      let diffStringObs = Math.abs(stringAz - observerAz);
+      if (diffStringObs > 180) diffStringObs = 360 - diffStringObs;
+
+      const alignment = htmlFindings?.alignment || { lookDiff: diffLook, stringDiff: diffStringObs };
+      const status =
+        alignment && alignment.lookDiff < 5 && alignment.stringDiff < 2
+          ? "Aligned"
+          : alignment && alignment.lookDiff >= 5
+          ? "Adjust observer toward star"
+          : "Slide string to bisect";
+
+      return [
+        { label: "Solar Azimuth", value: `${formatValue(starAz, 0)}°`, color: "#06B6D4" },
+        { label: "Observer Az", value: `${formatValue(observerAz, 0)}°`, color: "#d4a574" },
+        { label: "Measured Azimuth", value: `${formatValue(stringAz, 0)}°`, color: "#06B6D4" },
+        { label: "Alignment", value: status, color: status === "Aligned" ? "#22c55e" : "#f59e0b" },
+      ];
+    } else if (isChakra) {
+      return [
+        { label: "Hour Angle", value: `${formatValue(findings.hourAngle ?? chakraHourAngle, 1)}°`, color: "#06B6D4" },
+        { label: "Declination", value: `${formatValue(findings.declination ?? chakraDeclination, 1)}°`, color: "#d4a574" },
+        { label: "Latitude", value: `${formatValue(findings.latitude ?? latitude, 2)}°`, color: "#06B6D4" },
+      ];
+    } else if (isRama) {
+      return [
+        { label: "Sun Path", value: `${formatValue(sunPath, 1)}°`, color: "#06B6D4" },
+        { label: "Sun Altitude", value: `${formatValue(findings.altitude, 1)}°`, color: "#d4a574" },
+        { label: "Sun Azimuth", value: `${formatValue(findings.azimuth, 1)}°`, color: "#06B6D4" },
+      ];
+    } else {
+      // Samrat or default
+      return [
+        { label: "Shadow Length", value: `${formatValue(findings.shadowLength)}m`, color: "#06B6D4" },
+        { label: "Azimuth", value: `${formatValue(findings.azimuth, 1)}°`, color: "#d4a574" },
+        { label: "Altitude", value: `${formatValue(findings.altitude, 1)}°`, color: "#06B6D4" },
+      ];
+    }
+  }, [htmlFindings, calculations, isShanku, isNadi, isRama, sunPath]);
+
   // Auto-play animations
   useEffect(() => {
     if (!isPlaying) return;
@@ -188,22 +301,6 @@ export const YantraDetail = ({ yantra, onBack }) => {
     }
   }, [isPlaying, isSamrat, isShanku, isRama, isNadi]);
 
-  const handleReset = () => {
-    if (isSamrat) {
-      setSolarTime(9.0);
-      setDeclination(0.0);
-    } else if (isShanku || isNadi) {
-      setLatitude(26.92);
-      setLongitude(75.78);
-      const now = new Date();
-      const start = new Date(now.getFullYear(), 0, 0);
-      setDayOfYear(Math.floor((now - start) / (1000 * 60 * 60 * 24)));
-      setTimeOfDay(now.getHours() + now.getMinutes() / 60);
-    } else if (isRama) {
-      setSunPath(90);
-    }
-    setIsPlaying(false);
-  };
 
   const handleDownloadPDF = async () => {
     try {
@@ -220,6 +317,49 @@ export const YantraDetail = ({ yantra, onBack }) => {
       await generateYantraPDF(yantra, params);
     } catch (error) {
       console.error("Error generating PDF:", error);
+      alert("Failed to generate PDF. Please try again.");
+    }
+  };
+
+  const handleDownloadConstructionPDF = async () => {
+    try {
+      const params = {
+        latitude,
+        longitude,
+        solarTime: isSamrat ? solarTime : null,
+        declination: isSamrat ? declination : null,
+        dayOfYear: isShanku ? dayOfYear : null,
+        timeOfDay: isShanku ? timeOfDay : null,
+        guideType: 'constructor',
+      };
+
+      await generateYantraPDF(yantra, params);
+    } catch (error) {
+      console.error("Error generating construction PDF:", error);
+      alert("Failed to generate construction guide. Please try again.");
+    }
+  };
+
+  const handleDownloadShankuBuilderPDF = async () => {
+    try {
+      // Comprehensive Shanku Builder PDF with all findings
+      const params = {
+        latitude: latitude,
+        longitude: longitude,
+        dayOfYear: dayOfYear,
+        timeOfDay: timeOfDay,
+      };
+      
+      // Use findings from HTML if available
+      const currentFindings = htmlFindings || {
+        shadowLength: calculations.shadowLen,
+        azimuth: calculations.azimuth,
+        altitude: calculations.altitude,
+      };
+      
+      await generateYantraPDF(yantra, params);
+    } catch (error) {
+      console.error("Error generating Shanku Builder PDF:", error);
       alert("Failed to generate PDF. Please try again.");
     }
   };
@@ -339,6 +479,39 @@ export const YantraDetail = ({ yantra, onBack }) => {
           {/* Downloads in Header */}
           <div className="flex flex-row md:flex-col gap-2 w-full md:w-auto md:min-w-[200px]">
             {(isSamrat || isNadi) && (
+          <div className="flex flex-row md:flex-col gap-2 w-full md:w-auto md:min-w-[220px]">
+            {/* Construction guide for all yantras */}
+            <button
+              onClick={handleDownloadConstructionPDF}
+              className="flex-1 md:flex-none px-4 py-2.5 rounded-xl border border-[#fbbf24]/50 bg-[#fbbf24]/10 hover:bg-[#fbbf24]/20 flex items-center justify-center gap-2 text-sm font-semibold transition-colors text-[#fbbf24]"
+              title="Download construction-ready guide"
+            >
+              <Download size={16} />
+              <span className="hidden sm:inline">Construction Guide</span>
+              <span className="sm:hidden">Guide</span>
+            </button>
+
+            {isShanku && (
+              <button
+                onClick={handleDownloadShankuBuilderPDF}
+                className="flex-1 md:flex-none px-4 py-2.5 rounded-xl border border-[#06B6D4]/50 bg-[#06B6D4]/10 hover:bg-[#06B6D4]/20 flex items-center justify-center gap-2 text-sm font-semibold transition-colors text-[#06B6D4]"
+              >
+                <FileText size={16} />
+                <span className="hidden sm:inline">Shanku Builder</span>
+                <span className="sm:hidden">Builder</span>
+              </button>
+            )}
+
+            <button
+              onClick={handleDownloadPDF}
+              className="flex-1 md:flex-none px-4 py-2.5 rounded-xl border border-white/20 bg-white/5 hover:bg-white/10 flex items-center justify-center gap-2 text-sm font-semibold transition-colors"
+            >
+              <FileText size={16} />
+              <span className="hidden sm:inline">PDF Brief</span>
+              <span className="sm:hidden">PDF</span>
+            </button>
+
+            {isSamrat && (
               <button
                 onClick={handleOpenBlueprint}
                 className="flex-1 md:flex-none px-4 py-2.5 rounded-xl bg-[#f59e0b] hover:bg-[#d97706] text-[#0f172a] flex items-center justify-center gap-2 text-sm font-bold transition-all shadow-lg hover:shadow-xl hover:scale-105"
@@ -349,14 +522,7 @@ export const YantraDetail = ({ yantra, onBack }) => {
                 <span className="sm:hidden">Blueprint</span>
               </button>
             )}
-            <button
-              onClick={handleDownloadPDF}
-              className="flex-1 md:flex-none px-4 py-2.5 rounded-xl border border-white/20 bg-white/5 hover:bg-white/10 flex items-center justify-center gap-2 text-sm font-semibold transition-colors"
-            >
-              <FileText size={16} />
-              <span className="hidden sm:inline">PDF Brief</span>
-              <span className="sm:hidden">PDF</span>
-            </button>
+
             <button
               onClick={handleDownloadSTL}
               className="flex-1 md:flex-none px-4 py-2.5 rounded-xl border border-white/20 bg-white/5 hover:bg-white/10 flex items-center justify-center gap-2 text-sm font-semibold transition-colors"
@@ -476,30 +642,7 @@ export const YantraDetail = ({ yantra, onBack }) => {
           ))}
 
           {/* Dynamic Findings */}
-          {(() => {
-            // Use findings from HTML if available, otherwise use calculations
-            const findings = htmlFindings || {
-              shadowLength: calculations.shadowLen,
-              azimuth: calculations.azimuth,
-              altitude: calculations.altitude,
-            };
-
-            let findingsList = [];
-            if (isShanku || isNadi) {
-              findingsList = [
-                { label: "Shadow Length", value: `${findings.shadowLength?.toFixed(2) || calculations.shadowLen.toFixed(2)}m`, color: "#06B6D4" },
-                { label: "Sun Altitude", value: `${findings.altitude?.toFixed(1) || calculations.altitude.toFixed(1)}°`, color: "#d4a574" },
-                { label: "Azimuth", value: `${findings.azimuth?.toFixed(1) || calculations.azimuth.toFixed(1)}°`, color: "#06B6D4" },
-              ];
-            } else {
-              findingsList = [
-                { label: "Shadow Length", value: `${findings.shadowLength?.toFixed(2) || calculations.shadowLen.toFixed(2)}m`, color: "#06B6D4" },
-                { label: "Azimuth", value: `${findings.azimuth?.toFixed(1) || calculations.azimuth.toFixed(1)}°`, color: "#d4a574" },
-                { label: "Altitude", value: `${findings.altitude?.toFixed(1) || calculations.altitude.toFixed(1)}°`, color: "#06B6D4" },
-              ];
-            }
-            return findingsList;
-          })().map((finding) => (
+          {findingsList.map((finding) => (
             <div
               key={finding.label}
               className="rounded-[20px] border border-white/10 bg-white/5/40 backdrop-blur-sm p-3.5 md:p-4 flex flex-col gap-1.5"
@@ -559,6 +702,12 @@ export const YantraDetail = ({ yantra, onBack }) => {
                   dayOfYear={dayOfYear}
                   timeOfDay={timeOfDay}
                   sunPath={sunPath}
+                  starAzimuth={digamsaStarAz}
+                  observerAzimuth={digamsaObserverAz}
+                  stringAzimuth={digamsaStringAz}
+                  chakraHourAngle={chakraHourAngle}
+                  chakraDeclination={chakraDeclination}
+                  chakraLatitude={latitude}
                   showLocationPanel={!isSamrat} // hide right tab for Samrat preview embeds
                   onFindingsUpdate={setHtmlFindings}
                 />
@@ -567,7 +716,7 @@ export const YantraDetail = ({ yantra, onBack }) => {
                 <button
                   onClick={() => {
                     const path = SIMULATOR_PATHS[yantra.id];
-                    if (path) window.open(path, "_blank");
+                    if (path) window.open(getPublicUrl(path), "_blank");
                   }}
                   className="px-4 py-2 rounded-full border border-white/20 bg-white/10 text-xs font-semibold tracking-[0.3em] uppercase hover:bg-white/20 transition"
                 >
@@ -627,6 +776,187 @@ export const YantraDetail = ({ yantra, onBack }) => {
                     Sunset
                   </button>
                 </div>
+              </div>
+            )}
+
+            {isChakra && (
+              <div className="rounded-[28px] border border-white/10 bg-gradient-to-br from-[#0a1224] via-[#0b1832] to-[#0f1f3f] p-5 space-y-4 shadow-[0_30px_80px_rgba(0,0,0,0.45)]">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <BookOpen size={16} className="text-[#D4A574]" />
+                    <p className="text-xs uppercase tracking-[0.5em] text-white/60">
+                      Chakra Controls
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => setChakraPanelOpen((v) => !v)}
+                    className="text-xs uppercase tracking-[0.3em] text-white/70 border border-white/15 rounded-full px-3 py-1 hover:bg-white/10 transition"
+                  >
+                    {chakraPanelOpen ? "Collapse" : "Expand"}
+                  </button>
+                </div>
+                <p className="text-sm text-white/70 leading-relaxed">
+                  Rotate the south plate to set hour angle (15° = 1 hour) and tilt the sighting tube for declination. The equatorial ring stays aligned to latitude.
+                </p>
+
+                {chakraPanelOpen && (
+                  <>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div className="bg-white/5 border border-white/10 rounded-2xl p-4">
+                        <div className="flex items-center justify-between text-xs text-white/60 uppercase tracking-[0.4em] mb-2">
+                          <span>Hour Angle</span>
+                          <span className="text-[#06B6D4] font-semibold">{chakraHourAngle.toFixed(1)}°</span>
+                        </div>
+                        <input
+                          type="range"
+                          min="-180"
+                          max="180"
+                          step="0.5"
+                          value={chakraHourAngle}
+                          onChange={(e) => setChakraHourAngle(parseFloat(e.target.value))}
+                          className="w-full accent-[#06B6D4]"
+                        />
+                        <p className="text-[11px] text-white/50 mt-2">South plate rotation (H = 15°/hour)</p>
+                      </div>
+
+                      <div className="bg-white/5 border border-white/10 rounded-2xl p-4">
+                        <div className="flex items-center justify-between text-xs text-white/60 uppercase tracking-[0.4em] mb-2">
+                          <span>Declination</span>
+                          <span className="text-[#d4a574] font-semibold">{chakraDeclination.toFixed(1)}°</span>
+                        </div>
+                        <input
+                          type="range"
+                          min="-90"
+                          max="90"
+                          step="0.5"
+                          value={chakraDeclination}
+                          onChange={(e) => setChakraDeclination(parseFloat(e.target.value))}
+                          className="w-full accent-[#d4a574]"
+                        />
+                        <p className="text-[11px] text-white/50 mt-2">Sighting tube tilt</p>
+                      </div>
+
+                      <div className="bg-white/5 border border-white/10 rounded-2xl p-4">
+                        <div className="flex items-center justify-between text-xs text-white/60 uppercase tracking-[0.4em] mb-2">
+                          <span>Solar Time</span>
+                          <span className="text-[#06B6D4] font-semibold">
+                            {(12 + chakraHourAngle / 15).toFixed(2)}h
+                          </span>
+                        </div>
+                        <p className="text-[12px] text-white/50">
+                          Derived from H/15 (illustrative).
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="bg-white/5 border border-white/10 rounded-2xl p-4 space-y-3">
+                      <div className="flex items-center justify-between text-xs text-white/60 uppercase tracking-[0.4em]">
+                        <span>Location (tilt)</span>
+                        <span className="text-white/50">Optional</span>
+                      </div>
+                      <p className="text-[11px] text-white/50">
+                        Use the simulator’s built-in map to set latitude; this panel reads live tilt from the iframe.
+                      </p>
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+
+            {isDigamsa && (
+              <div className="rounded-[28px] border border-white/10 bg-gradient-to-br from-[#0a1224] via-[#0b1832] to-[#0f1f3f] p-5 space-y-4 shadow-[0_30px_80px_rgba(0,0,0,0.45)]">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <BookOpen size={16} className="text-[#D4A574]" />
+                    <p className="text-xs uppercase tracking-[0.5em] text-white/60">
+                      Digamsa Control Panel
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => setDigamsaPanelOpen((v) => !v)}
+                    className="text-xs uppercase tracking-[0.3em] text-white/70 border border-white/15 rounded-full px-3 py-1 hover:bg-white/10 transition"
+                  >
+                    {digamsaPanelOpen ? "Collapse" : "Expand"}
+                  </button>
+                </div>
+                <p className="text-sm text-white/70 leading-relaxed">
+                  Stand in the passageway, place the star above the central knob, then slide the string on the outer wall until it bisects your view. The azimuth is read where the string meets the rim.
+                </p>
+
+                {digamsaPanelOpen && (
+                  <>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div className="bg-white/5 border border-white/10 rounded-2xl p-4">
+                        <div className="flex items-center justify-between text-xs text-white/60 uppercase tracking-[0.4em] mb-2">
+                          <span>Star</span>
+                          <span className="text-[#06B6D4] font-semibold">{digamsaStarAz}°</span>
+                        </div>
+                        <input
+                          type="range"
+                          min="0"
+                          max="360"
+                          value={digamsaStarAz}
+                          onChange={(e) => setDigamsaStarAz(parseInt(e.target.value))}
+                          className="w-full accent-[#06B6D4]"
+                        />
+                        <p className="text-[11px] text-white/50 mt-2">Celestial body azimuth</p>
+                      </div>
+
+                      <div className="bg-white/5 border border-white/10 rounded-2xl p-4">
+                        <div className="flex items-center justify-between text-xs text-white/60 uppercase tracking-[0.4em] mb-2">
+                          <span>Observer</span>
+                          <span className="text-[#d4a574] font-semibold">{digamsaObserverAz}°</span>
+                        </div>
+                        <input
+                          type="range"
+                          min="0"
+                          max="360"
+                          value={digamsaObserverAz}
+                          onChange={(e) => setDigamsaObserverAz(parseInt(e.target.value))}
+                          className="w-full accent-[#d4a574]"
+                        />
+                        <p className="text-[11px] text-white/50 mt-2">Walkway position (opposite star)</p>
+                      </div>
+
+                      <div className="bg-white/5 border border-white/10 rounded-2xl p-4">
+                        <div className="flex items-center justify-between text-xs text-white/60 uppercase tracking-[0.4em] mb-2">
+                          <span>String</span>
+                          <span className="text-[#06B6D4] font-semibold">{digamsaStringAz}°</span>
+                        </div>
+                        <input
+                          type="range"
+                          min="0"
+                          max="360"
+                          value={digamsaStringAz}
+                          onChange={(e) => setDigamsaStringAz(parseInt(e.target.value))}
+                          className="w-full accent-[#06B6D4]"
+                        />
+                        <p className="text-[11px] text-white/50 mt-2">Anchor point on outer wall</p>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="bg-white/5 border border-white/10 rounded-2xl p-4 space-y-2">
+                        <p className="text-xs uppercase tracking-[0.4em] text-white/60">Output</p>
+                        <div className="text-2xl font-semibold text-[#06B6D4]">
+                          {(htmlFindings?.stringAzimuth ?? digamsaStringAz).toFixed(0)}°
+                        </div>
+                        <p className="text-[12px] text-white/50">Azimuth reading at string anchor</p>
+                      </div>
+                      <div className="bg-white/5 border border-white/10 rounded-2xl p-4 space-y-2">
+                        <p className="text-xs uppercase tracking-[0.4em] text-white/60">Alignment Helper</p>
+                        <p className="text-[12px] text-white/50">
+                          Use the simulator’s built-in map/location; this panel reads live azimuth from the iframe.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-3 text-xs text-white/60">
+                      <div className="w-2 h-2 rounded-full bg-[#06B6D4]" />
+                      <span>Align star (blue) opposite observer (gold). When string matches observer azimuth the reading is correct.</span>
+                    </div>
+                  </>
+                )}
               </div>
             )}
           </div>
