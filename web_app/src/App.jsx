@@ -21,6 +21,7 @@ import { SamratYantra3DEditor } from "./features/SamratYantra3DEditor.jsx";
 import { RamaYantra3DEditor } from "./features/RamaYantra3DEditor.jsx";
 import { Yantra3DEditor } from "./features/Yantra3DEditor.jsx";
 import { YantraComparison } from "./features/YantraComparison.jsx";
+import { SamratYantraBlueprint } from "./features/SamratYantraBlueprint.jsx";
 
 // Admin Components
 import { AdminLayout } from "./features/admin/AdminLayout.jsx";
@@ -203,6 +204,7 @@ export default function App() {
           <Route path="/rama-yantra-3d" element={<RamaYantra3DEditor />} />
           <Route path="/yantra-3d" element={<Yantra3DEditor />} />
           <Route path="/scientist/yantra-comparison" element={<YantraComparison />} />
+          <Route path="/samrat-yantra-blueprint" element={<SamratYantraBlueprint />} />
 
           {/* Admin Routes */}
           <Route path="/admin" element={<AdminLayout />}>
