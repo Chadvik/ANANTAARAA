@@ -16,6 +16,7 @@ import { PlanetaryMotion } from "./features/PlanetaryMotion.jsx";
 import { Glossary } from "./features/Glossary.jsx";
 import { CommunityPage } from "./features/CommunityPage.jsx";
 import { AboutUs } from "./features/AboutUs.jsx"; // IMPORT ADDED
+import { ChaapaYantra } from "./features/ChaapaYantra.jsx";
 
 // 3D Editors
 import { SamratYantra3DEditor } from "./features/SamratYantra3DEditor.jsx";
@@ -202,6 +203,7 @@ export default function App() {
           <Route path="/community" element={<CommunityPage />} />
           <Route path="/classroom" element={<ClassroomPage />} />
           <Route path="/about" element={<AboutUs />} /> {/* ROUTE ADDED */}
+          <Route path="/chaapa-yantra" element={<ChaapaYantra />} />
           {/* 3D Builders */}
           <Route path="/samrat-yantra-3d" element={<SamratYantra3DEditor />} />
           <Route path="/rama-yantra-3d" element={<RamaYantra3DEditor />} />
