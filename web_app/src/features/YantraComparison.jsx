@@ -1,4 +1,10 @@
-import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
+import React, {
+  useState,
+  useEffect,
+  useRef,
+  useMemo,
+  useCallback,
+} from "react";
 
 import {
   ArrowLeft,
@@ -17,7 +23,198 @@ import {
   Settings2,
   Info,
   Edit3,
+  MessageSquare, // Added for Chat
+  Send, // Added for Chat
+  X, // Added for Chat
+  Sparkles, // Added for Chat
+  Loader2, // Added for Chat
 } from "lucide-react";
+
+// --- AI CONFIGURATION ---
+const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY || "";
+const GEMINI_ENDPOINT =
+  "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent";
+
+// --- AI COMPONENT ---
+const ComparisonAI = ({ yantraType, loc1, loc2, metrics, timeParams }) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const [input, setInput] = useState("");
+  const [messages, setMessages] = useState([
+    {
+      role: "ai",
+      text: "Greetings. I observe the difference in shadows between these two locations. Ask me to compare them.",
+    },
+  ]);
+  const [loading, setLoading] = useState(false);
+  const scrollRef = useRef(null);
+
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    }
+  }, [messages, isOpen]);
+
+  const generatePrompt = (question) => {
+    // Basic context for all yantras
+    let context = `
+      Act as the Royal Astronomer of the Jantar Mantar. Compare readings from two locations.
+      Location 1: ${loc1.name} (Lat: ${loc1.lat}°, Lon: ${loc1.lon}°)
+      Location 2: ${loc2.name} (Lat: ${loc2.lat}°, Lon: ${loc2.lon}°)
+      Time Difference: ${metrics.timeDiffMins.toFixed(1)} minutes.
+      Latitude Difference: ${metrics.latitudeDiff.toFixed(2)}°.
+      Date (Day of Year): ${timeParams.dayOfYear}.
+    `;
+
+    // Specific context for Shanku
+    if (yantraType === "shanku" && metrics.shankuDetail) {
+      const d = metrics.shankuDetail;
+      context += `
+        Instrument: Shanku Yantra (Vertical Gnomon).
+        Loc 1 Reading: Shadow Length ${d.loc1.shadowLen.toFixed(
+          3
+        )}m, Sun Altitude ${d.loc1.altitude.toFixed(2)}°.
+        Loc 2 Reading: Shadow Length ${d.loc2.shadowLen.toFixed(
+          3
+        )}m, Sun Altitude ${d.loc2.altitude.toFixed(2)}°.
+        Observation: The shadow at ${loc2.name} is ${Math.abs(d.diff).toFixed(
+        3
+      )}m ${d.diff > 0 ? "longer" : "shorter"} than at ${loc1.name}.
+      `;
+    } else {
+      context += `
+        Instrument: ${yantraType}.
+        (Precise shadow delta not available for this instrument type in current simulation).
+      `;
+    }
+
+    return `${context}\n\nUser Question: "${question}"\n\nProvide a concise, scientific, yet slightly poetic answer explaining WHY these differences exist (e.g. curvature of earth affecting altitude, longitude affecting local noon). Keep it under 100 words.`;
+  };
+
+  const handleSend = async () => {
+    if (!input.trim()) return;
+    const question = input;
+    setInput("");
+    setMessages((prev) => [...prev, { role: "user", text: question }]);
+    setLoading(true);
+
+    try {
+      const prompt = generatePrompt(question);
+      const res = await fetch(`${GEMINI_ENDPOINT}?key=${GEMINI_API_KEY}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+        }),
+      });
+      const data = await res.json();
+      const reply =
+        data.candidates?.[0]?.content?.parts?.[0]?.text ||
+        "The stars are silent today. Please try again.";
+      setMessages((prev) => [...prev, { role: "ai", text: reply }]);
+    } catch (e) {
+      setMessages((prev) => [
+        ...prev,
+        { role: "ai", text: "Connection to the heavens interrupted." },
+      ]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <>
+      {/* Floating Action Button */}
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        className={`fixed bottom-8 right-8 z-50 p-4 rounded-full shadow-2xl transition-all duration-300 flex items-center gap-2 group ${
+          isOpen
+            ? "bg-[#D4A574] text-[#0f172a] rotate-90"
+            : "bg-[#0f172a] border border-[#D4A574] text-[#D4A574] hover:bg-[#D4A574] hover:text-[#0f172a]"
+        }`}
+      >
+        {isOpen ? (
+          <X size={24} />
+        ) : (
+          <Sparkles size={24} className="animate-pulse" />
+        )}
+      </button>
+
+      {/* Chat Interface */}
+      {isOpen && (
+        <div className="fixed bottom-24 right-8 z-50 w-80 md:w-96 bg-[#0f172a]/95 backdrop-blur-xl border border-[#D4A574]/30 rounded-2xl shadow-2xl overflow-hidden flex flex-col animate-slide-up h-[500px]">
+          {/* Header */}
+          <div className="p-4 border-b border-white/10 bg-[#D4A574]/10 flex items-center gap-3">
+            <div className="w-8 h-8 rounded-full bg-[#D4A574] flex items-center justify-center text-[#0f172a]">
+              <Sparkles size={16} />
+            </div>
+            <div>
+              <h3 className="font-serif font-bold text-[#D4A574] text-sm tracking-wider">
+                ROYAL ASTRONOMER
+              </h3>
+              <p className="text-[10px] text-white/50 uppercase tracking-widest">
+                Comparative Analysis
+              </p>
+            </div>
+          </div>
+
+          {/* Messages */}
+          <div
+            ref={scrollRef}
+            className="flex-1 overflow-y-auto p-4 space-y-4 custom-scrollbar"
+          >
+            {messages.map((msg, idx) => (
+              <div
+                key={idx}
+                className={`flex ${
+                  msg.role === "user" ? "justify-end" : "justify-start"
+                }`}
+              >
+                <div
+                  className={`max-w-[85%] p-3 rounded-xl text-xs leading-relaxed ${
+                    msg.role === "user"
+                      ? "bg-[#D4A574] text-[#0f172a] font-medium rounded-tr-none"
+                      : "bg-white/10 text-white/90 border border-white/5 rounded-tl-none"
+                  }`}
+                >
+                  {msg.text}
+                </div>
+              </div>
+            ))}
+            {loading && (
+              <div className="flex justify-start">
+                <div className="bg-white/5 p-3 rounded-xl rounded-tl-none flex items-center gap-2 text-xs text-white/50">
+                  <Loader2 size={12} className="animate-spin" /> Analyzing
+                  celestial data...
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Input */}
+          <div className="p-3 bg-black/20 border-t border-white/10">
+            <div className="flex items-center gap-2 bg-[#1E293B] rounded-xl px-3 py-2 border border-white/10 focus-within:border-[#D4A574]/50 transition-colors">
+              <input
+                type="text"
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && handleSend()}
+                placeholder="Ask about the difference..."
+                className="bg-transparent border-none outline-none text-xs text-white w-full placeholder-white/30"
+              />
+              <button
+                onClick={handleSend}
+                disabled={loading || !input.trim()}
+                className="p-1.5 bg-[#D4A574] text-[#0f172a] rounded-lg disabled:opacity-50 hover:opacity-90 transition-opacity"
+              >
+                <Send size={14} />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+};
 
 // Helper function inlined to fix import error
 // Returns both shadow length and sun altitude for the selected location/time.
@@ -26,10 +223,10 @@ const calculateShankuYantra = (lat, lon, dayOfYear, timeOfDay) => {
   const rad = (deg) => (deg * PI) / 180;
 
   // Solar Declination (approximate)
-  const declination = 23.45 * Math.sin((2 * PI / 365) * (284 + dayOfYear));
+  const declination = 23.45 * Math.sin(((2 * PI) / 365) * (284 + dayOfYear));
 
   // Equation of Time (EoT) in minutes
-  const B = (2 * PI / 364.0) * (dayOfYear - 81);
+  const B = ((2 * PI) / 364.0) * (dayOfYear - 81);
   const eot = 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B);
 
   // Solar Time (IST base assumption for India locations)
@@ -74,16 +271,6 @@ const YANTRA_TYPES = {
     file: "/samrat_yantra_standalone.html",
     params: ["latitude", "longitude", "solarTime", "declination"],
   },
-  // rama: {
-  //   name: "Rama Yantra",
-  //   file: "/rama_samrat_yantra.html",
-  //   params: ["latitude", "longitude", "sunPath"],
-  // },
-  // nadi: {
-  //   name: "Nadi Valaya",
-  //   file: "/nadi_valaya.html",
-  //   params: ["latitude", "longitude", "dayOfYear", "timeOfDay"],
-  // },
 };
 
 // --- Date/Time Helpers ---
@@ -97,7 +284,6 @@ const getDayOfYear = (date) => {
 const getDateFromDayOfYear = (day) => {
   const year = new Date().getFullYear();
   const date = new Date(year, 0, day);
-  // Format as YYYY-MM-DD for input type="date"
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, "0");
   const d = String(date.getDate()).padStart(2, "0");
@@ -107,7 +293,10 @@ const getDateFromDayOfYear = (day) => {
 const floatToTimeStr = (val) => {
   const hours = Math.floor(val);
   const minutes = Math.floor((val % 1) * 60);
-  return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
+  return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(
+    2,
+    "0"
+  )}`;
 };
 
 const timeStrToFloat = (str) => {
@@ -128,6 +317,7 @@ export const YantraComparison = () => {
   const [lon1, setLon1] = useState(LOCATIONS["jaipur"].longitude);
   const [lat2, setLat2] = useState(LOCATIONS["ujjain"].latitude);
   const [lon2, setLon2] = useState(LOCATIONS["ujjain"].longitude);
+
   // Time Parameters
   const [dayOfYear, setDayOfYear] = useState(() => {
     return getDayOfYear(new Date());
@@ -140,11 +330,13 @@ export const YantraComparison = () => {
 
   const [solarTime, setSolarTime] = useState(9.0);
   const [sunPath, setSunPath] = useState(90);
+
   // Refs & Loading
   const iframe1Ref = useRef(null);
   const iframe2Ref = useRef(null);
   const [iframe1Loaded, setIframe1Loaded] = useState(false);
   const [iframe2Loaded, setIframe2Loaded] = useState(false);
+
   // --- Logic & Calculations ---
   const declination = useMemo(() => {
     const g = ((2 * Math.PI) / 365) * dayOfYear;
@@ -157,6 +349,7 @@ export const YantraComparison = () => {
       (180 / Math.PI)
     );
   }, [dayOfYear]);
+
   const sendParamsToIframe = useCallback(
     (iframeRef, location) => {
       if (!iframeRef.current?.contentWindow) return;
@@ -172,7 +365,10 @@ export const YantraComparison = () => {
           break;
         case "rama":
           payload = { ...common, sunPath };
-          iframeRef.current.contentWindow.postMessage({ type: "setSunPath", sunPath }, "*");
+          iframeRef.current.contentWindow.postMessage(
+            { type: "setSunPath", sunPath },
+            "*"
+          );
           break;
         default:
           break;
@@ -180,11 +376,21 @@ export const YantraComparison = () => {
 
       iframeRef.current.contentWindow.postMessage(payload, "*");
     },
-    [selectedYantra, isPlaying, dayOfYear, timeOfDay, solarTime, declination, sunPath]
+    [
+      selectedYantra,
+      isPlaying,
+      dayOfYear,
+      timeOfDay,
+      solarTime,
+      declination,
+      sunPath,
+    ]
   );
+
   // Update Loops
   useEffect(() => {
-    if (iframe1Loaded) sendParamsToIframe(iframe1Ref, { latitude: lat1, longitude: lon1 });
+    if (iframe1Loaded)
+      sendParamsToIframe(iframe1Ref, { latitude: lat1, longitude: lon1 });
   }, [
     lat1,
     lon1,
@@ -200,7 +406,8 @@ export const YantraComparison = () => {
   ]);
 
   useEffect(() => {
-    if (iframe2Loaded) sendParamsToIframe(iframe2Ref, { latitude: lat2, longitude: lon2 });
+    if (iframe2Loaded)
+      sendParamsToIframe(iframe2Ref, { latitude: lat2, longitude: lon2 });
   }, [
     lat2,
     lon2,
@@ -214,6 +421,7 @@ export const YantraComparison = () => {
     isPlaying,
     sendParamsToIframe,
   ]);
+
   // Animation Loop
   useEffect(() => {
     if (!isPlaying) return;
@@ -232,13 +440,7 @@ export const YantraComparison = () => {
     return () => clearInterval(interval);
   }, [isPlaying, selectedYantra]);
 
-  // Sync play/pause toggle to both iframes immediately so both simulations react together.
-  useEffect(() => {
-    if (iframe1Loaded) sendParamsToIframe(iframe1Ref, { latitude: lat1, longitude: lon1 });
-    if (iframe2Loaded) sendParamsToIframe(iframe2Ref, { latitude: lat2, longitude: lon2 });
-  }, [isPlaying, iframe1Loaded, iframe2Loaded, lat1, lon1, lat2, lon2, sendParamsToIframe]);
-
-  // Explicit playback broadcast in case embedded yantra pages listen for a dedicated message.
+  // Explicit playback broadcast
   useEffect(() => {
     const msg = { type: "playback", isPlaying };
     if (iframe1Loaded && iframe1Ref.current?.contentWindow) {
@@ -248,6 +450,7 @@ export const YantraComparison = () => {
       iframe2Ref.current.contentWindow.postMessage(msg, "*");
     }
   }, [isPlaying, iframe1Loaded, iframe2Loaded]);
+
   // Helpers
   const handleReset = () => {
     const now = new Date();
@@ -256,6 +459,7 @@ export const YantraComparison = () => {
     setSolarTime(9.0);
     setSunPath(90);
   };
+
   const cycleLocation = (current, direction, setter, setLat, setLon) => {
     const keys = Object.keys(LOCATIONS);
     const idx = keys.indexOf(current);
@@ -265,12 +469,14 @@ export const YantraComparison = () => {
     setLat(LOCATIONS[nextKey].latitude);
     setLon(LOCATIONS[nextKey].longitude);
   };
+
   const handleDateChange = (e) => {
     const date = new Date(e.target.value);
     if (!isNaN(date.getTime())) {
       setDayOfYear(getDayOfYear(date));
     }
   };
+
   // Metrics Calculation
   const metrics = useMemo(() => {
     const longitudeDiff = lon2 - lon1;
@@ -306,6 +512,15 @@ export const YantraComparison = () => {
 
   return (
     <div className="flex flex-col h-screen w-full bg-[#0b1324] text-white overflow-hidden font-sans">
+      {/* INTEGRATE AI CHATBOT HERE */}
+      <ComparisonAI
+        yantraType={selectedYantra}
+        loc1={{ name: LOCATIONS[location1].name, lat: lat1, lon: lon1 }}
+        loc2={{ name: LOCATIONS[location2].name, lat: lat2, lon: lon2 }}
+        metrics={metrics}
+        timeParams={{ dayOfYear, timeOfDay, solarTime }}
+      />
+
       {/* --- 1. Compact Header --- */}
       <header className="h-14 flex-none bg-[#1e293b]/90 backdrop-blur-md border-b border-white/10 flex items-center justify-between px-6 z-20">
         <div className="flex items-center gap-4">
@@ -329,7 +544,9 @@ export const YantraComparison = () => {
                 setSelectedYantra(key);
               }}
               className={`px-4 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all ${
-                selectedYantra === key ? "bg-white text-black shadow-lg shadow-white/10" : "text-white/50 hover:text-white"
+                selectedYantra === key
+                  ? "bg-white text-black shadow-lg shadow-white/10"
+                  : "text-white/50 hover:text-white"
               }`}
             >
               {val.name}
@@ -338,6 +555,7 @@ export const YantraComparison = () => {
         </div>
         <div className="w-4 sm:w-24"></div>
       </header>
+
       {/* --- 2. Main Simulation Viewport (Split Screen) --- */}
       <main className="flex-1 relative flex flex-col md:flex-row overflow-hidden">
         {/* Left Viewport (Location 1 - Cyan Theme) */}
@@ -354,13 +572,29 @@ export const YantraComparison = () => {
                 </div>
                 <div className="flex gap-1">
                   <button
-                    onClick={() => cycleLocation(location1, -1, setLocation1, setLat1, setLon1)}
+                    onClick={() =>
+                      cycleLocation(
+                        location1,
+                        -1,
+                        setLocation1,
+                        setLat1,
+                        setLon1
+                      )
+                    }
                     className="p-1.5 hover:bg-cyan-500/20 rounded-md text-cyan-400 transition-colors"
                   >
                     <ArrowLeft size={14} />
                   </button>
                   <button
-                    onClick={() => cycleLocation(location1, 1, setLocation1, setLat1, setLon1)}
+                    onClick={() =>
+                      cycleLocation(
+                        location1,
+                        1,
+                        setLocation1,
+                        setLat1,
+                        setLon1
+                      )
+                    }
                     className="p-1.5 hover:bg-cyan-500/20 rounded-md text-cyan-400 transition-colors"
                   >
                     <ArrowRight size={14} />
@@ -370,7 +604,9 @@ export const YantraComparison = () => {
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1">
-                  <label className="text-[10px] text-cyan-400/70 font-bold uppercase">Latitude</label>
+                  <label className="text-[10px] text-cyan-400/70 font-bold uppercase">
+                    Latitude
+                  </label>
                   <input
                     type="number"
                     step="0.01"
@@ -380,7 +616,9 @@ export const YantraComparison = () => {
                   />
                 </div>
                 <div className="flex flex-col gap-1">
-                  <label className="text-[10px] text-cyan-400/70 font-bold uppercase">Longitude</label>
+                  <label className="text-[10px] text-cyan-400/70 font-bold uppercase">
+                    Longitude
+                  </label>
                   <input
                     type="number"
                     step="0.01"
@@ -415,13 +653,29 @@ export const YantraComparison = () => {
                 </div>
                 <div className="flex gap-1">
                   <button
-                    onClick={() => cycleLocation(location2, 1, setLocation2, setLat2, setLon2)}
+                    onClick={() =>
+                      cycleLocation(
+                        location2,
+                        1,
+                        setLocation2,
+                        setLat2,
+                        setLon2
+                      )
+                    }
                     className="p-1.5 hover:bg-amber-500/20 rounded-md text-amber-400 transition-colors"
                   >
                     <ArrowRight size={14} />
                   </button>
                   <button
-                    onClick={() => cycleLocation(location2, -1, setLocation2, setLat2, setLon2)}
+                    onClick={() =>
+                      cycleLocation(
+                        location2,
+                        -1,
+                        setLocation2,
+                        setLat2,
+                        setLon2
+                      )
+                    }
                     className="p-1.5 hover:bg-amber-500/20 rounded-md text-amber-400 transition-colors"
                   >
                     <ArrowLeft size={14} />
@@ -431,7 +685,9 @@ export const YantraComparison = () => {
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1 text-right">
-                  <label className="text-[10px] text-amber-400/70 font-bold uppercase">Latitude</label>
+                  <label className="text-[10px] text-amber-400/70 font-bold uppercase">
+                    Latitude
+                  </label>
                   <input
                     type="number"
                     step="0.01"
@@ -441,7 +697,9 @@ export const YantraComparison = () => {
                   />
                 </div>
                 <div className="flex flex-col gap-1 text-right">
-                  <label className="text-[10px] text-amber-400/70 font-bold uppercase">Longitude</label>
+                  <label className="text-[10px] text-amber-400/70 font-bold uppercase">
+                    Longitude
+                  </label>
                   <input
                     type="number"
                     step="0.01"
@@ -465,8 +723,16 @@ export const YantraComparison = () => {
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 flex flex-col items-center gap-2 pointer-events-none">
           <div className="bg-[#0f172a]/90 backdrop-blur-lg border border-white/10 rounded-2xl p-4 shadow-2xl flex flex-col gap-3 min-w-[160px] pointer-events-auto transition-transform hover:scale-105">
             <div className="flex items-center justify-between gap-4 border-b border-white/10 pb-2">
-              <span className="text-[10px] uppercase tracking-wider text-white/40 font-bold">Time Diff</span>
-              <span className={`text-sm font-mono font-bold ${Math.abs(metrics.timeDiffMins) > 1 ? "text-white" : "text-white/40"}`}>
+              <span className="text-[10px] uppercase tracking-wider text-white/40 font-bold">
+                Time Diff
+              </span>
+              <span
+                className={`text-sm font-mono font-bold ${
+                  Math.abs(metrics.timeDiffMins) > 1
+                    ? "text-white"
+                    : "text-white/40"
+                }`}
+              >
                 {Math.abs(metrics.timeDiffMins).toFixed(1)}m
               </span>
             </div>
@@ -479,7 +745,9 @@ export const YantraComparison = () => {
                   </span>
                   <span className="font-mono text-white">
                     {metrics.shankuDetail.loc1.shadowLen.toFixed(2)}m{" "}
-                    <span className="text-white/50">(@ {metrics.shankuDetail.loc1.altitude.toFixed(1)}°)</span>
+                    <span className="text-white/50">
+                      (@ {metrics.shankuDetail.loc1.altitude.toFixed(1)}°)
+                    </span>
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-3">
@@ -488,20 +756,32 @@ export const YantraComparison = () => {
                   </span>
                   <span className="font-mono text-white">
                     {metrics.shankuDetail.loc2.shadowLen.toFixed(2)}m{" "}
-                    <span className="text-white/50">(@ {metrics.shankuDetail.loc2.altitude.toFixed(1)}°)</span>
+                    <span className="text-white/50">
+                      (@ {metrics.shankuDetail.loc2.altitude.toFixed(1)}°)
+                    </span>
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-3 border-t border-white/10 pt-2">
-                  <span className="text-[10px] uppercase tracking-wider text-white/40 font-bold">Shadow Diff</span>
+                  <span className="text-[10px] uppercase tracking-wider text-white/40 font-bold">
+                    Shadow Diff
+                  </span>
                   <div className="flex items-center gap-1">
-                    {metrics.shankuDetail.diff > 0 ? <TrendingUp size={12} className="text-emerald-400" /> : <TrendingDown size={12} className="text-rose-400" />}
-                    <span className="text-sm font-mono font-bold text-white">{Math.abs(metrics.shankuDetail.diff).toFixed(2)}m</span>
+                    {metrics.shankuDetail.diff > 0 ? (
+                      <TrendingUp size={12} className="text-emerald-400" />
+                    ) : (
+                      <TrendingDown size={12} className="text-rose-400" />
+                    )}
+                    <span className="text-sm font-mono font-bold text-white">
+                      {Math.abs(metrics.shankuDetail.diff).toFixed(2)}m
+                    </span>
                   </div>
                 </div>
               </div>
             )}
 
-            <div className="text-[10px] text-center text-white/30 pt-1">Location 2 is {metrics.latitudeDiff > 0 ? "North" : "South"}</div>
+            <div className="text-[10px] text-center text-white/30 pt-1">
+              Location 2 is {metrics.latitudeDiff > 0 ? "North" : "South"}
+            </div>
           </div>
         </div>
       </main>
@@ -510,15 +790,23 @@ export const YantraComparison = () => {
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-end gap-6 md:gap-12">
           {/* Playback Controls */}
           <div className="flex flex-col gap-3 w-full md:w-auto">
-            <label className="text-[10px] uppercase tracking-wider text-white/40 font-bold">Simulation</label>
+            <label className="text-[10px] uppercase tracking-wider text-white/40 font-bold">
+              Simulation
+            </label>
             <div className="flex items-center gap-2 bg-white/5 rounded-xl p-1.5 border border-white/10 shadow-inner">
               <button
                 onClick={() => setIsPlaying(!isPlaying)}
                 className={`p-3 md:p-4 rounded-lg transition-all flex-1 md:flex-none flex justify-center ${
-                  isPlaying ? "bg-rose-500/20 text-rose-400 hover:bg-rose-500/30" : "bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30"
+                  isPlaying
+                    ? "bg-rose-500/20 text-rose-400 hover:bg-rose-500/30"
+                    : "bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30"
                 }`}
               >
-                {isPlaying ? <Pause size={24} fill="currentColor" /> : <Play size={24} fill="currentColor" />}
+                {isPlaying ? (
+                  <Pause size={24} fill="currentColor" />
+                ) : (
+                  <Play size={24} fill="currentColor" />
+                )}
               </button>
               <button
                 onClick={handleReset}
@@ -570,8 +858,16 @@ export const YantraComparison = () => {
             <div className="flex flex-col gap-3">
               <div className="flex justify-between items-end">
                 <label className="text-[10px] uppercase tracking-wider text-white/40 font-bold flex items-center gap-2">
-                  {selectedYantra === "rama" ? <Settings2 size={14} /> : <Clock size={14} />}{" "}
-                  {selectedYantra === "rama" ? "Sun Path (Deg)" : selectedYantra === "samrat" ? "Solar Time (Hrs)" : "Time of Day"}
+                  {selectedYantra === "rama" ? (
+                    <Settings2 size={14} />
+                  ) : (
+                    <Clock size={14} />
+                  )}{" "}
+                  {selectedYantra === "rama"
+                    ? "Sun Path (Deg)"
+                    : selectedYantra === "samrat"
+                    ? "Solar Time (Hrs)"
+                    : "Time of Day"}
                 </label>
 
                 {/* Writeable Time/Value Input */}
@@ -598,7 +894,9 @@ export const YantraComparison = () => {
                   <input
                     type="time"
                     value={floatToTimeStr(timeOfDay)}
-                    onChange={(e) => setTimeOfDay(timeStrToFloat(e.target.value))}
+                    onChange={(e) =>
+                      setTimeOfDay(timeStrToFloat(e.target.value))
+                    }
                     className="bg-amber-950/40 text-amber-400 border border-amber-900/50 rounded-lg px-3 py-1.5 text-sm font-mono w-32 text-center focus:outline-none focus:border-amber-400 transition-colors cursor-pointer"
                   />
                 )}
