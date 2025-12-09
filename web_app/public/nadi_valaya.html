@@ -19,16 +19,16 @@
             display: none !important;
         }
         
-        /* UI Container - Matching "Heritage Explorer" Cards */
+        /* UI Container - Made Slimmer */
         #ui-container {
             position: absolute;
-            top: 24px;
-            left: 24px;
-            width: 380px;
-            background: rgba(30, 41, 59, 0.85); /* Slate-800 with transparency */
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            border-radius: 20px;
+            top: 16px;
+            left: 16px;
+            width: 290px; /* Reduced width */
+            background: rgba(15, 23, 42, 0.9);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 16px;
             border: 1px solid rgba(255, 255, 255, 0.08);
             color: #e2e8f0;
             box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
@@ -36,341 +36,217 @@
             transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
             overflow: hidden;
             max-height: 90vh;
-            display: none; /* Hidden by default */
+            display: none;
             flex-direction: column;
+            z-index: 10;
         }
         
-        #ui-container.visible {
-            display: flex;
-        }
+        #ui-container.visible { display: flex; }
         
-        /* Open Controls Button - shown when UI is hidden */
+        /* Open Controls Button */
         #open-controls-btn {
             position: absolute;
-            top: 24px;
-            left: 24px;
-            width: 48px;
-            height: 48px;
+            top: 16px;
+            left: 16px;
+            width: 40px;
+            height: 40px;
             background: rgba(30, 41, 59, 0.9);
             backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            border-radius: 12px;
+            border-radius: 10px;
             border: 1px solid rgba(255, 255, 255, 0.15);
             color: #d4af37;
             display: flex;
             align-items: center;
             justify-content: center;
             cursor: pointer;
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            transition: all 0.3s;
             z-index: 100;
             box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3);
         }
         
         #open-controls-btn:hover {
-            background: rgba(30, 41, 59, 0.95);
-            border-color: #d4af37;
             transform: scale(1.05);
             box-shadow: 0 12px 24px rgba(212, 175, 55, 0.2);
         }
-        
-        #open-controls-btn:active {
-            transform: scale(0.95);
-        }
-        
-        #open-controls-btn svg {
-            width: 24px;
-            height: 24px;
-        }
 
-        /* Header / Toggle Bar */
+        /* Header - Compact */
         #ui-header {
-            padding: 24px 28px;
+            padding: 12px 16px;
             display: flex;
             justify-content: space-between;
             align-items: center;
             cursor: pointer;
             border-bottom: 1px solid rgba(255,255,255,0.05);
             background: linear-gradient(to right, rgba(255,255,255,0.03), transparent);
-            transition: background 0.2s;
         }
 
-        #ui-header:hover { background: rgba(255,255,255,0.06); }
-
-        .header-text { display: flex; flex-direction: column; gap: 4px; }
-        
         h1 { 
-            margin: 0; 
-            font-family: 'Playfair Display', serif; 
-            font-size: 1.5rem; 
-            color: #f8fafc; 
-            letter-spacing: 0.5px; 
-            font-weight: 700;
+            margin: 0; font-family: 'Playfair Display', serif; 
+            font-size: 1.1rem; color: #f8fafc; letter-spacing: 0.5px; font-weight: 700;
         }
-        
         h2 { 
-            margin: 0; 
-            font-size: 0.7rem; 
-            color: #d4af37; /* Heritage Gold */
-            font-weight: 600; 
-            text-transform: uppercase; 
-            letter-spacing: 1.5px;
+            margin: 0; font-size: 0.6rem; color: #d4af37; 
+            font-weight: 600; text-transform: uppercase; letter-spacing: 1.5px;
         }
 
-        #toggle-btn {
-            width: 32px;
-            height: 32px;
-            border-radius: 50%;
-            border: 1px solid rgba(255,255,255,0.1);
+        /* Tab Navigation - Slimmer */
+        .tab-bar {
             display: flex;
-            align-items: center;
-            justify-content: center;
-            color: #94a3b8;
-            transition: all 0.2s;
+            background: rgba(0,0,0,0.2);
+            border-bottom: 1px solid rgba(255,255,255,0.05);
         }
         
-        #ui-header:hover #toggle-btn {
-            border-color: #d4af37;
-            color: #d4af37;
+        .tab-btn {
+            flex: 1;
+            padding: 10px 4px;
+            background: transparent;
+            border: none;
+            color: #94a3b8;
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border-bottom: 2px solid transparent;
         }
+        
+        .tab-btn:hover { color: #e2e8f0; background: rgba(255,255,255,0.03); }
+        .tab-btn.active { color: #d4af37; border-bottom-color: #d4af37; background: rgba(212, 175, 55, 0.05); }
 
         /* Content Area */
         #ui-content { 
-            padding: 28px; 
+            padding: 16px; 
             overflow-y: auto;
-            scrollbar-width: thin;
-            scrollbar-color: #475569 transparent;
-            display: none; /* Hidden by default - starts collapsed */
+            scrollbar-width: thin; scrollbar-color: #475569 transparent;
+            display: none;
         }
+        #ui-content.visible { display: block; }
         
-        #ui-content.visible {
-            display: block;
-        }
-        
-        #ui-content.collapsed { 
-            display: none; 
-        }
+        /* Tab Panels */
+        .tab-panel { display: none; animation: fadeIn 0.3s ease; }
+        .tab-panel.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
 
-        /* Controls Section */
         .section-label {
-            font-size: 0.7rem;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            color: #64748b;
-            margin-bottom: 16px;
-            font-weight: 600;
+            font-size: 0.65rem; text-transform: uppercase; letter-spacing: 1px;
+            color: #64748b; margin-bottom: 12px; font-weight: 600;
         }
 
-        .control-group { margin-bottom: 24px; }
-        
-        .label-row { 
-            display: flex; 
-            justify-content: space-between; 
-            align-items: baseline;
-            margin-bottom: 10px; 
-        }
-        
-        .label-name {
-            font-size: 0.9rem;
-            color: #cbd5e1;
-            font-weight: 500;
-        }
-        
-        .value { 
-            color: #d4af37; 
-            font-weight: 600; 
-            font-variant-numeric: tabular-nums;
-            font-size: 0.9rem;
-        }
-        
-        .sub-label { 
-            font-size: 0.75rem; 
-            color: #64748b; 
-            margin-top: 6px; 
-            line-height: 1.4;
-        }
+        .control-group { margin-bottom: 16px; }
+        .label-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+        .label-name { font-size: 0.8rem; color: #cbd5e1; font-weight: 500; }
+        .value { color: #d4af37; font-weight: 600; font-variant-numeric: tabular-nums; font-size: 0.8rem; }
+        .sub-label { font-size: 0.7rem; color: #64748b; margin-top: 4px; line-height: 1.3; }
 
-        /* Refined Sliders */
+        /* Sliders */
         input[type="range"] {
-            -webkit-appearance: none;
-            width: 100%;
-            height: 4px;
-            background: rgba(255,255,255,0.1);
-            border-radius: 2px;
-            outline: none;
-            cursor: pointer;
-            transition: background 0.2s;
+            -webkit-appearance: none; width: 100%; height: 4px;
+            background: rgba(255,255,255,0.1); border-radius: 2px; outline: none; margin: 6px 0;
         }
-        
-        input[type="range"]:hover { background: rgba(255,255,255,0.15); }
-
         input[type="range"]::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            width: 18px;
-            height: 18px;
-            border-radius: 50%;
-            background: #d4af37;
-            border: 3px solid #1e293b; /* Matches bg for "cutout" look */
-            box-shadow: 0 0 0 1px #d4af37;
-            cursor: grab;
-            transition: transform 0.1s;
-            margin-top: -7px; /* Align vertical center */
-        }
-        
-        input[type="range"]::-webkit-slider-runnable-track {
-            height: 4px;
-            border-radius: 2px;
+            -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%;
+            background: #d4af37; border: 3px solid #1e293b;
+            box-shadow: 0 0 0 1px #d4af37; cursor: grab; margin-top: -5px;
         }
 
-        input[type="range"]::-webkit-slider-thumb:active { cursor: grabbing; transform: scale(1.1); }
+        /* Select Dropdown */
+        select {
+            width: 100%;
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid rgba(255,255,255,0.15);
+            color: #e2e8f0;
+            padding: 8px;
+            border-radius: 8px;
+            outline: none;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.8rem;
+            margin-bottom: 12px;
+            cursor: pointer;
+        }
+        select:focus { border-color: #d4af37; }
 
-        /* Info Card (Panchangam Style) */
+        /* Toggle Switch */
+        .toggle-row {
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 12px; padding: 4px 0;
+        }
+        .toggle-switch {
+            position: relative; width: 36px; height: 18px;
+            background: rgba(255,255,255,0.1); border-radius: 18px;
+            cursor: pointer; transition: background 0.2s;
+        }
+        .toggle-switch.active { background: #d4af37; }
+        .toggle-knob {
+            position: absolute; top: 2px; left: 2px; width: 14px; height: 14px;
+            background: #fff; border-radius: 50%; transition: transform 0.2s;
+        }
+        .toggle-switch.active .toggle-knob { transform: translateX(18px); }
+
+        /* Manual Controls Container */
+        #manual-controls { display: none; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 12px; margin-top: 8px; }
+        #manual-controls.visible { display: block; }
+
+        /* Info Card */
         .info-card {
-            background: rgba(15, 23, 42, 0.6);
-            border-radius: 12px;
-            border: 1px solid rgba(255,255,255,0.06);
-            padding: 16px 20px;
-            margin-top: 8px;
+            background: rgba(15, 23, 42, 0.6); border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.06); padding: 12px 16px; margin-top: 8px;
         }
-
         .info-row {
-            display: flex;
-            justify-content: space-between;
-            padding: 10px 0;
-            border-bottom: 1px dashed rgba(255,255,255,0.1);
-            font-size: 0.85rem;
+            display: flex; justify-content: space-between; padding: 6px 0;
+            border-bottom: 1px dashed rgba(255,255,255,0.1); font-size: 0.75rem;
         }
-
         .info-row:last-child { border-bottom: none; padding-bottom: 0; }
-        .info-row:first-child { padding-top: 0; }
-
         .info-label { color: #94a3b8; font-weight: 500; }
-        .info-val { color: #f1f5f9; font-weight: 600; font-family: 'Inter', sans-serif; }
+        .info-val { color: #f1f5f9; font-weight: 600; }
         
         .active-face-text {
-            display: inline-block;
-            padding: 2px 8px;
-            border-radius: 4px;
-            font-size: 0.75rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
+            display: inline-block; padding: 2px 6px; border-radius: 4px;
+            font-size: 0.7rem; font-weight: 700; text-transform: uppercase;
         }
 
         /* Buttons */
-        .action-row {
-            display: flex;
-            gap: 10px;
-            margin-top: 28px;
-        }
-
+        .action-row { display: flex; gap: 8px; margin-top: 16px; }
         .action-btn {
-            flex: 1;
-            padding: 12px;
-            background: transparent;
-            border: 1px solid rgba(255,255,255,0.15);
-            color: #e2e8f0;
-            border-radius: 8px;
-            cursor: pointer;
-            transition: all 0.2s;
-            font-size: 0.75rem;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 1px;
+            flex: 1; padding: 8px; background: transparent;
+            border: 1px solid rgba(255,255,255,0.15); color: #e2e8f0;
+            border-radius: 8px; cursor: pointer; transition: all 0.2s;
+            font-size: 0.7rem; font-weight: 600; text-transform: uppercase;
             font-family: 'Inter', sans-serif;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 6px;
         }
+        .action-btn:hover { border-color: #d4af37; color: #d4af37; background: rgba(212, 175, 55, 0.05); }
+        .action-btn.primary { background: #d4af37; color: #0f172a; border-color: #d4af37; }
+        .action-btn.primary:hover { background: #b5952f; border-color: #b5952f; }
 
-        .action-btn:hover {
-            border-color: #d4af37;
-            color: #d4af37;
-            background: rgba(212, 175, 55, 0.05);
-        }
-
-        .action-btn.primary {
-            background: #d4af37;
-            color: #0f172a;
-            border-color: #d4af37;
-        }
-        
-        .action-btn.primary:hover {
-            background: #b5952f;
-            border-color: #b5952f;
-            color: #0f172a;
-        }
-
-        /* AI Section Styles */
-        .ai-input-group {
-            display: flex;
-            gap: 8px;
-            margin-top: 8px;
-        }
-
+        /* AI Section */
+        .ai-input-group { display: flex; gap: 6px; margin-top: 8px; }
         #user-query {
-            flex: 1;
-            background: rgba(255,255,255,0.05);
-            border: 1px solid rgba(255,255,255,0.1);
-            padding: 10px;
-            color: #fff;
-            border-radius: 8px;
-            outline: none;
-            font-size: 0.85rem;
-            font-family: 'Inter', sans-serif;
-        }
-        
-        #user-query:focus {
-            border-color: #d4af37;
-            background: rgba(255,255,255,0.08);
-        }
-
-        .ai-response-box {
-            display: none;
-            margin-top: 12px;
-            padding: 12px;
-            background: rgba(212, 175, 55, 0.1);
-            border: 1px solid rgba(212, 175, 55, 0.3);
-            border-radius: 8px;
-            font-size: 0.85rem;
-            color: #e2e8f0;
-            line-height: 1.5;
-            font-style: italic;
-        }
-
-        .ai-loading {
-            display: none;
-            color: #d4af37;
+            flex: 1; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+            padding: 8px; color: #fff; border-radius: 8px; outline: none; font-family: 'Inter', sans-serif;
             font-size: 0.8rem;
-            margin-top: 8px;
-            text-align: center;
-            font-style: italic;
         }
+        #user-query:focus { border-color: #d4af37; }
+        .ai-response-box {
+            display: none; margin-top: 10px; padding: 10px;
+            background: rgba(212, 175, 55, 0.1); border: 1px solid rgba(212, 175, 55, 0.3);
+            border-radius: 8px; font-size: 0.8rem; color: #e2e8f0; line-height: 1.4; font-style: italic;
+        }
+        .ai-loading { display: none; color: #d4af37; font-size: 0.75rem; margin-top: 8px; text-align: center; }
 
         /* Tooltip */
         #tooltip {
-            position: absolute;
-            bottom: 30px;
-            left: 50%;
-            transform: translateX(-50%);
-            background: rgba(15, 23, 42, 0.8);
-            backdrop-filter: blur(8px);
-            color: #94a3b8;
-            padding: 10px 24px;
-            border-radius: 30px;
-            font-size: 0.85rem;
-            pointer-events: none;
-            border: 1px solid rgba(255,255,255,0.1);
-            font-family: 'Inter', sans-serif;
-            letter-spacing: 0.5px;
+            position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%);
+            background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(8px);
+            color: #94a3b8; padding: 8px 16px; border-radius: 30px;
+            font-size: 0.75rem; pointer-events: none; border: 1px solid rgba(255,255,255,0.1);
         }
     </style>
 </head>
 <body>
 
-    <!-- Open Controls Button (shown when UI is hidden) -->
+    <!-- Open Controls Button -->
     <button id="open-controls-btn" onclick="showControls()" title="Open Controls">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <line x1="3" y1="12" x2="21" y2="12"></line>
             <line x1="3" y1="6" x2="21" y2="6"></line>
             <line x1="3" y1="18" x2="21" y2="18"></line>
@@ -385,114 +261,140 @@
                 <h2>Heritage Instrument Gallery</h2>
             </div>
             <div id="toggle-btn" onclick="toggleControls()" style="cursor: pointer;">
-                <svg width="12" height="8" viewBox="0 0 12 8" fill="none" stroke="currentColor" stroke-width="2">
+                <svg width="10" height="6" viewBox="0 0 12 8" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M1 1L6 6L11 1" id="chevron"/>
                 </svg>
             </div>
-            <button onclick="closeControls()" style="margin-left: 8px; width: 32px; height: 32px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.1); background: transparent; color: #94a3b8; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s;" onmouseover="this.style.borderColor='#ef4444'; this.style.color='#ef4444'" onmouseout="this.style.borderColor='rgba(255,255,255,0.1)'; this.style.color='#94a3b8'" title="Close Controls">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <line x1="18" y1="6" x2="6" y2="18"></line>
-                    <line x1="6" y1="6" x2="18" y2="18"></line>
-                </svg>
-            </button>
+        </div>
+
+        <!-- Tab Bar -->
+        <div class="tab-bar" id="tab-bar">
+            <button class="tab-btn active" onclick="switchTab('location')">Location</button>
+            <button class="tab-btn" onclick="switchTab('time')">Time</button>
+            <button class="tab-btn" onclick="switchTab('guide')">Guide</button>
         </div>
 
         <!-- Content -->
         <div id="ui-content">
             
-            <div class="section-label">Location Settings</div>
+            <!-- Location Tab -->
+            <div id="tab-location" class="tab-panel active">
+                <div class="section-label">Select City</div>
+                <select id="city-select" onchange="onCityChange()">
+                    <option value="manual">-- Select a City --</option>
+                    <option value="jaipur" selected>Jaipur (Jantar Mantar)</option>
+                    <option value="ujjain">Ujjain (Jantar Mantar)</option>
+                    <option value="delhi">New Delhi (Jantar Mantar)</option>
+                    <option value="varanasi">Varanasi</option>
+                    <option value="mathura">Mathura</option>
+                    <option value="mumbai">Mumbai</option>
+                    <option value="kolkata">Kolkata</option>
+                    <option value="chennai">Chennai</option>
+                    <option value="bengaluru">Bengaluru</option>
+                    <option value="hyderabad">Hyderabad</option>
+                    <option value="ahmedabad">Ahmedabad</option>
+                </select>
 
-            <!-- Latitude -->
-            <div class="control-group">
-                <div class="label-row">
-                    <span class="label-name">Latitude</span>
-                    <span id="lat-display" class="value">23.2° N</span>
+                <div class="toggle-row">
+                    <span class="label-name">Manual Coordinates</span>
+                    <div id="manual-toggle" class="toggle-switch" onclick="toggleManualMode()">
+                        <div class="toggle-knob"></div>
+                    </div>
                 </div>
-                <input type="range" id="lat-slider" min="0" max="90" step="0.1" value="23.2">
-                <div class="sub-label">Ujjain (23.2°N) • Jaipur (26.9°N)</div>
-            </div>
 
-            <!-- Longitude -->
-            <div class="control-group">
-                <div class="label-row">
-                    <span class="label-name">Longitude</span>
-                    <span id="long-display" class="value">75.8° E</span>
-                </div>
-                <input type="range" id="long-slider" min="68" max="98" step="0.1" value="75.8">
-                <div class="sub-label">Adjusts Local Solar Time relative to IST</div>
-            </div>
+                <div id="manual-controls">
+                    <div class="control-group">
+                        <div class="label-row">
+                            <span class="label-name">Latitude</span>
+                            <span id="lat-display" class="value">26.9° N</span>
+                        </div>
+                        <input type="range" id="lat-slider" min="0" max="90" step="0.1" value="26.9">
+                        <div class="sub-label">Adjusts Instrument Angle</div>
+                    </div>
 
-            <div class="section-label" style="margin-top: 32px;">Temporal Settings</div>
-
-            <!-- Time -->
-            <div class="control-group">
-                <div class="label-row">
-                    <span class="label-name">Standard Time (IST)</span>
-                    <span id="time-display" class="value">05:23 PM</span>
-                </div>
-                <input type="range" id="time-slider" min="5" max="19.5" step="0.01" value="17.38">
-            </div>
-
-            <!-- Date -->
-            <div class="control-group">
-                <div class="label-row">
-                    <span class="label-name">Date of Year</span>
-                    <span id="date-display" class="value">Nov 21</span>
-                </div>
-                <input type="range" id="date-slider" min="0" max="364" step="1" value="325">
-            </div>
-
-            <!-- AI Guide Section -->
-            <div class="section-label" style="margin-top: 32px; color: #d4af37;">AI Heritage Guide ✨</div>
-            
-            <div class="control-group">
-                <button class="action-btn primary" id="insight-btn" onclick="generateInsight()">
-                    <span>✨</span> Get Celestial Insight
-                </button>
-            </div>
-
-            <div class="control-group">
-                <div class="label-name" style="font-size: 0.85rem; margin-bottom: 6px;">Ask the Historian</div>
-                <div class="ai-input-group">
-                    <input type="text" id="user-query" placeholder="e.g. Why is the shadow long?">
-                    <button class="action-btn" onclick="askHistorian()" style="flex: 0 0 48px; padding: 0;">✨</button>
-                </div>
-                <div id="ai-loading" class="ai-loading">Consulting the archives...</div>
-                <div id="ai-response" class="ai-response-box"></div>
-            </div>
-
-            <!-- Info Card -->
-            <div class="info-card">
-                <div class="info-row">
-                    <span class="info-label">Local Solar Time</span>
-                    <span id="solar-time-val" class="info-val" style="color:#d4af37">--:--</span>
-                </div>
-                <div class="info-row">
-                    <span class="info-label">Sun Altitude</span>
-                    <span id="alt-val" class="info-val">--°</span>
-                </div>
-                <div class="info-row">
-                    <span class="info-label">Declination</span>
-                    <span id="dec-val" class="info-val">--°</span>
-                </div>
-                <div class="info-row">
-                    <span class="info-label">Active Face</span>
-                    <span id="active-face" class="active-face-text" style="background:rgba(212, 175, 55, 0.2); color:#d4af37">--</span>
+                    <div class="control-group">
+                        <div class="label-row">
+                            <span class="label-name">Longitude</span>
+                            <span id="long-display" class="value">75.8° E</span>
+                        </div>
+                        <input type="range" id="long-slider" min="68" max="98" step="0.1" value="75.8">
+                        <div class="sub-label">Adjusts Solar Time</div>
+                    </div>
                 </div>
             </div>
 
-            <!-- Actions -->
-            <div class="action-row">
-                <button class="action-btn" onclick="viewNorth()">North</button>
-                <button class="action-btn" onclick="viewSouth()">South</button>
-                <button class="action-btn primary" onclick="viewWide()">Reset</button>
+            <!-- Time Tab -->
+            <div id="tab-time" class="tab-panel">
+                <div class="section-label">Temporal Settings</div>
+
+                <div class="control-group">
+                    <div class="label-row">
+                        <span class="label-name">Standard Time (IST)</span>
+                        <span id="time-display" class="value">05:23 PM</span>
+                    </div>
+                    <input type="range" id="time-slider" min="5" max="19.5" step="0.01" value="17.38">
+                </div>
+
+                <div class="control-group">
+                    <div class="label-row">
+                        <span class="label-name">Date of Year</span>
+                        <span id="date-display" class="value">Nov 21</span>
+                    </div>
+                    <input type="range" id="date-slider" min="0" max="364" step="1" value="325">
+                </div>
+
+                <div class="info-card">
+                    <div class="info-row">
+                        <span class="info-label">Local Solar Time</span>
+                        <span id="solar-time-val" class="info-val" style="color:#d4af37">--:--</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Sun Altitude</span>
+                        <span id="alt-val" class="info-val">--°</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Declination</span>
+                        <span id="dec-val" class="info-val">--°</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Active Face</span>
+                        <span id="active-face" class="active-face-text" style="background:rgba(212, 175, 55, 0.2); color:#d4af37">--</span>
+                    </div>
+                </div>
             </div>
+
+            <!-- Guide Tab -->
+            <div id="tab-guide" class="tab-panel">
+                <div class="section-label" style="color: #d4af37;">AI Heritage Guide ✨</div>
+                
+                <div class="control-group">
+                    <button class="action-btn primary" id="insight-btn" onclick="generateInsight()">
+                        <span>✨</span> Get Celestial Insight
+                    </button>
+                </div>
+
+                <div class="control-group">
+                    <div class="label-name" style="font-size: 0.8rem; margin-bottom: 6px;">Ask the Historian</div>
+                    <div class="ai-input-group">
+                        <input type="text" id="user-query" placeholder="e.g. How does this work?">
+                        <button class="action-btn" onclick="askHistorian()" style="flex: 0 0 36px; padding: 0;">→</button>
+                    </div>
+                    <div id="ai-loading" class="ai-loading">Consulting the archives...</div>
+                    <div id="ai-response" class="ai-response-box"></div>
+                </div>
+
+                <div class="action-row">
+                    <button class="action-btn" onclick="viewNorth()">View North</button>
+                    <button class="action-btn" onclick="viewSouth()">View South</button>
+                </div>
+                <button class="action-btn primary" onclick="viewWide()" style="width: 100%; margin-top: 10px;">Reset View</button>
+            </div>
+
         </div>
     </div>
 
     <div id="tooltip">Drag to rotate • Scroll to zoom</div>
 
-    <!-- Three.js Library -->
     <script type="importmap">
         {
             "imports": {
@@ -507,15 +409,26 @@
         import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
         import { Sky } from 'three/addons/objects/Sky.js';
 
-        const apiKey = "AIzaSyBPS7Dit919Uie8ZwL7w6ZIk4pT-mm6YxY"; // API Key provided by environment
+        const apiKey = ""; // Insert your Gemini API Key here
 
-        // --- Embed Mode Detection ---
-        const urlParams = new URLSearchParams(window.location.search);
-        if (urlParams.get('embed') === '1') {
-            document.body.classList.add('embedded');
-        }
+        // --- City Data ---
+        const cities = {
+            'jaipur': { lat: 26.9, long: 75.8 },
+            'ujjain': { lat: 23.2, long: 75.8 },
+            'delhi': { lat: 28.6, long: 77.2 },
+            'varanasi': { lat: 25.3, long: 82.9 },
+            'mathura': { lat: 27.5, long: 77.7 },
+            'mumbai': { lat: 19.1, long: 72.9 },
+            'kolkata': { lat: 22.6, long: 88.4 },
+            'chennai': { lat: 13.1, long: 80.3 },
+            'bengaluru': { lat: 12.9, long: 77.6 },
+            'hyderabad': { lat: 17.4, long: 78.5 },
+            'ahmedabad': { lat: 23.0, long: 72.6 }
+        };
 
-        // --- Control Panel Visibility Logic ---
+        // --- UI Logic ---
+        window.isManualMode = false;
+
         window.showControls = function() {
             const container = document.getElementById('ui-container');
             const content = document.getElementById('ui-content');
@@ -523,53 +436,90 @@
             
             if (container && content && openBtn) {
                 container.classList.add('visible');
-                // Content starts collapsed (only header visible)
                 content.classList.add('collapsed');
                 content.classList.remove('visible');
                 openBtn.style.display = 'none';
                 
-                // Update chevron to show it's collapsed
                 const chev = document.getElementById('chevron');
-                if (chev) chev.setAttribute('d', 'M1 7L6 2L11 7'); // Up (collapsed)
+                if (chev) chev.setAttribute('d', 'M1 7L6 2L11 7');
             }
         }
         
-        window.hideControls = function() {
-            const container = document.getElementById('ui-container');
-            const content = document.getElementById('ui-content');
-            const openBtn = document.getElementById('open-controls-btn');
-            
-            if (container && content && openBtn) {
-                container.classList.remove('visible');
-                content.classList.remove('visible');
-                content.classList.add('collapsed');
-                openBtn.style.display = 'flex';
-            }
-        }
-        
-        // --- Toggle Logic (collapse/expand content within visible panel) ---
         window.toggleControls = function() {
             const content = document.getElementById('ui-content');
             const chev = document.getElementById('chevron');
             if (content.classList.contains('collapsed')) {
                 content.classList.remove('collapsed');
                 content.classList.add('visible');
-                if (chev) chev.setAttribute('d', 'M1 1L6 6L11 1'); // Down (expanded)
+                if (chev) chev.setAttribute('d', 'M1 1L6 6L11 1');
             } else {
                 content.classList.add('collapsed');
                 content.classList.remove('visible');
-                if (chev) chev.setAttribute('d', 'M1 7L6 2L11 7'); // Up (collapsed)
+                if (chev) chev.setAttribute('d', 'M1 7L6 2L11 7');
             }
         }
-        
-        // Close button in header (optional - can close entire panel)
-        window.closeControls = function() {
-            window.hideControls();
+
+        window.switchTab = function(tabName) {
+            // Update Buttons
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelector(`.tab-btn[onclick="switchTab('${tabName}')"]`).classList.add('active');
+            
+            // Update Panels
+            document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.remove('active'));
+            document.getElementById(`tab-${tabName}`).classList.add('active');
         }
 
-        // --- GEMINI AI INTEGRATION ---
-        
+        window.toggleManualMode = function() {
+            window.isManualMode = !window.isManualMode;
+            const toggle = document.getElementById('manual-toggle');
+            const controls = document.getElementById('manual-controls');
+            const citySelect = document.getElementById('city-select');
+            
+            if(window.isManualMode) {
+                toggle.classList.add('active');
+                controls.classList.add('visible');
+                citySelect.value = "manual";
+            } else {
+                toggle.classList.remove('active');
+                controls.classList.remove('visible');
+                // Re-select a default if currently on manual, or keep existing
+                if(citySelect.value === "manual") citySelect.value = "jaipur"; // Fallback
+                window.onCityChange(); // Apply city coords
+            }
+        }
+
+        window.onCityChange = function() {
+            const select = document.getElementById('city-select');
+            const val = select.value;
+            
+            if(val === "manual") {
+                if(!window.isManualMode) window.toggleManualMode();
+                return;
+            }
+
+            // If a city is selected, disable manual mode visually (optional) or just update sliders
+            if(window.isManualMode) window.toggleManualMode(); // Turn off manual controls to hide them
+
+            const coords = cities[val];
+            if(coords) {
+                const latSlider = document.getElementById('lat-slider');
+                const longSlider = document.getElementById('long-slider');
+                
+                latSlider.value = coords.lat;
+                longSlider.value = coords.long;
+                
+                // Trigger update
+                updateSimulation();
+            }
+        }
+
+        // --- AI Logic ---
         async function callGemini(promptText) {
+            if(!apiKey) {
+                document.getElementById('ai-response').innerText = "Please add your API Key in the code to use AI features.";
+                document.getElementById('ai-response').style.display = 'block';
+                return;
+            }
             const loadingEl = document.getElementById('ai-loading');
             const responseEl = document.getElementById('ai-response');
             
@@ -588,13 +538,13 @@
                 if (!response.ok) throw new Error(`API Error: ${response.status}`);
                 
                 const data = await response.json();
-                const text = data.candidates?.[0]?.content?.parts?.[0]?.text || "The historian is silent at the moment.";
+                const text = data.candidates?.[0]?.content?.parts?.[0]?.text || "The historian is silent.";
                 
                 responseEl.innerHTML = text;
                 responseEl.style.display = 'block';
             } catch (error) {
                 console.error(error);
-                responseEl.innerText = "Error consulting the archives. Please try again.";
+                responseEl.innerText = "Error consulting the archives.";
                 responseEl.style.display = 'block';
             } finally {
                 loadingEl.style.display = 'none';
@@ -602,55 +552,33 @@
         }
 
         window.generateInsight = function() {
-            // Gather context
             const lat = document.getElementById('lat-display').innerText;
-            const long = document.getElementById('long-display').innerText;
-            const time = document.getElementById('time-display').innerText;
             const date = document.getElementById('date-display').innerText;
-            const activeFace = document.getElementById('active-face').innerText;
+            const face = document.getElementById('active-face').innerText;
             
-            const prompt = `You are an expert ancient Indian astronomer guide at the Jantar Mantar observatory.
-            The user is currently simulating the Nadi Valaya Yantra (Equinoctial Dial).
-            
-            Current Simulation Context:
-            - Latitude: ${lat}
-            - Longitude: ${long}
-            - Date: ${date}
-            - Clock Time: ${time}
-            - Active Instrument Face: ${activeFace}
-            
-            Based on this specific configuration, provide a fascinating "Celestial Insight" (approx 2 sentences). 
-            Topics to consider: The significance of this season (solstice/equinox proximity), why the specific face is active, or the difference between solar time and clock time.
-            Keep the tone magical, educational, and respectful of Indian heritage. Use an emoji if appropriate.`;
-            
+            const prompt = `You are an expert ancient Indian astronomer guide at Jantar Mantar.
+            Simulating Nadi Valaya Yantra (Equinoctial Dial).
+            Context: Latitude: ${lat}, Date: ${date}, Active Face: ${face}.
+            Provide a short, fascinating insight (2 sentences) about why this face is active or the solar geometry. Tone: Mystical but scientific.`;
             callGemini(prompt);
         };
 
         window.askHistorian = function() {
             const query = document.getElementById('user-query').value;
             if(!query) return;
-
-            const lat = document.getElementById('lat-display').innerText;
-            const date = document.getElementById('date-display').innerText;
-            const activeFace = document.getElementById('active-face').innerText;
-
-            const prompt = `You are an expert guide at Jantar Mantar.
-            Current Simulation Context: Date: ${date}, Latitude: ${lat}, Active Face: ${activeFace}.
-            
-            User Question: "${query}"
-            
-            Answer the user briefly (max 3 sentences) and accurately, using the context provided. explain physics or history if needed.`;
-            
+            const prompt = `You are a Jantar Mantar guide. User asks: "${query}". Keep answer brief and relevant to astronomy/history.`;
             callGemini(prompt);
         };
 
-        // --- Scene Setup ---
+        // --- Three.js Setup ---
         const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0xeef2f3, 0.002);
 
         const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
-        camera.position.set(25, 15, 25); 
+        // Adjusted initial position to center on y=13
+        camera.position.set(30, 20, 30); 
 
-        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
         renderer.setSize(window.innerWidth, window.innerHeight);
         renderer.shadowMap.enabled = true;
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -660,477 +588,433 @@
 
         const controls = new OrbitControls(camera, renderer.domElement);
         controls.enableDamping = true;
-        controls.maxPolarAngle = Math.PI / 2 - 0.05; 
+        controls.maxPolarAngle = Math.PI / 2 - 0.02; 
+        controls.minDistance = 5;
+        controls.maxDistance = 60;
+        // Center the controls target on the Instrument Head (approx y=12)
+        controls.target.set(0, 12, 0);
+        camera.lookAt(0, 12, 0);
 
-        // --- SKY ---
+        // --- Sky & Lights ---
         const sky = new Sky();
         sky.scale.setScalar(450000);
         scene.add(sky);
 
         const skyUniforms = sky.material.uniforms;
-        skyUniforms['turbidity'].value = 10;
-        skyUniforms['rayleigh'].value = 3;
+        skyUniforms['turbidity'].value = 8;
+        skyUniforms['rayleigh'].value = 2;
         skyUniforms['mieCoefficient'].value = 0.005;
-        skyUniforms['mieDirectionalG'].value = 0.7;
+        skyUniforms['mieDirectionalG'].value = 0.8;
 
-        // --- Lighting ---
-        const ambientLight = new THREE.AmbientLight(0xffffff, 0.2); 
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.3); 
         scene.add(ambientLight);
 
-        const sunLight = new THREE.DirectionalLight(0xffffee, 3.0);
+        const sunLight = new THREE.DirectionalLight(0xffffee, 2.5);
         sunLight.castShadow = true;
-        sunLight.shadow.mapSize.width = 4096;
-        sunLight.shadow.mapSize.height = 4096;
+        sunLight.shadow.mapSize.width = 2048; // Higher res shadows
+        sunLight.shadow.mapSize.height = 2048;
         sunLight.shadow.camera.near = 0.5;
-        sunLight.shadow.camera.far = 200;
-        sunLight.shadow.camera.left = -50;
-        sunLight.shadow.camera.right = 50;
-        sunLight.shadow.camera.top = 50;
-        sunLight.shadow.camera.bottom = -50;
-        sunLight.shadow.bias = -0.0001;
+        sunLight.shadow.camera.far = 100;
+        sunLight.shadow.camera.left = -20;
+        sunLight.shadow.camera.right = 20;
+        sunLight.shadow.camera.top = 20;
+        sunLight.shadow.camera.bottom = -20;
+        sunLight.shadow.bias = -0.0005; // Fix shadow acne
         scene.add(sunLight);
 
-        // (Visual Sun Sphere Removed to rely on Sky Shader for visual and sunLight for shadows)
+        // --- Textures ---
+        const maxAnisotropy = renderer.capabilities.getMaxAnisotropy();
 
-        // --- Materials ---
-        // Function now requires 'maxAnisotropy' to prevent WebGL warnings/errors
-        function createDialTexture(maxAnisotropy) {
+        function createStoneTexture() {
             const canvas = document.createElement('canvas');
-            canvas.width = 1024;
-            canvas.height = 1024;
+            canvas.width = 512; canvas.height = 512;
             const ctx = canvas.getContext('2d');
-            ctx.fillStyle = '#f8fafc'; 
-            ctx.fillRect(0, 0, 1024, 1024);
             
-            // Marble Texture
-            for(let i=0; i<8000; i++) {
-                ctx.fillStyle = `rgba(30, 41, 59, ${Math.random()*0.04})`;
+            // Base Red Sandstone
+            ctx.fillStyle = '#a04030';
+            ctx.fillRect(0,0,512,512);
+            
+            // Noise
+            for(let i=0; i<50000; i++) {
+                ctx.fillStyle = Math.random() > 0.5 ? 'rgba(0,0,0,0.1)' : 'rgba(255,255,255,0.1)';
+                ctx.fillRect(Math.random()*512, Math.random()*512, 2, 2);
+            }
+            // Veins
+            ctx.strokeStyle = 'rgba(80, 30, 20, 0.1)';
+            ctx.lineWidth = 3;
+            for(let i=0; i<10; i++) {
                 ctx.beginPath();
-                ctx.arc(Math.random()*1024, Math.random()*1024, Math.random()*2, 0, Math.PI*2);
-                ctx.fill();
+                ctx.moveTo(0, Math.random()*512);
+                ctx.bezierCurveTo(100, Math.random()*512, 400, Math.random()*512, 512, Math.random()*512);
+                ctx.stroke();
             }
 
-            const cx = 512, cy = 512;
-            const r = 480;
-            
-            ctx.strokeStyle = '#334155';
-            ctx.lineWidth = 4;
-            ctx.beginPath();
-            ctx.arc(cx, cy, r, 0, Math.PI*2);
-            ctx.stroke();
-            
-            ctx.beginPath();
-            ctx.arc(cx, cy, r*0.6, 0, Math.PI*2);
-            ctx.stroke();
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+            return tex;
+        }
 
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.font = 'bold 32px serif';
-            ctx.fillStyle = '#1e293b';
+        function createDialTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 2048; // Increased resolution
+            canvas.height = 2048;
+            const ctx = canvas.getContext('2d');
+            
+            // Marble Base
+            ctx.fillStyle = '#f8fafc'; ctx.fillRect(0,0,2048,2048);
+            // Marble Grain
+            for(let i=0; i<10000; i++) {
+                ctx.fillStyle = `rgba(30, 41, 59, ${Math.random()*0.02})`;
+                ctx.beginPath(); ctx.arc(Math.random()*2048, Math.random()*2048, Math.random()*4, 0, Math.PI*2); ctx.fill();
+            }
 
-            for(let i=0; i<24; i++) {
-                const angle = (i * 15) * Math.PI / 180;
+            const cx = 1024, cy = 1024, r = 960;
+            
+            // Outer Ring
+            ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 8;
+            ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.stroke();
+            // Inner Ring
+            ctx.beginPath(); ctx.arc(cx, cy, r*0.5, 0, Math.PI*2); ctx.stroke();
+
+            // Ticks & Subdivisions
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillStyle = '#0f172a';
+            ctx.strokeStyle = '#1e293b';
+
+            // 360 degrees loop. 1 degree = 4 minutes.
+            for(let i=0; i<360; i++) {
+                const angle = (i * Math.PI / 180);
                 const cos = Math.cos(angle);
                 const sin = Math.sin(angle);
                 
-                ctx.lineWidth = 5;
+                let lenFactor = 0.95; 
+                let lw = 2;
+                
+                let isMajor = (i % 15 === 0);
+                let isMedium = (i % 5 === 0);
+
+                if (isMajor) {
+                    // Hour Mark (15 deg)
+                    lenFactor = 0.85;
+                    lw = 10;
+                } else if (isMedium) {
+                    // 20 Minute Mark (5 deg) - Divides hour into 3 parts
+                    lenFactor = 0.90;
+                    lw = 6;
+                } else {
+                    // 4 Minute Mark (1 deg) - Divides 20 min into 5 parts
+                    lenFactor = 0.94;
+                    lw = 3;
+                }
+
+                ctx.lineWidth = lw;
                 ctx.beginPath();
-                ctx.moveTo(cx + r*0.6 * cos, cy + r*0.6 * sin);
+                ctx.moveTo(cx + r * lenFactor * cos, cy + r * lenFactor * sin);
                 ctx.lineTo(cx + r * cos, cy + r * sin);
                 ctx.stroke();
                 
-                for(let j=1; j<4; j++) {
-                    const subAngle = angle + (j*3.75)*Math.PI/180;
-                    ctx.lineWidth = 2;
-                    ctx.beginPath();
-                    ctx.moveTo(cx + r*0.9 * Math.cos(subAngle), cy + r*0.9 * Math.sin(subAngle));
-                    ctx.lineTo(cx + r * Math.cos(subAngle), cy + r * Math.sin(subAngle));
-                    ctx.stroke();
-                }
+                // Numbers block removed as requested
             }
+            
             const tex = new THREE.CanvasTexture(canvas);
-            // Use provided anisotropy or fallback to 1
-            tex.anisotropy = maxAnisotropy || 1;
+            tex.anisotropy = maxAnisotropy;
             return tex;
         }
 
-        function createGrassTexture() {
-            const canvas = document.createElement('canvas');
-            canvas.width = 512;
-            canvas.height = 512;
-            const ctx = canvas.getContext('2d');
-            ctx.fillStyle = '#3f6212'; // Darker lush green
-            ctx.fillRect(0, 0, 512, 512);
+        const stoneTex = createStoneTexture();
+        const dialTex = createDialTexture();
 
-            for (let i = 0; i < 30000; i++) {
-                const x = Math.random() * 512;
-                const y = Math.random() * 512;
-                const len = Math.random() * 12 + 4;
-                const angle = Math.random() * Math.PI * 2;
-                const shade = Math.random();
-                
-                if(shade > 0.8) ctx.strokeStyle = '#65a30d'; // Light tip
-                else if(shade > 0.3) ctx.strokeStyle = '#4d7c0f'; // Mid
-                else ctx.strokeStyle = '#365314'; // Shadow
-                
-                ctx.lineWidth = Math.random() * 1.5 + 0.5;
-                ctx.beginPath();
-                ctx.moveTo(x, y);
-                ctx.lineTo(x + len * Math.cos(angle), y + len * Math.sin(angle));
-                ctx.stroke();
-            }
+        const materials = {
+            stone: new THREE.MeshStandardMaterial({ map: stoneTex, roughness: 0.8, bumpMap: stoneTex, bumpScale: 0.05 }),
+            marble: new THREE.MeshStandardMaterial({ map: dialTex, roughness: 0.2, metalness: 0.1 }),
+            metal: new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.3, metalness: 0.8 }),
+            ground: new THREE.MeshStandardMaterial({ color: 0x3f6212, roughness: 1 }) // Simplified ground
+        };
 
-            const tex = new THREE.CanvasTexture(canvas);
-            tex.wrapS = THREE.RepeatWrapping;
-            tex.wrapT = THREE.RepeatWrapping;
-            tex.repeat.set(25, 25); 
-            return tex;
-        }
-
-        // --- Get Capabilities ---
-        const maxAnisotropy = renderer.capabilities.getMaxAnisotropy();
-
-        const marbleMat = new THREE.MeshStandardMaterial({ 
-            map: createDialTexture(maxAnisotropy), 
-            roughness: 0.3, 
-            metalness: 0.1 
-        });
-        const stoneMat = new THREE.MeshStandardMaterial({ color: 0x9a3412, roughness: 0.95 }); // Red Sandstone
-        const metalMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.3, metalness: 0.9 });
-        
-        const grassTex = createGrassTexture();
-        const groundMat = new THREE.MeshStandardMaterial({ 
-            map: grassTex, 
-            roughness: 1.0,
-            color: 0xdddddd
-        });
-        
-        const axisMat = new THREE.MeshBasicMaterial({ color: 0xd4af37, opacity: 0.4, transparent: true });
-
-        // --- Geometry ---
-        const ground = new THREE.Mesh(new THREE.PlaneGeometry(500, 500), groundMat);
-        ground.rotation.x = -Math.PI / 2;
-        ground.receiveShadow = true;
-        scene.add(ground);
-
+        // --- Geometry Building ---
         const instrumentGroup = new THREE.Group();
         scene.add(instrumentGroup);
 
-        const drumRadius = 4;
-        const drumThickness = 7.0; 
-        const baseThickness = 2.2; 
-        
-        const baseGeo = new THREE.BoxGeometry(10, 8, baseThickness); 
-        const base = new THREE.Mesh(baseGeo, stoneMat);
-        base.position.y = 3; 
-        base.receiveShadow = true;
-        base.castShadow = true;
+        // Base Platform
+        // Increased height from 8 to 14, and y-position from 3 to 6 to compensate
+        const base = new THREE.Mesh(new THREE.BoxGeometry(10, 14, 2.5), materials.stone);
+        base.position.y = 6; base.castShadow = true; base.receiveShadow = true;
         instrumentGroup.add(base);
         
-        const footingGeo = new THREE.BoxGeometry(14, 1, 8);
-        const footing = new THREE.Mesh(footingGeo, stoneMat);
-        footing.position.y = 0.5;
-        footing.receiveShadow = true;
-        footing.castShadow = true;
+        const footing = new THREE.Mesh(new THREE.BoxGeometry(14, 1, 8), materials.stone);
+        footing.position.y = 0.5; footing.receiveShadow = true;
         instrumentGroup.add(footing);
 
+        // Ground
+        const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), materials.ground);
+        ground.rotation.x = -Math.PI/2; ground.receiveShadow = true;
+        scene.add(ground);
+
+        // The Instrument Head (Tilts based on Latitude)
         const tiltContainer = new THREE.Group();
-        tiltContainer.position.y = 7; 
+        // Moved up from 7 to 13 to sit on top of the taller base
+        tiltContainer.position.y = 13; 
         instrumentGroup.add(tiltContainer);
 
-        const drumGeo = new THREE.CylinderGeometry(drumRadius, drumRadius, drumThickness, 64);
-        const drum = new THREE.Mesh(drumGeo, stoneMat);
-        drum.rotation.x = Math.PI / 2; 
-        drum.castShadow = true;
-        drum.receiveShadow = true;
+        const drumRadius = 4;
+        const drumThick = 15; // Increased length from 7 to 15
+        
+        // Main Stone Drum - Use High Segment count for smoother shear
+        const drumGeo = new THREE.CylinderGeometry(drumRadius, drumRadius, drumThick, 64, 1, false);
+        const drum = new THREE.Mesh(drumGeo, materials.stone);
+        // Important: Original Cylinder is Y-up. We rotate it to Z-axis in the mesh setup, 
+        // OR we just use it as Y-up in Local Space and Shear it.
+        // Let's keep it Y-up in local space, but rotate the MESH to align with World Horizontal.
+        drum.rotation.x = Math.PI/2; 
+        drum.castShadow = true; drum.receiveShadow = true;
         tiltContainer.add(drum);
 
+        // Store original positions for dynamic updates
+        const drumPositions = drumGeo.attributes.position.clone();
+        drumGeo.userData.originalPositions = drumPositions;
+
+        // Dial Faces (North & South)
         const dialGeo = new THREE.CylinderGeometry(drumRadius, drumRadius, 0.1, 64);
-        const northDial = new THREE.Mesh(dialGeo, marbleMat);
-        northDial.position.z = -drumThickness/2 - 0.05; 
-        northDial.rotation.x = Math.PI / 2;
-        northDial.receiveShadow = true;
+        
+        const northDial = new THREE.Mesh(dialGeo, materials.marble);
+        northDial.castShadow = true; northDial.receiveShadow = true;
         tiltContainer.add(northDial);
 
-        const southDial = new THREE.Mesh(dialGeo, marbleMat);
-        southDial.position.z = drumThickness/2 + 0.05; 
-        southDial.rotation.x = Math.PI / 2;
-        southDial.receiveShadow = true;
+        const southDial = new THREE.Mesh(dialGeo, materials.marble);
+        southDial.castShadow = true; southDial.receiveShadow = true;
         tiltContainer.add(southDial);
 
-        const ringGeo = new THREE.CylinderGeometry(drumRadius+0.2, drumRadius+0.2, drumThickness-0.2, 64);
-        const ring = new THREE.Mesh(ringGeo, stoneMat);
-        ring.rotation.x = Math.PI / 2;
-        ring.castShadow = true;
-        ring.receiveShadow = true;
-        tiltContainer.add(ring);
-
+        // Gnomons (The pins)
         const gnomonLen = 5;
-        const gnomonGeo = new THREE.CylinderGeometry(0.1, 0.1, gnomonLen, 16);
-        const northGnomon = new THREE.Mesh(gnomonGeo, metalMat);
-        northGnomon.rotation.x = Math.PI / 2;
-        northGnomon.position.z = -drumThickness/2 - gnomonLen/2;
-        northGnomon.castShadow = true;
-        tiltContainer.add(northGnomon);
+        const gnomonGeo = new THREE.CylinderGeometry(0.08, 0.08, gnomonLen, 16);
+        
+        const northPin = new THREE.Mesh(gnomonGeo, materials.metal);
+        northPin.castShadow = true;
+        tiltContainer.add(northPin);
 
-        const southGnomon = new THREE.Mesh(gnomonGeo, metalMat);
-        southGnomon.rotation.x = Math.PI / 2;
-        southGnomon.position.z = drumThickness/2 + gnomonLen/2;
-        southGnomon.castShadow = true;
-        tiltContainer.add(southGnomon);
+        const southPin = new THREE.Mesh(gnomonGeo, materials.metal);
+        southPin.castShadow = true;
+        tiltContainer.add(southPin);
 
-        const axisGeo = new THREE.CylinderGeometry(0.05, 0.05, 40, 8);
-        const axisLine = new THREE.Mesh(axisGeo, axisMat);
-        axisLine.rotation.x = Math.PI / 2; 
-        tiltContainer.add(axisLine);
+        // --- Logic ---
+        let systemState = {
+            lat: 26.9, // Default Jaipur
+            long: 75.8,
+            time: 17.38,
+            day: 325
+        };
 
-        // --- Logic & Math ---
-        function getDayOfYear(month, day) {
-            const daysInMonth = [31,28,31,30,31,30,31,31,30,31,30,31];
-            let doY = 0;
-            for(let i=0; i<month; i++) doY += daysInMonth[i];
-            return doY + day;
-        }
+        // Animation State for Camera
+        let targetCamPos = new THREE.Vector3(25, 15, 25);
+        let targetCamLook = new THREE.Vector3(0, 5, 0);
+        let isAnimatingCam = false;
 
-        // Equation of Time approx (returns minutes)
-        function getEquationOfTime(dayOfYear) {
-            const B = (2 * Math.PI / 365) * (dayOfYear - 81);
-            return 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B);
-        }
+        function updateSimulation() {
+            // Read UI
+            systemState.lat = parseFloat(document.getElementById('lat-slider').value);
+            systemState.long = parseFloat(document.getElementById('long-slider').value);
+            systemState.time = parseFloat(document.getElementById('time-slider').value);
+            systemState.day = parseInt(document.getElementById('date-slider').value);
 
-        // Store current values for postMessage updates
-        let currentLat = 23.2;
-        let currentLong = 75.8;
-        let currentTime = 17.38;
-        let currentDayOfYear = 325;
-
-        function updateSystem() {
-            // Inputs - use stored values if sliders don't exist (embed mode)
-            const istTime = document.getElementById('time-slider') ? parseFloat(document.getElementById('time-slider').value) : currentTime;
-            const dayOfYear = document.getElementById('date-slider') ? parseInt(document.getElementById('date-slider').value) : currentDayOfYear;
-            const latVal = document.getElementById('lat-slider') ? parseFloat(document.getElementById('lat-slider').value) : currentLat;
-            const longVal = document.getElementById('long-slider') ? parseFloat(document.getElementById('long-slider').value) : currentLong;
+            // Update Labels
+            document.getElementById('lat-display').innerText = systemState.lat.toFixed(1) + "° N";
+            document.getElementById('long-display').innerText = systemState.long.toFixed(1) + "° E";
             
-            // Update stored values
-            currentLat = latVal;
-            currentLong = longVal;
-            currentTime = istTime;
-            currentDayOfYear = dayOfYear;
+            // Format Time
+            const h = Math.floor(systemState.time);
+            const m = Math.floor((systemState.time - h)*60);
+            const ampm = h >= 12 ? 'PM' : 'AM';
+            const h12 = h > 12 ? h-12 : (h===0?12:h);
+            document.getElementById('time-display').innerText = `${h12}:${m.toString().padStart(2,'0')} ${ampm}`;
 
-            // Labels (only update if elements exist)
-            if (document.getElementById('lat-display')) {
-                document.getElementById('lat-display').innerText = `${latVal.toFixed(1)}° N`;
+            // Format Date
+            const dateObj = new Date(2023, 0); dateObj.setDate(systemState.day + 1);
+            document.getElementById('date-display').innerText = dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+            // --- 1. GEOMETRY UPDATES (Sheared Pipe Effect) ---
+            const latRad = THREE.MathUtils.degToRad(systemState.lat);
+            
+            // Update Drum Vertices (Shear & Squash)
+            // Local Coordinates: Y is along axis (World Horizontal), Z is Vertical, X is Horizontal
+            
+            const positions = drumGeo.attributes.position;
+            const origPositions = drumGeo.userData.originalPositions;
+            const tanLat = Math.tan(latRad);
+            // Removed squashFactor (cosLat) so cylinder stays round
+            
+            for(let i=0; i<positions.count; i++) {
+                const yBase = origPositions.getY(i); // Along axis
+                const zBase = origPositions.getZ(i); // Vertical component in Local
+                
+                // 1. No Squash -> Z is unchanged
+                // This keeps the cross section a perfect circle
+                
+                // 2. Shear Length (Y) based on Z
+                // For North Hemisphere: Top (-z) shifts South (+Y) to face North-Up.
+                // If zBase < 0 (Top), shear must be positive.
+                // So shear = -zBase * tanLat
+                const shear = -zBase * tanLat;
+                
+                positions.setZ(i, zBase); // Unchanged - Explicitly reset to ensure circularity
+                positions.setY(i, yBase + shear);
             }
-            if (document.getElementById('long-display')) {
-                document.getElementById('long-display').innerText = `${longVal.toFixed(1)}° E`;
-            }
+            positions.needsUpdate = true;
+            drumGeo.computeVertexNormals(); 
 
-            const latRad = THREE.MathUtils.degToRad(latVal);
+            // Update Dials (Position & Rotation)
+            const commonTilt = latRad - Math.PI/2;
             
-            // 1. Tilt
-            tiltContainer.rotation.x = latRad;
+            // Dials must be Stretched into Ellipses to match the slanted cut of a circular cylinder
+            // Scale factor = 1 / cos(lat)
+            const ellipseScale = 1 / Math.max(0.01, Math.cos(latRad)); 
 
-            // 2. Solar Calculation
-            const declinationDeg = -23.44 * Math.cos((360/365) * (dayOfYear + 10) * Math.PI/180);
-            const decRad = THREE.MathUtils.degToRad(declinationDeg);
+            // Offset to prevent z-fighting (clipping)
+            const zOffset = 0.06;
 
-            // 3. Time Corrections
-            const standardMeridian = 82.5;
-            const longitudeCorrectionMins = (longVal - standardMeridian) * 4;
-            const eqTimeMins = getEquationOfTime(dayOfYear);
+            // North Dial (Faces North, Tilted Back)
+            northDial.rotation.x = commonTilt; 
+            // Rotation offset: +90 degrees relative to PI (180).
+            // Setting it to 90 degrees (PI/2) aligns 12 to top.
+            // But we actually need to flip it 180 degrees from standard to match shadow logic?
+            // User requested: "Rotate that to 180 degree" previously for North.
+            // Let's set it to Math.PI (180).
+            northDial.rotation.y = Math.PI; 
             
-            const totalCorrectionMins = longitudeCorrectionMins + eqTimeMins;
-            const solarTimeHrs = istTime + (totalCorrectionMins / 60);
+            // Position offset along the Normal (approximate to Z for small offset on face)
+            // Ideally: center + offset * Normal
+            // North Normal (approx): Up and North.
+            // Simplified: Translate in World Z relative to shear center
+            northDial.position.y = zOffset * Math.sin(latRad);
+            northDial.position.z = -drumThick/2 - zOffset * Math.cos(latRad); 
+            
+            northDial.scale.z = ellipseScale; // Stretch along the slant
+            northDial.scale.x = 1; // Width stays R
+            northDial.scale.y = 1; // Thickness stays constant
+            
+            // South Dial (Faces South, Tilted Back)
+            // Rotation: Normal points Down-South. 
+            southDial.rotation.x = Math.PI/2 + latRad; 
+            // Rotation offset: 
+            // User requested: "morning time has come on the right side whereas it should be on the left side"
+            // This means we need to flip horizontally.
+            // Setting rotation.y = 0 aligns 6 AM (Left on Texture) with Left in World.
+            southDial.rotation.y = 0; 
+            
+            southDial.position.y = -zOffset * Math.sin(latRad);
+            southDial.position.z = drumThick/2 + zOffset * Math.cos(latRad);
+            
+            southDial.scale.z = ellipseScale; // Stretch along the slant
+            southDial.scale.x = 1; 
+            southDial.scale.y = 1; 
 
-            // Hour Angle
-            const hourAngleDeg = (solarTimeHrs - 12) * 15;
-            const haRad = THREE.MathUtils.degToRad(hourAngleDeg);
+            // Pins (Gnomons)
+            
+            // --- CORRECTED PIN LOGIC ---
+            // We want the pin to extend OUT from the face along its normal.
+            // Displacement vector d = (0, sin(lat), -cos(lat)) for North
+            // Displacement vector d = (0, -sin(lat), cos(lat)) for South
+            // Pin Center = Face Center + (Length/2 * d)
+            
+            // North Pin
+            northPin.rotation.x = commonTilt;
+            northPin.position.y = northDial.position.y + (gnomonLen/2 * Math.sin(latRad));
+            // Note: cos(lat) is positive. We want to move towards North (-Z). So we SUBTRACT.
+            northPin.position.z = northDial.position.z - (gnomonLen/2 * Math.cos(latRad)); 
+            
+            // South Pin
+            southPin.rotation.x = Math.PI/2 + latRad; // Aligned with South Face
+            southPin.position.y = southDial.position.y - (gnomonLen/2 * Math.sin(latRad));
+            // We want to move towards South (+Z). So we ADD.
+            southPin.position.z = southDial.position.z + (gnomonLen/2 * Math.cos(latRad));
 
-            // 4. Horizon Coords
+
+            // --- 2. SOLAR MATH & PHYSICS ---
+            const decDeg = -23.44 * Math.cos((360/365)*(systemState.day+10)*Math.PI/180);
+            const decRad = THREE.MathUtils.degToRad(decDeg);
+
+            // Equation of Time
+            const B = (2 * Math.PI / 365) * (systemState.day - 81);
+            const eot = 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B);
+            
+            // Solar Time
+            const offset = (systemState.long - 82.5) * 4; // Diff from IST
+            const solarTime = systemState.time + (offset + eot)/60;
+            
+            // Format Solar Time Label
+            let sh = Math.floor(solarTime);
+            let sm = Math.floor((solarTime - sh)*60);
+            if(sm<0){ sm+=60; sh--; }
+            if(sh<0) sh+=24; if(sh>=24) sh-=24;
+            document.getElementById('solar-time-val').innerText = `${sh}:${sm.toString().padStart(2,'0')}`;
+
+            // Sun Position
+            const haDeg = (solarTime - 12) * 15;
+            const haRad = THREE.MathUtils.degToRad(haDeg);
+
             const sinAlt = Math.sin(latRad)*Math.sin(decRad) + Math.cos(latRad)*Math.cos(decRad)*Math.cos(haRad);
             const altRad = Math.asin(sinAlt);
-            const altDeg = THREE.MathUtils.radToDeg(altRad);
             
             const cosAz = (Math.sin(decRad) - Math.sin(altRad)*Math.sin(latRad)) / (Math.cos(altRad)*Math.cos(latRad));
             let azRad = Math.acos(Math.min(1, Math.max(-1, cosAz)));
-            if (Math.sin(haRad) > 0) azRad = 2*Math.PI - azRad; 
+            if (Math.sin(haRad) > 0) azRad = 2*Math.PI - azRad;
 
-            // Calculate Sun Direction Vector
+            // Stats
+            document.getElementById('alt-val').innerText = THREE.MathUtils.radToDeg(altRad).toFixed(1) + "°";
+            document.getElementById('dec-val').innerText = decDeg.toFixed(1) + "°";
+
+            // Update Active Face UI
+            const faceEl = document.getElementById('active-face');
+            if(decDeg > 0.5) {
+                faceEl.innerText = "NORTH FACE"; faceEl.style.color = "#4ade80";
+                faceEl.style.background = "rgba(74, 222, 128, 0.1)";
+            } else if (decDeg < -0.5) {
+                faceEl.innerText = "SOUTH FACE"; faceEl.style.color = "#60a5fa";
+                faceEl.style.background = "rgba(96, 165, 250, 0.1)";
+            } else {
+                faceEl.innerText = "EQUINOX"; faceEl.style.color = "#facc15";
+                faceEl.style.background = "rgba(250, 204, 21, 0.1)";
+            }
+
+            // Move Sun Light
             const sunDir = new THREE.Vector3();
             sunDir.x = Math.cos(altRad) * Math.sin(azRad);
             sunDir.y = Math.sin(altRad);
-            sunDir.z = -Math.cos(altRad) * Math.cos(azRad); 
+            sunDir.z = -Math.cos(altRad) * Math.cos(azRad);
+            
+            sunLight.position.copy(sunDir).multiplyScalar(50);
+            sky.material.uniforms['sunPosition'].value.copy(sunDir.clone().multiplyScalar(1000));
 
-            // 1. Position Shadow Casting Light
-            const shadowDist = 50; 
-            sunLight.position.copy(sunDir).multiplyScalar(shadowDist);
-
-            // 3. Position Sky Shader Sun
-            const skyPos = sunDir.clone().multiplyScalar(450000);
-            sky.material.uniforms['sunPosition'].value.copy(skyPos);
-
-            // --- Lighting Physics ---
-            if (sinAlt <= -0.05) { // Below horizon
-                sunLight.intensity = 0;
-                ambientLight.intensity = 0.05; 
+            // Lighting intensity based on altitude
+            if(sinAlt < -0.05) {
+                sunLight.intensity = 0; ambientLight.intensity = 0.05;
             } else {
-                const fade = Math.min(1, (sinAlt + 0.05) * 4.0); 
+                const fade = Math.min(1, (sinAlt+0.1)*3);
                 sunLight.intensity = 2.5 * fade;
-                
-                if (sinAlt < 0.1) { // Twilight
-                    ambientLight.intensity = 0.2;
-                } else { // Day
-                    ambientLight.intensity = 0.4;
-                }
-            }
-
-            // --- Formatting Output ---
-            
-            // Standard Time String (only update if element exists)
-            if (document.getElementById('time-display')) {
-                const h = Math.floor(istTime);
-                const m = Math.floor((istTime - h)*60);
-                const ampm = h >= 12 ? 'PM' : 'AM';
-                const h12 = h > 12 ? h-12 : (h===0?12:h);
-                document.getElementById('time-display').innerText = `${h12}:${m.toString().padStart(2,'0')} ${ampm}`;
-            }
-
-            // Calculate shadow length (approximate based on gnomon height)
-            const gnomonHeight = 2; // Default gnomon height in meters
-            const shadowLength = altDeg > 0 ? gnomonHeight / Math.tan(THREE.MathUtils.degToRad(altDeg)) : 0;
-            const azDeg = THREE.MathUtils.radToDeg(azRad);
-            
-            // Send findings to parent window (for iframe embedding)
-            if (window.parent && window.parent !== window) {
-                window.parent.postMessage({
-                    type: 'findings',
-                    findings: {
-                        shadowLength: shadowLength,
-                        azimuth: azDeg,
-                        altitude: altDeg,
-                    }
-                }, '*');
-            }
-            
-            // Solar Time String (only update if element exists)
-            if (document.getElementById('solar-time-val')) {
-                let solarH = Math.floor(solarTimeHrs);
-                let solarM = Math.floor((solarTimeHrs - solarH)*60);
-                if(solarM < 0) { solarM += 60; solarH -= 1; }
-                if(solarH < 0) solarH += 24;
-                if(solarH >= 24) solarH -= 24;
-                const solarAmpm = solarH >= 12 ? 'PM' : 'AM';
-                const solarH12 = solarH > 12 ? solarH-12 : (solarH===0?12:solarH);
-                document.getElementById('solar-time-val').innerText = `${solarH12}:${solarM.toString().padStart(2,'0')} ${solarAmpm}`;
-            }
-
-            // Date & Stats (only update if elements exist)
-            if (document.getElementById('date-display')) {
-                const dateStr = getDateFromDay(dayOfYear);
-                document.getElementById('date-display').innerText = dateStr;
-            }
-            if (document.getElementById('dec-val')) {
-                document.getElementById('dec-val').innerText = `${declinationDeg.toFixed(1)}°`;
-            }
-            if (document.getElementById('alt-val')) {
-                document.getElementById('alt-val').innerText = `${altDeg.toFixed(1)}°`;
-            }
-
-            const faceEl = document.getElementById('active-face');
-            if (faceEl) {
-                if (declinationDeg > 0.5) {
-                    faceEl.innerText = "NORTH FACE";
-                    faceEl.style.background = "rgba(74, 222, 128, 0.1)";
-                    faceEl.style.color = "#4ade80"; // Green
-                    faceEl.style.border = "1px solid rgba(74, 222, 128, 0.2)";
-                } else if (declinationDeg < -0.5) {
-                    faceEl.innerText = "SOUTH FACE";
-                    faceEl.style.background = "rgba(96, 165, 250, 0.1)";
-                    faceEl.style.color = "#60a5fa"; // Blue
-                    faceEl.style.border = "1px solid rgba(96, 165, 250, 0.2)";
-                } else {
-                    faceEl.innerText = "EQUINOX";
-                    faceEl.style.background = "rgba(250, 204, 21, 0.1)";
-                    faceEl.style.color = "#facc15"; // Yellow
-                    faceEl.style.border = "1px solid rgba(250, 204, 21, 0.2)";
-                }
+                ambientLight.intensity = 0.3 + (0.2*fade);
             }
         }
 
-        function getDateFromDay(day) {
-            const date = new Date(2023, 0); 
-            date.setDate(day + 1);
-            return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-        }
-
+        // --- Camera Movements ---
+        // Adjusted camera targets to look at the new, higher position
         window.viewNorth = function() {
-            const targetPos = new THREE.Vector3(0, 7 + 4, -20);
-            const lookAt = new THREE.Vector3(0, 7 + 2, 0);
-            animateCamera(targetPos, lookAt);
+            targetCamPos.set(0, 17, -25); // Moved camera back to accommodate longer cylinder
+            targetCamLook.set(0, 12, 0);  // Look at center (y=12)
+            isAnimatingCam = true;
         };
         window.viewSouth = function() {
-             const targetPos = new THREE.Vector3(0, 7 - 4, 20);
-             const lookAt = new THREE.Vector3(0, 7 + 2, 0);
-             animateCamera(targetPos, lookAt);
+            targetCamPos.set(0, 17, 25);  // Moved camera back to accommodate longer cylinder
+            targetCamLook.set(0, 12, 0);  // Look at center (y=12)
+            isAnimatingCam = true;
         };
         window.viewWide = function() {
-            const targetPos = new THREE.Vector3(25, 15, 25);
-            const lookAt = new THREE.Vector3(0, 5, 0);
-            animateCamera(targetPos, lookAt);
+            targetCamPos.set(30, 20, 30); // Slightly higher wide view
+            targetCamLook.set(0, 12, 0);  // Look at the drum center
+            isAnimatingCam = true;
         };
 
-        function animateCamera(pos, target) {
-            camera.position.copy(pos);
-            controls.target.copy(target);
-            controls.update();
-        }
-
-        // Add event listeners only if sliders exist
-        if (document.getElementById('time-slider')) {
-            document.getElementById('time-slider').addEventListener('input', updateSystem);
-        }
-        if (document.getElementById('date-slider')) {
-            document.getElementById('date-slider').addEventListener('input', updateSystem);
-        }
-        if (document.getElementById('lat-slider')) {
-            document.getElementById('lat-slider').addEventListener('input', updateSystem);
-        }
-        if (document.getElementById('long-slider')) {
-            document.getElementById('long-slider').addEventListener('input', updateSystem);
-        }
-
-        // --- PostMessage Listener for External Control ---
-        window.addEventListener('message', (event) => {
-            if (event.data && event.data.type === 'updateParams') {
-                // Update parameters from parent
-                if (event.data.latitude !== undefined) {
-                    currentLat = event.data.latitude;
-                    if (document.getElementById('lat-slider')) {
-                        document.getElementById('lat-slider').value = currentLat;
-                    }
-                }
-                if (event.data.longitude !== undefined) {
-                    currentLong = event.data.longitude;
-                    if (document.getElementById('long-slider')) {
-                        document.getElementById('long-slider').value = currentLong;
-                    }
-                }
-                if (event.data.dayOfYear !== undefined) {
-                    currentDayOfYear = event.data.dayOfYear;
-                    if (document.getElementById('date-slider')) {
-                        document.getElementById('date-slider').value = currentDayOfYear;
-                    }
-                }
-                if (event.data.timeOfDay !== undefined) {
-                    // Convert timeOfDay (0-24) to IST time (5-19.5 range)
-                    currentTime = Math.max(5, Math.min(19.5, event.data.timeOfDay));
-                    if (document.getElementById('time-slider')) {
-                        document.getElementById('time-slider').value = currentTime;
-                    }
-                }
-                // Update the system with new values
-                updateSystem();
-            }
+        // --- Event Listeners ---
+        ['lat-slider', 'long-slider', 'time-slider', 'date-slider'].forEach(id => {
+            document.getElementById(id).addEventListener('input', updateSimulation);
         });
 
         window.addEventListener('resize', () => {
@@ -1139,13 +1023,31 @@
             renderer.setSize(window.innerWidth, window.innerHeight);
         });
 
+        // --- Main Loop ---
         function animate() {
             requestAnimationFrame(animate);
+
+            // Smooth Camera Interpolation
+            if(isAnimatingCam) {
+                camera.position.lerp(targetCamPos, 0.05);
+                
+                // We need to lerp the controls target too manually
+                const currentTarget = controls.target.clone();
+                currentTarget.lerp(targetCamLook, 0.05);
+                controls.target.copy(currentTarget);
+
+                if(camera.position.distanceTo(targetCamPos) < 0.1) {
+                    isAnimatingCam = false;
+                }
+            }
+            
             controls.update();
             renderer.render(scene, camera);
         }
 
-        updateSystem();
+        // Init
+        window.showControls(); // Open by default
+        updateSimulation();
         animate();
 
     </script>
