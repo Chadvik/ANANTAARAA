@@ -530,64 +530,6 @@
                 </button>
             </div>
 
-            <!-- SECTION 3: YANTRA BUILDER -->
-            <div class="data-card" style="border-color: var(--accent);">
-                <div class="card-label">
-                    <span>Yantra Builder</span>
-                    <span style="font-size: 1.2rem;">🔧</span>
-                </div>
-                
-                <!-- BASE LENGTH -->
-                <div class="slider-group">
-                    <div class="slider-header">
-                        <span class="slider-label">Base Length</span>
-                        <span class="slider-value" id="val-base-length">280</span>
-                    </div>
-                    <input type="range" id="builder-base-length" min="100" max="500" step="1" value="280" oninput="updateBuilderParam('baseLength', this.value)">
-                </div>
-
-                <!-- RADIUS -->
-                <div class="slider-group" style="margin-top: 12px;">
-                    <div class="slider-header">
-                        <span class="slider-label">Wing Radius</span>
-                        <span class="slider-value" id="val-radius">60</span>
-                    </div>
-                    <input type="range" id="builder-radius" min="20" max="150" step="1" value="60" oninput="updateBuilderParam('radius', this.value)">
-                </div>
-
-                <!-- SCALE WIDTH -->
-                <div class="slider-group" style="margin-top: 12px;">
-                    <div class="slider-header">
-                        <span class="slider-label">Scale Width</span>
-                        <span class="slider-value" id="val-scale-width">10</span>
-                    </div>
-                    <input type="range" id="builder-scale-width" min="2" max="30" step="0.5" value="10" oninput="updateBuilderParam('scaleWidth', this.value)">
-                </div>
-
-                <!-- AXIAL WIDTH -->
-                <div class="slider-group" style="margin-top: 12px;">
-                    <div class="slider-header">
-                        <span class="slider-label">Axial Width</span>
-                        <span class="slider-value" id="val-axial-width">60</span>
-                    </div>
-                    <input type="range" id="builder-axial-width" min="20" max="150" step="1" value="60" oninput="updateBuilderParam('axialWidth', this.value)">
-                </div>
-
-                <!-- GNOMON WIDTH -->
-                <div class="slider-group" style="margin-top: 12px;">
-                    <div class="slider-header">
-                        <span class="slider-label">Gnomon Width</span>
-                        <span class="slider-value" id="val-gnomon-width">16</span>
-                    </div>
-                    <input type="range" id="builder-gnomon-width" min="5" max="40" step="0.5" value="16" oninput="updateBuilderParam('gnomonWidth', this.value)">
-                </div>
-
-                <button class="btn-action" onclick="resetBuilderDefaults()" style="margin-top: 12px;">
-                    <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M8 3a5 5 0 1 0 4.546 2.914.5.5 0 0 1 .908-.417A6 6 0 1 1 8 2v1z"/><path d="M8 4.466V.534a.25.25 0 0 1 .41-.192l2.36 1.966c.12.1.12.284 0 .384L8.41 4.658A.25.25 0 0 1 8 4.466z"/></svg>
-                    Reset to Defaults
-                </button>
-            </div>
-
             <div style="font-size: 0.7rem; color: #475569; text-align: center;">
                 Interactive 3D Simulation • Scroll to Zoom
             </div>
@@ -1207,15 +1149,6 @@
                 if(presetLons[name]) CONFIG.lon = presetLons[name];
             }
             
-            // Send location update to parent window (for dimension recalculation)
-            if (window.parent && window.parent !== window) {
-                window.parent.postMessage({
-                    type: 'locationUpdate',
-                    latitude: lat,
-                    longitude: CONFIG.lon || 75.8,
-                }, '*');
-            }
-            
             // UI Updates
             document.getElementById('hud-location').innerText = name.length > 20 ? name.substring(0, 20) + '...' : name;
             document.getElementById('hud-lat').innerText = `${lat.toFixed(1)}° N`;
@@ -1253,80 +1186,18 @@
         window.toggleSidebar = () => { document.getElementById('sidebar').classList.toggle('open'); }
         window.toggleChat = () => { document.getElementById('chat-window').classList.toggle('active'); }
 
-        // --- YANTRA BUILDER LOGIC ---
-        let builderUpdateTimeout = null;
-        
-        window.updateBuilderParam = (param, value) => {
-            const numVal = parseFloat(value);
-            CONFIG[param] = numVal;
-            
-            // Update display value
-            const displayId = `val-${param.replace(/([A-Z])/g, '-$1').toLowerCase()}`;
-            const displayEl = document.getElementById(displayId);
-            if (displayEl) {
-                displayEl.innerText = numVal.toFixed(param === 'scaleWidth' || param === 'gnomonWidth' ? 1 : 0);
-            }
-            
-            // Debounce rebuild to avoid excessive updates during slider drag
-            if (builderUpdateTimeout) clearTimeout(builderUpdateTimeout);
-            builderUpdateTimeout = setTimeout(() => {
-                if (font) {
-                    buildSamratYantra();
-                    updateSun();
-                }
-            }, 150);
-        };
-
-        window.resetBuilderDefaults = () => {
-            CONFIG.baseLength = 280;
-            CONFIG.radius = 60;
-            CONFIG.scaleWidth = 10;
-            CONFIG.axialWidth = 60;
-            CONFIG.gnomonWidth = 16;
-            
-            // Update sliders
-            document.getElementById('builder-base-length').value = CONFIG.baseLength;
-            document.getElementById('builder-radius').value = CONFIG.radius;
-            document.getElementById('builder-scale-width').value = CONFIG.scaleWidth;
-            document.getElementById('builder-axial-width').value = CONFIG.axialWidth;
-            document.getElementById('builder-gnomon-width').value = CONFIG.gnomonWidth;
-            
-            // Update displays
-            document.getElementById('val-base-length').innerText = CONFIG.baseLength;
-            document.getElementById('val-radius').innerText = CONFIG.radius;
-            document.getElementById('val-scale-width').innerText = CONFIG.scaleWidth;
-            document.getElementById('val-axial-width').innerText = CONFIG.axialWidth;
-            document.getElementById('val-gnomon-width').innerText = CONFIG.gnomonWidth;
-            
-            // Rebuild
-            if (font) {
-                buildSamratYantra();
-                updateSun();
-            }
-        };
-
         // --- SAFE INITIALIZATION ---
         document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('timeSlider').addEventListener('input', updateSun);
             document.getElementById('monthSlider').addEventListener('input', updateSun);
-        document.getElementById('latSlider').addEventListener('input', (e) => {
-            const val = parseFloat(e.target.value);
-            CONFIG.lat = val;
-            document.getElementById('hud-lat').innerText = `${val.toFixed(1)}° N`;
-            document.getElementById('slider-lat-val').innerText = `${val.toFixed(1)}°`;
-            
-            // Send location update to parent window
-            if (window.parent && window.parent !== window) {
-                window.parent.postMessage({
-                    type: 'locationUpdate',
-                    latitude: val,
-                    longitude: CONFIG.lon || 75.8,
-                }, '*');
-            }
-            
-            if(font) buildSamratYantra(); 
-            updateSun();
-        });
+            document.getElementById('latSlider').addEventListener('input', (e) => {
+                const val = parseFloat(e.target.value);
+                CONFIG.lat = val;
+                document.getElementById('hud-lat').innerText = `${val.toFixed(1)}° N`;
+                document.getElementById('slider-lat-val').innerText = `${val.toFixed(1)}°`;
+                if(font) buildSamratYantra(); 
+                updateSun();
+            });
         });
 
         window.addEventListener('resize', () => {

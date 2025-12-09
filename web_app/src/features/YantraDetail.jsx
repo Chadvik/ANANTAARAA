@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { FileText, Box, BookOpen, ArrowLeft } from "lucide-react";
-import { useNavigate } from "react-router-dom";
 import { Download, FileText, Box, BookOpen, Settings, ArrowLeft, Target, Scissors } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { SpotlightCard } from "../components/ui/Shared";
 import { SimulationControls } from "../components/yantra/SimulationControls";
 import { ShankuControls } from "../components/yantra/ShankuControls";
