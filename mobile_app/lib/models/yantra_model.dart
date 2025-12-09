@@ -125,6 +125,26 @@ class YantraModel {
           accuracy: "1 Minute of Arc",
         ),
       ),
+      YantraModel(
+        id: 'digamsa',
+        name: "Digamsa Yantra",
+        subtitle: "Azimuth Aligner",
+        desc: "Dual-wall passageway with crosswires and thread alignment to fix stellar azimuths precisely.",
+        tags: ["Azimuth", "Alignment"],
+        img:
+            "https://upload.wikimedia.org/wikipedia/commons/9/9a/Digamsa_Yantra_Jantar_Mantar.jpg",
+        icon: Icons.explore_outlined,
+        time: "8 min sim",
+        baseShadow: 0.9,
+        baseAzimuth: 135,
+        details: YantraDetails(
+          theory: "Uses opposing walls and a central pillar to align a star, observer, and thread so their lines of sight coincide, yielding precise azimuth readings.",
+          formula: "Azimuth ≈ θ_thread ≈ θ_star when observer alignment error → 0",
+          dimensions: "Outer radius: 3.8m | Wall height: 1.95m",
+          materials: "Red sandstone, Marble inlays",
+          accuracy: "1–2 arcminutes (visual)",
+        ),
+      ),
     ];
   }
 }

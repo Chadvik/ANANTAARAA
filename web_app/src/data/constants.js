@@ -1,4 +1,4 @@
-import { Sun, Ruler, Gauge } from "lucide-react";
+import { Sun, Ruler, Gauge, Compass } from "lucide-react";
 
 export const COLORS = {
   bg: "#2D3E5F",
@@ -233,6 +233,69 @@ export const YANTRAS = [
       dimensions: "Height: Variable | Diameter: Variable",
       materials: "Stone, Masonry",
       accuracy: "2 Minutes",
+    },
+  },
+  {
+    id: "digamsa",
+    name: "Digamsa Yantra",
+    subtitle: "Azimuth Instrument",
+    desc: "A circular double-wall instrument with a central pillar and sighting knob that lets observers measure the azimuth of celestial bodies using a simple string alignment method.",
+    objective:
+      "To determine the azimuth of a celestial body by standing in the passageway, aligning the star vertically above the central knob, and sliding a string on the outer wall until it bisects the observer’s line of sight.",
+    tags: ["Azimuth", "Field Alignment"],
+    img: "https://upload.wikimedia.org/wikipedia/commons/5/56/Jantar_Mantar%2C_Jaipur_-_Digamsa_Yantra.jpg",
+    icon: Compass,
+    time: "10 min sim",
+    baseShadow: 0.9,
+    baseAzimuth: 120,
+    details: {
+      theory:
+        "The Digamsa Yantra uses concentric walls and a central knob to capture true azimuth. By aligning the observer opposite the star and sliding a cotton string on the outer wall until it bisects the star and knob, the azimuthal bearing is read directly from the graduated rim.",
+      formula:
+        "GEOMETRY (FIELD VALUES):\n" +
+        "- Pillar height h_k ≈ 1.0 m (knob at top center)\n" +
+        "- Inner wall radius r_i ≈ 2.3 m, height ≈ 1.0 m\n" +
+        "- Outer wall radius r_o ≈ 3.8 m, height ≈ 2.0 m\n" +
+        "- Passageway width w_p ≈ 0.6 m for sight line\n\n" +
+        "OBSERVATION STEPS (OFFICIAL METHOD):\n" +
+        "1) Stand in the passageway opposite the star.\n" +
+        "2) Align the star vertically above the central knob (sight line).\n" +
+        "3) Slide the cotton string on the outer wall until it bisects the star and knob.\n" +
+        "4) Read azimuth A at the graduation where the string is anchored.\n\n" +
+        "AZIMUTH MATH:\n" +
+        "- Let θ_s be the string anchor angle measured from North (clockwise).\n" +
+        "- Observer faces the star: θ_obs ≈ (θ_star + 180°) mod 360.\n" +
+        "- When sight and string coincide, azimuth of the body is A = θ_s (string angle).\n" +
+        "- Alignment quality can be checked via Δlook = |(θ_star - θ_obs - 180°)| and Δstring = |θ_s - θ_obs|.",
+      dimensions: "Outer Ø: 7.6m | Inner Ø: 4.6m | Pillar: 1m | Wall: 2m",
+      materials: "Red Sandstone, Marble scales, Cotton string",
+      accuracy: "Arcminutes (azimuth focus)",
+    },
+  },
+  {
+    id: "chakra",
+    name: "Chakra Yantra",
+    subtitle: "Equatorial Brass Rings",
+    desc: "Dual equatorial rings (Laghu & Vrihat) with a sighting tube to measure hour angle and declination along the celestial equator.",
+    objective:
+      "To read hour angle and declination of celestial bodies using intersecting brass rings aligned to the celestial equator, enabling timekeeping and coordinate measurement.",
+    tags: ["Hour Angle", "Declination"],
+    img: "https://upload.wikimedia.org/wikipedia/commons/6/6b/Chakra_Yantra_Jantar_Mantar.jpg",
+    icon: Compass,
+    time: "12 min sim",
+    baseShadow: 1.0,
+    baseAzimuth: 180,
+    details: {
+      theory:
+        "The Chakra Yantra uses two graduated equatorial rings with a rotatable sighting tube. Rotating the south plate sets the hour angle, while tilting the tube reads declination. The axis is tilted to local latitude so the ring plane coincides with the celestial equator.",
+      formula:
+        "HOUR ANGLE (H): rotation of south plate, degrees from local meridian (15° per hour).\n" +
+        "DECLINATION (δ): tube tilt read on the ring scale.\n" +
+        "TIME FROM H: Solar Time ≈ 12 + H/15.\n" +
+        "AXIS TILT: set to latitude φ so ring plane aligns with celestial equator.",
+      dimensions: "Dual rings; tilt = latitude φ; tube spans ring diameter",
+      materials: "Brass rings, stone base",
+      accuracy: "Minutes (hour angle) & arcminutes (declination)",
     },
   },
 ];

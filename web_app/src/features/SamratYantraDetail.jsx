@@ -154,12 +154,30 @@ export const SamratYantraDetail = ({ yantra, onBack }) => {
         longitude: 75.78,
         solarTime: solarTime,
         declination: declination,
+        guideType: 'general',
       };
       
       await generateYantraPDF(yantra, params);
     } catch (error) {
       console.error("Error generating PDF:", error);
       alert("Failed to generate PDF. Please try again.");
+    }
+  };
+
+  const handleDownloadConstructorGuide = async () => {
+    try {
+      const params = {
+        latitude,
+        longitude,
+        solarTime,
+        declination,
+        guideType: 'constructor',
+      };
+
+      await generateYantraPDF(yantra, params);
+    } catch (error) {
+      console.error("Error generating constructor PDF:", error);
+      alert("Failed to generate constructor guide. Please try again.");
     }
   };
 
@@ -413,17 +431,25 @@ export const SamratYantraDetail = ({ yantra, onBack }) => {
           </SpotlightCard>
 
           {/* Download Buttons */}
-          <div className="flex gap-3">
+          <div className="flex gap-3 flex-wrap">
             <button
               onClick={handleDownloadPDF}
-              className="flex-1 py-3 bg-[#1E293B] hover:bg-[#2D3E5F] border border-white/10 text-white rounded-xl transition-all flex items-center justify-center gap-2 font-bold text-sm"
+              className="flex-1 min-w-[180px] py-3 bg-[#1E293B] hover:bg-[#2D3E5F] border border-white/10 text-white rounded-xl transition-all flex items-center justify-center gap-2 font-bold text-sm"
             >
               <FileText size={16} />
               Download PDF
             </button>
             <button
+              onClick={handleDownloadConstructorGuide}
+              className="flex-1 min-w-[180px] py-3 bg-[#fbbf24] hover:bg-[#f59e0b] text-[#0f172a] rounded-xl transition-all flex items-center justify-center gap-2 font-bold text-sm shadow-md border border-transparent"
+              title="Download site-ready constructor build steps"
+            >
+              <Download size={16} />
+              Construction Guide
+            </button>
+            <button
               onClick={handleDownloadSTL}
-              className="flex-1 py-3 bg-[#1E293B] hover:bg-[#2D3E5F] border border-white/10 text-white rounded-xl transition-all flex items-center justify-center gap-2 font-bold text-sm"
+              className="flex-1 min-w-[180px] py-3 bg-[#1E293B] hover:bg-[#2D3E5F] border border-white/10 text-white rounded-xl transition-all flex items-center justify-center gap-2 font-bold text-sm"
             >
               <Box size={16} />
               Download 3D STL
