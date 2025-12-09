@@ -1,5 +1,11 @@
 import React, { useEffect, useRef, useState } from "react";
 
+const getPublicUrl = (file) => {
+  const base = (import.meta.env?.BASE_URL || "/").replace(/\/+$/, "");
+  const cleanFile = file.replace(/^\/+/, "");
+  return `${base}/${cleanFile}`;
+};
+
 export const YantraIllustration = ({ 
   yantraId, 
   solarTime, 
@@ -70,16 +76,16 @@ export const YantraIllustration = ({
 
   // Map yantra IDs to their HTML file paths
   const htmlFileMap = {
-    samrat: '/samrat_yantra_standalone.html',
-    shanku: '/shanku_illustration.html',
-    rama: '/rama_samrat_yantra.html',
-    nadi: '/nadi_valaya.html',
-    digamsa: '/digamsa_yantra.html',
-    chakra: '/chakra_yantra.html',
+    samrat: 'samrat_yantra_standalone.html',
+    shanku: 'shanku_illustration.html',
+    rama: 'rama_samrat_yantra.html',
+    nadi: 'nadi_valaya.html',
+    digamsa: 'digamsa_yantra.html',
+    chakra: 'chakra_yantra.html',
   };
 
   const [iframeLoaded, setIframeLoaded] = useState(false);
-  const iframeSrc = `${htmlFileMap[yantraId] || htmlFileMap.samrat}${showLocationPanel ? "" : "?mode=preview"}`;
+  const iframeSrc = `${getPublicUrl(htmlFileMap[yantraId] || htmlFileMap.samrat)}${showLocationPanel ? "" : "?mode=preview"}`;
 
   // Function to send parameters to iframe
   const sendParamsToIframe = () => {

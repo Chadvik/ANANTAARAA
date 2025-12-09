@@ -20,9 +20,9 @@ const MENU_ITEMS = {
     { path: "/scientist", icon: Atom, label: "Scientist Lab", color: COLORS.cyan },
     { path: "/planetary-motion", icon: Orbit, label: "Planetary Motion", color: "#38BDF8" },
     { path: "/scientist/yantra-comparison", icon: GitCompare, label: "Yantra Comparison", color: "#22D3EE" },
-    { path: "/samrat-yantra-3d", icon: Triangle, label: "Samrat Builder", color: "#FFBA4A" },
-    { path: "/rama-yantra-3d", icon: Cylinder, label: "Rama Builder", color: "#8B5CF6" },
-    { path: "/yantra-3d", icon: Box, label: "Shanku Builder", color: "#10B981" },
+    // { path: "/samrat-yantra-3d", icon: Triangle, label: "Samrat Builder", color: "#FFBA4A" },
+    // { path: "/rama-yantra-3d", icon: Cylinder, label: "Rama Builder", color: "#8B5CF6" },
+    // { path: "/yantra-3d", icon: Box, label: "Shanku Builder", color: "#10B981" },
   ],
   common: [
     {path: "/stellarium", icon: Globe, label: "Stellarium Sky", color: "#60A5FA" },
