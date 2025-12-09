@@ -12,6 +12,24 @@ const parseFormula = (formulaText) => {
 
   const lines = formulaText.split('\n').map(line => line.trim()).filter(line => line);
   
+  // Check if this is a complex multi-section formula (like Samrat Yantra)
+  // These have multiple section headers like "GNOMON DIMENSIONS:", "QUADRANT / DIAL DIMENSIONS:", etc.
+  const hasMultipleSections = /^[A-Z][A-Z\s/]+DIMENSIONS?:/i.test(formulaText) || 
+                             /^[A-Z][A-Z\s/]+CALCULATION:/i.test(formulaText) ||
+                             /^[A-Z][A-Z\s/]+CONVERSION:/i.test(formulaText) ||
+                             /^[A-Z][A-Z\s/]+COORDINATES:/i.test(formulaText) ||
+                             /^[A-Z][A-Z\s/]+CURVATURE:/i.test(formulaText);
+  
+  // If it's a complex multi-section formula, display it in full
+  if (hasMultipleSections) {
+    return {
+      mainFormula: formulaText,
+      variables: [],
+      hasStructure: false,
+      isComplexFormula: true,
+    };
+  }
+  
   // Check for structured format (with "Where:" or similar)
   const whereIndex = lines.findIndex(line => 
     /^(where|variables|definitions?|parameters?):?$/i.test(line)
@@ -76,11 +94,17 @@ export const FormulaDisplay = ({ formula, className = "" }) => {
     }
   };
 
+  // For complex formulas, don't show expandable sections - display full formula
   const isLongFormula = formula.length > 100 || parsed.variables.length > 3;
-  const shouldShowExpand = isLongFormula || parsed.variables.length > 0 || parsed.explanation;
+  const shouldShowExpand = !parsed.isComplexFormula && (isLongFormula || parsed.variables.length > 0 || parsed.explanation);
 
   // Format main formula for display (handle long lines)
-  const formatMainFormula = (formula) => {
+  const formatMainFormula = (formula, isComplex = false) => {
+    // For complex multi-section formulas, don't try to format them
+    if (isComplex) {
+      return formula;
+    }
+    
     // For very long single-line formulas, break at operators for better readability
     if (formula.length > 100 && !formula.includes('\n')) {
       // Smart breaking: preserve readability
@@ -95,7 +119,7 @@ export const FormulaDisplay = ({ formula, className = "" }) => {
     return formula;
   };
 
-  const formattedMain = formatMainFormula(parsed.mainFormula);
+  const formattedMain = formatMainFormula(parsed.mainFormula, parsed.isComplexFormula);
 
   return (
     <div className={`space-y-2 ${className}`}>
