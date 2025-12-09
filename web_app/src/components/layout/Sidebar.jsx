@@ -3,7 +3,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import {
   Compass, Atom, Star, Users, Globe, Triangle,
   Calendar, LogOut, User, ChevronLeft, ChevronRight, BookOpen,
-  GitCompare, Box, Cylinder, Orbit, Sparkles, GraduationCap
+  GitCompare, Box, Cylinder, Orbit, Sparkles, GraduationCap, Circle
 } from "lucide-react";
 import { MagneticButton, Levitating } from "../ui/Shared";
 import { COLORS } from "../../data/constants";
@@ -23,6 +23,7 @@ const MENU_ITEMS = {
     { path: "/samrat-yantra-3d", icon: Triangle, label: "Samrat Builder", color: "#FFBA4A" },
     { path: "/rama-yantra-3d", icon: Cylinder, label: "Rama Builder", color: "#8B5CF6" },
     { path: "/yantra-3d", icon: Box, label: "Shanku Builder", color: "#10B981" },
+    { path: "/nadi-valaya-3d", icon: Circle, label: "Nadi Valaya Builder", color: "#D4AF37" },
   ],
   common: [
     { path: "/stellarium", icon: Globe, label: "Stellarium Sky", color: "#60A5FA" },

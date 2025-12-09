@@ -48,10 +48,6 @@ export const YantraDetail = ({ yantra, onBack }) => {
   const [solarTime, setSolarTime] = useState(9.0);
   const [declination, setDeclination] = useState(0.0);
   
-  // Blueprint dimensions (for Samrat only)
-  const [blueprintHeight, setBlueprintHeight] = useState(15); // cm
-  const [blueprintRadius, setBlueprintRadius] = useState(12); // cm
-  
   // Shanku parameters
   const [latitude, setLatitude] = useState(26.92);
   const [longitude, setLongitude] = useState(75.78);
@@ -84,6 +80,11 @@ export const YantraDetail = ({ yantra, onBack }) => {
   const isShanku = yantra.id === "shanku";
   const isRama = yantra.id === "rama";
   const isNadi = yantra.id === "nadi";
+  
+  // Blueprint dimensions (shared, defaults vary by yantra type)
+  const [blueprintHeight, setBlueprintHeight] = useState(isSamrat ? 15 : 0); // cm (Samrat only)
+  const [blueprintRadius, setBlueprintRadius] = useState(isSamrat ? 12 : (isNadi ? 8 : 0)); // cm
+  const [blueprintLength, setBlueprintLength] = useState(isNadi ? 30 : 0); // cm (Nadi only)
 
   const calculationsMemo = useMemo(() => {
     if (isSamrat) {
@@ -257,12 +258,21 @@ export const YantraDetail = ({ yantra, onBack }) => {
   };
 
   const handleOpenBlueprint = () => {
-    const params = new URLSearchParams({
-      lat: latitude.toFixed(1),
-      height: blueprintHeight.toString(),
-      radius: blueprintRadius.toString(),
-    });
-    navigate(`/samrat-yantra-blueprint?${params.toString()}`);
+    if (isSamrat) {
+      const params = new URLSearchParams({
+        lat: latitude.toFixed(1),
+        height: blueprintHeight.toString(),
+        radius: blueprintRadius.toString(),
+      });
+      navigate(`/samrat-yantra-blueprint?${params.toString()}`);
+    } else if (isNadi) {
+      const params = new URLSearchParams({
+        lat: latitude.toFixed(1),
+        radius: blueprintRadius.toString(),
+        length: blueprintLength.toString(),
+      });
+      navigate(`/nadi-valaya-blueprint?${params.toString()}`);
+    }
   };
 
   const analysisContext = useMemo(
@@ -328,7 +338,7 @@ export const YantraDetail = ({ yantra, onBack }) => {
           
           {/* Downloads in Header */}
           <div className="flex flex-row md:flex-col gap-2 w-full md:w-auto md:min-w-[200px]">
-            {isSamrat && (
+            {(isSamrat || isNadi) && (
               <button
                 onClick={handleOpenBlueprint}
                 className="flex-1 md:flex-none px-4 py-2.5 rounded-xl bg-[#f59e0b] hover:bg-[#d97706] text-[#0f172a] flex items-center justify-center gap-2 text-sm font-bold transition-all shadow-lg hover:shadow-xl hover:scale-105"
@@ -359,8 +369,8 @@ export const YantraDetail = ({ yantra, onBack }) => {
         </div>
       </header>
 
-      {/* Blueprint Dimensions Input - Only for Samrat */}
-      {isSamrat && (
+      {/* Blueprint Dimensions Input - For Samrat and Nadi */}
+      {(isSamrat || isNadi) && (
         <div className="relative z-10 px-6 md:px-12 pb-4">
           <div className="bg-[#1E293B]/50 border border-white/10 rounded-lg px-4 py-3">
             <div className="flex flex-wrap items-center gap-4 md:gap-6">
@@ -368,30 +378,62 @@ export const YantraDetail = ({ yantra, onBack }) => {
                 <span className="text-xs text-white/50 uppercase tracking-widest font-bold">Blueprint Dimensions:</span>
               </div>
               <div className="flex items-center gap-4">
-                <div className="flex items-center gap-2">
-                  <label className="text-xs text-white/50">Height (cm):</label>
-                  <input
-                    type="number"
-                    value={blueprintHeight}
-                    onChange={(e) => setBlueprintHeight(parseFloat(e.target.value) || 15)}
-                    min="5"
-                    max="50"
-                    step="1"
-                    className="w-20 bg-[#0f172a] border border-white/10 rounded px-2 py-1 text-sm font-mono text-[#06B6D4] outline-none focus:border-[#06B6D4]"
-                  />
-                </div>
-                <div className="flex items-center gap-2">
-                  <label className="text-xs text-white/50">Radius (cm):</label>
-                  <input
-                    type="number"
-                    value={blueprintRadius}
-                    onChange={(e) => setBlueprintRadius(parseFloat(e.target.value) || 12)}
-                    min="5"
-                    max="30"
-                    step="1"
-                    className="w-20 bg-[#0f172a] border border-white/10 rounded px-2 py-1 text-sm font-mono text-[#06B6D4] outline-none focus:border-[#06B6D4]"
-                  />
-                </div>
+                {isSamrat && (
+                  <>
+                    <div className="flex items-center gap-2">
+                      <label className="text-xs text-white/50">Height (cm):</label>
+                      <input
+                        type="number"
+                        value={blueprintHeight}
+                        onChange={(e) => setBlueprintHeight(parseFloat(e.target.value) || 15)}
+                        min="5"
+                        max="50"
+                        step="1"
+                        className="w-20 bg-[#0f172a] border border-white/10 rounded px-2 py-1 text-sm font-mono text-[#06B6D4] outline-none focus:border-[#06B6D4]"
+                      />
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <label className="text-xs text-white/50">Radius (cm):</label>
+                      <input
+                        type="number"
+                        value={blueprintRadius}
+                        onChange={(e) => setBlueprintRadius(parseFloat(e.target.value) || 12)}
+                        min="5"
+                        max="30"
+                        step="1"
+                        className="w-20 bg-[#0f172a] border border-white/10 rounded px-2 py-1 text-sm font-mono text-[#06B6D4] outline-none focus:border-[#06B6D4]"
+                      />
+                    </div>
+                  </>
+                )}
+                {isNadi && (
+                  <>
+                    <div className="flex items-center gap-2">
+                      <label className="text-xs text-white/50">Radius (cm):</label>
+                      <input
+                        type="number"
+                        value={blueprintRadius}
+                        onChange={(e) => setBlueprintRadius(parseFloat(e.target.value) || 8)}
+                        min="5"
+                        max="20"
+                        step="0.5"
+                        className="w-20 bg-[#0f172a] border border-white/10 rounded px-2 py-1 text-sm font-mono text-[#06B6D4] outline-none focus:border-[#06B6D4]"
+                      />
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <label className="text-xs text-white/50">Length (cm):</label>
+                      <input
+                        type="number"
+                        value={blueprintLength}
+                        onChange={(e) => setBlueprintLength(parseFloat(e.target.value) || 30)}
+                        min="15"
+                        max="60"
+                        step="1"
+                        className="w-20 bg-[#0f172a] border border-white/10 rounded px-2 py-1 text-sm font-mono text-[#06B6D4] outline-none focus:border-[#06B6D4]"
+                      />
+                    </div>
+                  </>
+                )}
                 <div className="text-xs text-white/40">
                   Uses current latitude: {latitude.toFixed(1)}°
                 </div>

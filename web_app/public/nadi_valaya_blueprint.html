@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nadi Valaya Yantra: Custom Model Generator</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;700&family=Inter:wght@400;600&display=swap');
+        
+        :root {
+            --primary: #b91c1c; /* Brick Red */
+            --secondary: #1e293b; /* Slate */
+            --accent: #d4af37; /* Gold */
+            --bg: #f8fafc;
+            --panel: #ffffff;
+        }
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background: var(--bg); 
+            color: var(--secondary);
+            margin: 0; padding: 40px 20px;
+        }
+        .container { 
+            max-width: 1100px; 
+            margin: 0 auto; 
+            background: var(--panel); 
+            border-radius: 16px; 
+            box-shadow: 0 10px 40px rgba(0,0,0,0.05); 
+            overflow: hidden;
+        }
+        header {
+            background: var(--secondary);
+            color: white;
+            padding: 30px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        h1 { 
+            font-family: 'Space Grotesk', sans-serif; 
+            margin: 0; 
+            font-size: 1.8rem; 
+            letter-spacing: -0.02em; 
+        }
+        
+        .badge {
+            background: var(--accent);
+            color: #000;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        
+        .controls { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); 
+            gap: 24px; 
+            padding: 30px 40px; 
+            background: #fff7ed; 
+            border-bottom: 1px solid #fed7aa;
+        }
+        
+        .input-group label { 
+            display: block; 
+            font-size: 0.75rem; 
+            text-transform: uppercase; 
+            letter-spacing: 0.05em; 
+            color: #9a3412; 
+            margin-bottom: 8px; 
+            font-weight: 700;
+        }
+        
+        .input-group input { 
+            width: 100%; 
+            padding: 12px; 
+            border: 2px solid #fdba74; 
+            border-radius: 8px; 
+            font-size: 1.1rem; 
+            font-family: 'Space Grotesk', monospace; 
+            transition: all 0.2s;
+            background: white;
+        }
+        
+        .input-group input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.1);
+        }
+
+        .formula-box {
+            background: #f1f5f9;
+            border-left: 4px solid var(--primary);
+            padding: 16px;
+            margin: 16px 0;
+            border-radius: 4px;
+            font-family: 'Space Grotesk', monospace;
+        }
+        .formula-box .formula-title {
+            font-weight: 700;
+            color: var(--secondary);
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+        }
+        .formula-box .formula {
+            color: var(--primary);
+            font-size: 1.1rem;
+            margin: 4px 0;
+        }
+        .formula-box .formula-desc {
+            color: #64748b;
+            font-size: 0.85rem;
+            margin-top: 8px;
+            font-style: italic;
+        }
+
+        .content-area { padding: 40px; }
+        
+        .blueprint-card { 
+            border: 2px dashed #cbd5e1; 
+            border-radius: 12px; 
+            padding: 30px; 
+            margin-bottom: 40px; 
+            position: relative; 
+            background: white;
+            transition: border-color 0.3s;
+        }
+        
+        .blueprint-card:hover { border-color: var(--primary); }
+        .card-label { 
+            position: absolute; 
+            top: -14px; 
+            left: 24px; 
+            background: var(--secondary); 
+            color: white; 
+            padding: 4px 16px; 
+            border-radius: 4px; 
+            font-family: 'Space Grotesk', sans-serif; 
+            font-weight: 700; 
+            font-size: 0.9rem;
+        }
+        .instruction-text {
+            color: #64748b;
+            margin-bottom: 20px;
+            line-height: 1.5;
+            font-size: 0.95rem;
+        }
+        svg { width: 100%; height: auto; overflow: visible; }
+        
+        .cut-line { stroke: #334155; stroke-width: 1.5; fill: none; stroke-dasharray: 6,4; }
+        .solid-line { stroke: #0f172a; stroke-width: 3; fill: none; stroke-linecap: round; }
+        .fold-line { stroke: #3b82f6; stroke-width: 1.5; fill: none; stroke-dasharray: 3,2; }
+        .glue-area { fill: url(#diagonalHatch); stroke: #b91c1c; stroke-width: 1; opacity: 0.3; }
+        .dim-text { font-size: 11px; fill: #b91c1c; font-family: 'Space Grotesk', monospace; font-weight: 700; }
+        .formula-text { font-size: 10px; fill: #0284c7; font-family: 'Inter', sans-serif; font-weight: 600; }
+        
+        .assembly-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        .step-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 20px;
+        }
+        .step-num {
+            display: inline-block;
+            background: var(--primary);
+            color: white;
+            width: 24px; height: 24px;
+            border-radius: 50%;
+            text-align: center;
+            line-height: 24px;
+            font-size: 0.8rem;
+            margin-right: 8px;
+            font-weight: bold;
+        }
+
+        @media print {
+            body { padding: 0; background: white; }
+            .container { box-shadow: none; width: 100%; }
+            .controls, header { display: none; }
+            .blueprint-card { border: 1px solid #000; break-inside: avoid; }
+        }
+    </style>
+</head>
+<body>
+<svg style="position: absolute; width: 0; height: 0; overflow: hidden;" version="1.1" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<pattern id="diagonalHatch" width="10" height="10" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
+<line x1="0" y1="0" x2="0" y2="10" style="stroke:#b91c1c; stroke-width:1" />
+</pattern>
+</defs>
+</svg>
+<div class="container">
+    <header>
+        <div>
+            <h1>Nadi Valaya Yantra Builder</h1>
+            <div style="font-size: 0.85rem; opacity: 0.8; margin-top: 4px;">Equinoctial Dial Papercraft Generator</div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px;">
+            <div class="badge" id="location-badge">Custom Edition</div>
+            <button id="pdf-download-btn" onclick="downloadPDF()" style="background: var(--accent); color: #000; border: none; padding: 8px 16px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.85rem; display: flex; align-items: center; gap: 6px; transition: all 0.2s;">
+                <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M8.5 6.5a.5.5 0 0 0-1 0v3.793L6.354 9.146a.5.5 0 1 0-.708.708l2 2a.5.5 0 0 0 .708 0l2-2a.5.5 0 0 0-.708-.708L8.5 10.293V6.5z"/><path d="M14 14V4.5L9.5 0H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2zM9.5 3A1.5 1.5 0 0 0 11 4.5h2V14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1h5.5v2z"/></svg>
+                Download PDF
+            </button>
+        </div>
+    </header>
+    <div class="controls">
+        <div class="input-group">
+            <label>Latitude (°)</label>
+            <input type="number" id="lat" value="26.9" step="0.1" oninput="updateBlueprints()">
+        </div>
+        <div class="input-group">
+            <label>Drum Radius (cm)</label>
+            <input type="number" id="radius" value="8" step="0.5" oninput="updateBlueprints()">
+        </div>
+        <div class="input-group">
+            <label>Drum Length (cm)</label>
+            <input type="number" id="length" value="30" step="1" oninput="updateBlueprints()">
+        </div>
+    </div>
+    <div class="content-area">
+        <!-- PART A: BASE PLATFORM -->
+        <div class="blueprint-card">
+            <div class="card-label">PART A: Base Platform</div>
+            <p class="instruction-text">Cut from <b>thick cardboard</b>. This supports the entire instrument.</p>
+            
+            <div class="formula-box">
+                <div class="formula-title">Mathematical Formulas:</div>
+                <div class="formula">Base Width = Drum Length + 4 cm</div>
+                <div class="formula-desc">Extra width for stability</div>
+                <div class="formula" style="margin-top: 8px;">Base Height = 14 cm (Standard)</div>
+                <div class="formula-desc">Height adjusted for proper viewing angle</div>
+            </div>
+
+            <svg id="svg-base" viewBox="-50 -50 500 200"></svg>
+        </div>
+
+        <!-- PART B: DRUM CYLINDER -->
+        <div class="blueprint-card">
+            <div class="card-label">PART B: Main Drum Cylinder</div>
+            <p class="instruction-text">Cut from <b>flexible cardboard</b>. This will be rolled into a cylinder and sheared.</p>
+            
+            <div class="formula-box">
+                <div class="formula-title">Mathematical Formulas:</div>
+                <div class="formula">Circumference = 2 × π × R</div>
+                <div class="formula-desc">R = Drum Radius</div>
+                <div class="formula" style="margin-top: 8px;">Shear Factor = tan(λ)</div>
+                <div class="formula-desc">Latitude determines the shear angle for equinoctial alignment</div>
+                <div class="formula" style="margin-top: 8px;">Length = Drum Length</div>
+                <div class="formula-desc">Horizontal length of the cylinder</div>
+            </div>
+
+            <svg id="svg-drum" viewBox="-50 -50 800 300"></svg>
+        </div>
+
+        <!-- PART C: NORTH DIAL FACE -->
+        <div class="blueprint-card">
+            <div class="card-label">PART C: North Dial Face</div>
+            <p class="instruction-text">Cut from <b>white paper</b>. This is the northern equinoctial dial.</p>
+            
+            <div class="formula-box">
+                <div class="formula-title">Mathematical Formulas:</div>
+                <div class="formula">Dial Radius = Drum Radius</div>
+                <div class="formula-desc">Matches the cylinder cross-section</div>
+                <div class="formula" style="margin-top: 8px;">Ellipse Scale = 1 / cos(λ)</div>
+                <div class="formula-desc">Dial appears as ellipse when viewed from tilted cylinder</div>
+                <div class="formula" style="margin-top: 8px;">Hour Marks: 15° per hour</div>
+                <div class="formula-desc">360° divided into 24 hours = 15° per hour</div>
+            </div>
+
+            <svg id="svg-north-dial" viewBox="-50 -50 400 400"></svg>
+        </div>
+
+        <!-- PART D: SOUTH DIAL FACE -->
+        <div class="blueprint-card">
+            <div class="card-label">PART D: South Dial Face</div>
+            <p class="instruction-text">Cut from <b>white paper</b>. This is the southern equinoctial dial.</p>
+            
+            <div class="formula-box">
+                <div class="formula-title">Mathematical Formulas:</div>
+                <div class="formula">Dial Radius = Drum Radius</div>
+                <div class="formula-desc">Same as North dial</div>
+                <div class="formula" style="margin-top: 8px;">Rotation: 180° from North</div>
+                <div class="formula-desc">South face is opposite to North face</div>
+            </div>
+
+            <svg id="svg-south-dial" viewBox="-50 -50 400 400"></svg>
+        </div>
+
+        <!-- PART E: GNOMONS -->
+        <div class="blueprint-card">
+            <div class="card-label">PART E: Gnomon Pins</div>
+            <p class="instruction-text">Cut <b>2 copies</b> from thin metal wire or stiff cardboard tubes.</p>
+            
+            <div class="formula-box">
+                <div class="formula-title">Mathematical Formulas:</div>
+                <div class="formula">Gnomon Length = 5 cm (Standard)</div>
+                <div class="formula-desc">Length of shadow-casting pin</div>
+                <div class="formula" style="margin-top: 8px;">Gnomon Diameter = 0.16 cm</div>
+                <div class="formula-desc">Thin pin for precise shadow</div>
+                <div class="formula" style="margin-top: 8px;">Position: Perpendicular to dial face</div>
+                <div class="formula-desc">Pin extends outward from center of each dial</div>
+            </div>
+
+            <svg id="svg-gnomon" viewBox="-50 -50 300 200"></svg>
+        </div>
+
+        <!-- PART F: ASSEMBLY GUIDE -->
+        <div class="blueprint-card" style="background: #fff; border-color: var(--primary);">
+            <div class="card-label" style="background: var(--primary);">PART F: Assembly Guide</div>
+            <p class="instruction-text">Follow these steps to assemble the Nadi Valaya Yantra.</p>
+            
+            <div class="assembly-grid">
+                <div class="step-card">
+                    <div><span class="step-num">1</span> <b>Build Base</b></div>
+                    <div style="font-size: 0.8rem; color: #64748b; margin-bottom: 10px;">Assemble Part A base platform.</div>
+                    <div class="formula-box" style="margin: 10px 0; padding: 8px; font-size: 0.75rem;">
+                        <div class="formula" style="font-size: 0.85rem;">Verify: Width = Length + 4 cm</div>
+                    </div>
+                    <svg id="svg-step1" viewBox="0 0 200 150"></svg>
+                </div>
+                
+                <div class="step-card">
+                    <div><span class="step-num">2</span> <b>Roll Cylinder</b></div>
+                    <div style="font-size: 0.8rem; color: #64748b; margin-bottom: 10px;">Roll Part B into cylinder. Glue seam.</div>
+                    <div class="formula-box" style="margin: 10px 0; padding: 8px; font-size: 0.75rem;">
+                        <div class="formula" style="font-size: 0.85rem;">Circumference = 2πR</div>
+                    </div>
+                    <svg id="svg-step2" viewBox="0 0 200 150"></svg>
+                </div>
+
+                <div class="step-card">
+                    <div><span class="step-num">3</span> <b>Shear Cylinder</b></div>
+                    <div style="font-size: 0.8rem; color: #64748b; margin-bottom: 10px;">Tilt cylinder by latitude angle.</div>
+                    <div class="formula-box" style="margin: 10px 0; padding: 8px; font-size: 0.75rem;">
+                        <div class="formula" style="font-size: 0.85rem;">Tilt = λ (Latitude)</div>
+                    </div>
+                    <svg id="svg-step3" viewBox="0 0 200 150"></svg>
+                </div>
+
+                <div class="step-card">
+                    <div><span class="step-num">4</span> <b>Attach Dials</b></div>
+                    <div style="font-size: 0.8rem; color: #64748b; margin-bottom: 10px;">Glue Part C (North) and Part D (South) to ends.</div>
+                    <div class="formula-box" style="margin: 10px 0; padding: 8px; font-size: 0.75rem;">
+                        <div class="formula" style="font-size: 0.85rem;">Ellipse Scale = 1/cos(λ)</div>
+                    </div>
+                    <svg id="svg-step4" viewBox="0 0 200 150"></svg>
+                </div>
+
+                <div class="step-card">
+                    <div><span class="step-num">5</span> <b>Insert Gnomons</b></div>
+                    <div style="font-size: 0.8rem; color: #64748b; margin-bottom: 10px;">Insert Part E pins perpendicular to each dial center.</div>
+                    <div class="formula-box" style="margin: 10px 0; padding: 8px; font-size: 0.75rem;">
+                        <div class="formula" style="font-size: 0.85rem;">Pin ⊥ Dial Face</div>
+                    </div>
+                    <svg id="svg-step5" viewBox="0 0 200 150"></svg>
+                </div>
+
+                <div class="step-card">
+                    <div><span class="step-num">6</span> <b>Mount on Base</b></div>
+                    <div style="font-size: 0.8rem; color: #64748b; margin-bottom: 10px;">Secure cylinder to base at correct tilt angle.</div>
+                    <div class="formula-box" style="margin: 10px 0; padding: 8px; font-size: 0.75rem;">
+                        <div class="formula" style="font-size: 0.85rem;">Angle = λ from horizontal</div>
+                    </div>
+                    <svg id="svg-step6" viewBox="0 0 200 150"></svg>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    function toRad(deg) { return deg * Math.PI / 180; }
+    function toDeg(rad) { return rad * 180 / Math.PI; }
+    
+    function drawLine(svg, x1, y1, x2, y2, type="solid", color) {
+        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        line.setAttribute("x1", x1); line.setAttribute("y1", y1);
+        line.setAttribute("x2", x2); line.setAttribute("y2", y2);
+        
+        let cls = "solid-line";
+        if(type === "cut") cls = "cut-line";
+        if(type === "fold") cls = "fold-line";
+        
+        line.setAttribute("class", cls);
+        if(color) { line.style.stroke = color; }
+        svg.appendChild(line);
+    }
+    
+    function drawRect(svg, x, y, w, h, cls="glue-area") {
+        const r = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        r.setAttribute("x", x); r.setAttribute("y", y);
+        r.setAttribute("width", w); r.setAttribute("height", h);
+        r.setAttribute("class", cls);
+        svg.appendChild(r);
+    }
+    
+    function drawCircle(svg, cx, cy, r, type="cut") {
+        const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        circle.setAttribute("cx", cx);
+        circle.setAttribute("cy", cy);
+        circle.setAttribute("r", r);
+        circle.setAttribute("class", type === "cut" ? "cut-line" : "solid-line");
+        circle.setAttribute("fill", "none");
+        svg.appendChild(circle);
+    }
+    
+    function drawText(svg, x, y, text, rotate=0, color="#b91c1c", size, className="dim-text") {
+        const txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        txt.setAttribute("x", x); txt.setAttribute("y", y);
+        txt.setAttribute("class", className);
+        if(color) txt.style.fill = color;
+        if(size) txt.style.fontSize = size;
+        if(rotate) txt.setAttribute("transform", `rotate(${rotate} ${x} ${y})`);
+        txt.textContent = text;
+        svg.appendChild(txt);
+    }
+
+    function updateBlueprints() {
+        const lat = parseFloat(document.getElementById('lat').value);
+        const R = parseFloat(document.getElementById('radius').value); 
+        const L = parseFloat(document.getElementById('length').value); 
+        const scale = 10; 
+        
+        const locations = {
+            26.9: "Jaipur Edition",
+            28.6: "Delhi Edition",
+            23.2: "Ujjain Edition",
+            16.3: "Guntur Edition"
+        };
+        document.getElementById('location-badge').textContent = locations[lat] || "Custom Edition";
+
+        const latRad = toRad(lat);
+        const circumference = 2 * Math.PI * R;
+        const baseWidth = L + 4;
+        const baseHeight = 14;
+        
+        // --- PART A: BASE ---
+        const svgBase = document.getElementById('svg-base');
+        svgBase.innerHTML = '';
+        const bX = 50, bY = 150;
+        const baseRect = {x: bX, y: bY - baseHeight*scale, w: baseWidth*scale, h: baseHeight*scale};
+        
+        drawLine(svgBase, baseRect.x, baseRect.y, baseRect.x + baseRect.w, baseRect.y, "cut");
+        drawLine(svgBase, baseRect.x + baseRect.w, baseRect.y, baseRect.x + baseRect.w, baseRect.y + baseRect.h, "cut");
+        drawLine(svgBase, baseRect.x + baseRect.w, baseRect.y + baseRect.h, baseRect.x, baseRect.y + baseRect.h, "cut");
+        drawLine(svgBase, baseRect.x, baseRect.y + baseRect.h, baseRect.x, baseRect.y, "cut");
+        
+        drawText(svgBase, baseRect.x + baseRect.w/2, baseRect.y - 10, `Width: ${baseWidth} cm`);
+        drawText(svgBase, baseRect.x - 30, baseRect.y + baseRect.h/2, `Height: ${baseHeight} cm`, -90);
+        
+        // --- PART B: DRUM CYLINDER (Unrolled) ---
+        const svgDrum = document.getElementById('svg-drum');
+        svgDrum.innerHTML = '';
+        const dX = 50, dY = 150;
+        const drumW = circumference * scale;
+        const drumH = L * scale;
+        
+        // Main rectangle
+        drawLine(svgDrum, dX, dY, dX + drumW, dY, "cut");
+        drawLine(svgDrum, dX + drumW, dY, dX + drumW, dY + drumH, "cut");
+        drawLine(svgDrum, dX + drumW, dY + drumH, dX, dY + drumH, "cut");
+        drawLine(svgDrum, dX, dY + drumH, dX, dY, "fold"); // Fold line
+        
+        // Glue tab
+        const tabW = 20;
+        drawRect(svgDrum, dX - tabW, dY, tabW, drumH, "glue-area");
+        drawLine(svgDrum, dX - tabW, dY, dX, dY, "cut");
+        drawLine(svgDrum, dX - tabW, dY + drumH, dX, dY + drumH, "cut");
+        drawText(svgDrum, dX - tabW/2, dY + drumH/2, "GLUE", -90, "#999");
+        
+        // Shear guide lines
+        const shear = L * Math.tan(latRad);
+        drawLine(svgDrum, dX, dY, dX + shear*scale, dY + drumH, "fold", "#3b82f6");
+        drawText(svgDrum, dX + shear*scale/2, dY + drumH/2 + 15, `Shear: ${shear.toFixed(1)} cm`, 0, "#3b82f6", 9);
+        
+        drawText(svgDrum, dX + drumW/2, dY - 10, `Circumference: ${circumference.toFixed(1)} cm`);
+        drawText(svgDrum, dX + drumW/2, dY + drumH + 20, `Length: ${L} cm`);
+        
+        // --- PART C: NORTH DIAL ---
+        const svgNorth = document.getElementById('svg-north-dial');
+        svgNorth.innerHTML = '';
+        const nX = 200, nY = 200;
+        const dialR = R * scale;
+        
+        drawCircle(svgNorth, nX, nY, dialR, "cut");
+        
+        // Hour marks
+        for(let i=0; i<24; i++) {
+            const angle = (i * 15 - 90) * Math.PI / 180;
+            const x1 = nX + dialR * 0.9 * Math.cos(angle);
+            const y1 = nY + dialR * 0.9 * Math.sin(angle);
+            const x2 = nX + dialR * Math.cos(angle);
+            const y2 = nY + dialR * Math.sin(angle);
+            drawLine(svgNorth, x1, y1, x2, y2, "solid");
+            
+            if(i % 3 === 0) {
+                const hour = i === 0 ? 12 : i/3;
+                drawText(svgNorth, nX + dialR * 0.75 * Math.cos(angle), nY + dialR * 0.75 * Math.sin(angle), hour.toString(), 0, "#333", 8);
+            }
+        }
+        
+        drawText(svgNorth, nX, nY - dialR - 15, `North Dial - Radius: ${R} cm`);
+        drawText(svgNorth, nX, nY - dialR - 30, `Ellipse Scale: ${(1/Math.cos(latRad)).toFixed(2)}`, 0, "#0284c7", 9, "formula-text");
+        
+        // --- PART D: SOUTH DIAL ---
+        const svgSouth = document.getElementById('svg-south-dial');
+        svgSouth.innerHTML = '';
+        const sX = 200, sY = 200;
+        
+        drawCircle(svgSouth, sX, sY, dialR, "cut");
+        
+        // Hour marks (rotated 180°)
+        for(let i=0; i<24; i++) {
+            const angle = (i * 15 - 90 + 180) * Math.PI / 180;
+            const x1 = sX + dialR * 0.9 * Math.cos(angle);
+            const y1 = sY + dialR * 0.9 * Math.sin(angle);
+            const x2 = sX + dialR * Math.cos(angle);
+            const y2 = sY + dialR * Math.sin(angle);
+            drawLine(svgSouth, x1, y1, x2, y2, "solid");
+            
+            if(i % 3 === 0) {
+                const hour = i === 0 ? 12 : i/3;
+                drawText(svgSouth, sX + dialR * 0.75 * Math.cos(angle), sY + dialR * 0.75 * Math.sin(angle), hour.toString(), 0, "#333", 8);
+            }
+        }
+        
+        drawText(svgSouth, sX, sY - dialR - 15, `South Dial - Radius: ${R} cm`);
+        drawText(svgSouth, sX, sY - dialR - 30, `Rotated 180° from North`, 0, "#0284c7", 9, "formula-text");
+        
+        // --- PART E: GNOMON ---
+        const svgGnomon = document.getElementById('svg-gnomon');
+        svgGnomon.innerHTML = '';
+        const gX = 50, gY = 100;
+        const gnomonLen = 5 * scale;
+        const gnomonDia = 0.16 * scale;
+        
+        // Pin shape (cylinder unrolled)
+        const pinRect = {x: gX, y: gY, w: gnomonDia, h: gnomonLen};
+        drawLine(svgGnomon, pinRect.x, pinRect.y, pinRect.x + pinRect.w, pinRect.y, "cut");
+        drawLine(svgGnomon, pinRect.x + pinRect.w, pinRect.y, pinRect.x + pinRect.w, pinRect.y + pinRect.h, "cut");
+        drawLine(svgGnomon, pinRect.x + pinRect.w, pinRect.y + pinRect.h, pinRect.x, pinRect.y + pinRect.h, "cut");
+        drawLine(svgGnomon, pinRect.x, pinRect.y + pinRect.h, pinRect.x, pinRect.y, "cut");
+        
+        drawText(svgGnomon, pinRect.x + pinRect.w/2, pinRect.y - 10, `Diameter: 0.16 cm`);
+        drawText(svgGnomon, pinRect.x - 30, pinRect.y + pinRect.h/2, `Length: 5 cm`, -90);
+        drawText(svgGnomon, pinRect.x + pinRect.w + 10, pinRect.y + pinRect.h/2, `Cut 2 copies`, 0, "#999", 9);
+        
+        // Assembly steps (simplified visuals)
+        const steps = [
+            {id: 'svg-step1', desc: 'Base'},
+            {id: 'svg-step2', desc: 'Cylinder'},
+            {id: 'svg-step3', desc: 'Shear'},
+            {id: 'svg-step4', desc: 'Dials'},
+            {id: 'svg-step5', desc: 'Pins'},
+            {id: 'svg-step6', desc: 'Mount'}
+        ];
+        
+        steps.forEach((step, idx) => {
+            const svg = document.getElementById(step.id);
+            if(svg) {
+                svg.innerHTML = '';
+                const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+                rect.setAttribute("x", 20);
+                rect.setAttribute("y", 20);
+                rect.setAttribute("width", "160");
+                rect.setAttribute("height", "110");
+                rect.setAttribute("fill", "#f1f5f9");
+                rect.setAttribute("stroke", "#cbd5e1");
+                rect.setAttribute("stroke-width", "2");
+                svg.appendChild(rect);
+                drawText(svg, 100, 80, step.desc, 0, "#64748b", 12);
+            }
+        });
+    }
+
+    // PDF Download Function
+    window.downloadPDF = async function() {
+        try {
+            const html2canvasScript = document.createElement('script');
+            html2canvasScript.src = 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
+            document.head.appendChild(html2canvasScript);
+            
+            const jsPDFScript = document.createElement('script');
+            jsPDFScript.src = 'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js';
+            document.head.appendChild(jsPDFScript);
+            
+            await Promise.all([
+                new Promise((resolve) => { html2canvasScript.onload = resolve; }),
+                new Promise((resolve) => { jsPDFScript.onload = resolve; })
+            ]);
+            
+            const container = document.querySelector('.container');
+            if (!container) {
+                alert('Content not found');
+                return;
+            }
+            
+            const btn = document.getElementById('pdf-download-btn');
+            if (btn) {
+                const originalText = btn.innerHTML;
+                btn.innerHTML = '<svg width="16" height="16" style="animation: spin 1s linear infinite;" fill="currentColor" viewBox="0 0 16 16"><path d="M11.534 7h3.932a.25.25 0 0 1 .192.41l-1.966 2.36a.25.25 0 0 1-.384 0l-1.966-2.36a.25.25 0 0 1 .192-.41zm-11 2h3.932a.25.25 0 0 0 .192-.41L2.692 6.23a.25.25 0 0 0-.384 0L.342 8.59A.25.25 0 0 0 .534 9z"/><path fill-rule="evenodd" d="M8 3c-1.552 0-2.94.707-3.857 1.818a.5.5 0 1 1-.771-.636A6.002 6.002 0 0 1 13.917 7H12.9A5.002 5.002 0 0 0 8 3zM3.1 9a5.002 5.002 0 0 0 8.757 2.182.5.5 0 1 1 .771.636A6.002 6.002 0 0 1 2.083 9H3.1z"/></svg> Generating...';
+                btn.disabled = true;
+            }
+            
+            const canvas = await window.html2canvas(container, {
+                scale: 2,
+                useCORS: true,
+                backgroundColor: '#ffffff',
+                logging: false,
+            });
+            
+            const imgData = canvas.toDataURL('image/png');
+            const imgWidth = canvas.width;
+            const imgHeight = canvas.height;
+            const pdfWidth = 210;
+            const pdfHeight = (imgHeight * pdfWidth) / imgWidth;
+            
+            const pdf = new window.jspdf.jsPDF('p', 'mm', 'a4');
+            const pageHeight = 297;
+            let heightLeft = pdfHeight;
+            let position = 0;
+            
+            pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, pdfHeight);
+            heightLeft -= pageHeight;
+            
+            while (heightLeft > 0) {
+                position = heightLeft - pdfHeight;
+                pdf.addPage();
+                pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, pdfHeight);
+                heightLeft -= pageHeight;
+            }
+            
+            const lat = document.getElementById('lat').value;
+            const radius = document.getElementById('radius').value;
+            const length = document.getElementById('length').value;
+            const filename = `nadi_valaya_blueprint_${lat}deg_${radius}cm_${length}cm.pdf`;
+            
+            pdf.save(filename);
+            
+            if (btn) {
+                btn.innerHTML = '<svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M8.5 6.5a.5.5 0 0 0-1 0v3.793L6.354 9.146a.5.5 0 1 0-.708.708l2 2a.5.5 0 0 0 .708 0l2-2a.5.5 0 0 0-.708-.708L8.5 10.293V6.5z"/><path d="M14 14V4.5L9.5 0H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2zM9.5 3A1.5 1.5 0 0 0 11 4.5h2V14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1h5.5v2z"/></svg> Download PDF';
+                btn.disabled = false;
+            }
+        } catch (error) {
+            console.error('PDF generation error:', error);
+            alert('Failed to generate PDF. Please try using the browser Print option (Ctrl+P) and save as PDF.');
+            const btn = document.getElementById('pdf-download-btn');
+            if (btn) {
+                btn.innerHTML = '<svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M8.5 6.5a.5.5 0 0 0-1 0v3.793L6.354 9.146a.5.5 0 1 0-.708.708l2 2a.5.5 0 0 0 .708 0l2-2a.5.5 0 0 0-.708-.708L8.5 10.293V6.5z"/><path d="M14 14V4.5L9.5 0H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2zM9.5 3A1.5 1.5 0 0 0 11 4.5h2V14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1h5.5v2z"/></svg> Download PDF';
+                btn.disabled = false;
+            }
+        }
+    };
+
+    window.addEventListener('DOMContentLoaded', () => {
+        const urlParams = new URLSearchParams(window.location.search);
+        const lat = urlParams.get('lat');
+        const radius = urlParams.get('radius');
+        const length = urlParams.get('length');
+        
+        if (lat) document.getElementById('lat').value = lat;
+        if (radius) document.getElementById('radius').value = radius;
+        if (length) document.getElementById('length').value = length;
+        
+        updateBlueprints();
+    });
+</script>
+<style>
+    @keyframes spin {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+    }
+</style>
+</body>
+</html>
+

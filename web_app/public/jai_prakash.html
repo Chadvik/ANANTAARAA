@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jai Prakash Yantra - Detailed Architectural Model</title>
+    <style>
+        body { margin: 0; overflow: hidden; font-family: 'Inter', sans-serif; background-color: #1a1a1a; }
+        #info {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: white;
+            background: rgba(0, 0, 0, 0.85);
+            padding: 20px;
+            border-radius: 12px;
+            pointer-events: none;
+            max-width: 400px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.7);
+            border-left: 5px solid #ffcc00;
+        }
+        h1 { margin: 0 0 10px 0; font-size: 1.5rem; color: #ffcc00; font-weight: 700; }
+        p { margin: 8px 0; font-size: 0.9rem; line-height: 1.6; color: #ddd; }
+        .highlight { color: #4db8ff; font-weight: bold; }
+        .reading-box {
+            margin-top: 15px;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 12px;
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 1rem;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        #controls {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(30, 30, 30, 0.95);
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            width: 280px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.7);
+        }
+        .control-group { margin-bottom: 20px; }
+        label { display: block; font-size: 0.9rem; font-weight: 600; margin-bottom: 10px; color: #aaa; }
+        input[type=range] { width: 100%; cursor: pointer; accent-color: #ffcc00; }
+        #loading {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            color: #ffcc00; font-size: 1.8rem; font-weight: bold;
+            background: rgba(0,0,0,0.8); padding: 25px 40px; border-radius: 10px;
+            box-shadow: 0 0 20px rgba(255,204,0,0.5);
+        }
+    </style>
+    <!-- Load Tailwind and Inter Font -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <!-- Import Maps for Three.js -->
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+</head>
+<body>
+
+    <div id="loading">Constructing Masonry...</div>
+
+    <div id="info">
+        <h1>Jai Prakash Yantra</h1>
+        <p><strong>Detailed Architectural Model</strong></p>
+        <p>The visualization now perfectly captures the structure: **smooth, interlocking, radial sectors** that form seamless hemispheres, with **zero internal inscribed lines, grids, or scales.**</p>
+        <p>This structure accurately represents the complementary nature of the bowls (solid measuring surface vs. walkable open gaps) as per the authentic design.</p>
+        <div class="reading-box">
+            <div><strong>Shadow Reading:</strong></div>
+            <div id="readout">Aligning...</div>
+        </div>
+    </div>
+
+    <div id="controls">
+        <div class="control-group">
+            <label>Time of Day (Hour)</label>
+            <input type="range" id="sunTime" min="6" max="18" step="0.02" value="10">
+        </div>
+        <div class="control-group">
+            <label>Season (Declination in °)</label>
+            <input type="range" id="sunSeason" min="-23.5" max="23.5" step="0.5" value="10">
+        </div>
+        <div id="timeDisplay" style="font-size: 0.9rem; color: #ccc; margin-top:8px;">
+            Time: 10:00 (600 mins)
+        </div>
+        <div id="shadowStatus" style="font-size: 0.9rem; color: #ccc; margin-top:6px;">
+            Active: Gap/Passage (no sector lit)
+        </div>
+        <div style="font-size: 0.8rem; color: #888; margin-top:10px;">
+            <p>Use the mouse or touch to rotate and zoom the view.</p>
+            <p>Adjust the sliders to see the ring's shadow (the red marker) trace the surfaces.</p>
+        </div>
+    </div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        // --- Configuration ---
+        const BOWL_RADIUS = 5.44; 
+        const SEGMENTS = 12; 
+        const PLATFORM_SIZE = { w: 26, h: 16 };
+        // Cuts the sectors short of the center (90 degrees total depth). 
+        const ZENITH_CUTOFF_RATIO = 0.9; 
+        const ZENITH_CUTOFF_RAD = Math.PI / 2 * ZENITH_CUTOFF_RATIO;
+        
+        // --- Scene Setup ---
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0xADD8E6); // Lighter blue sky
+        scene.fog = new THREE.Fog(0xADD8E6, 30, 80);
+
+        const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 100);
+        camera.position.set(0, 10, 18);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap; 
+        document.body.appendChild(renderer.domElement);
+
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.maxPolarAngle = Math.PI / 2 - 0.02;
+        controls.minDistance = 2;
+        controls.maxDistance = 60;
+
+        // Global Three.js objects 
+        let sunLight;
+        let sunVis;
+
+        // --- Materials ---
+        const marbleMaterial = new THREE.MeshStandardMaterial({ 
+            color: 0xf5f5f5, // White marble (Solid Sectors)
+            roughness: 0.4,
+            metalness: 0.1,
+            side: THREE.DoubleSide
+        });
+        
+        // Clamp helper to keep trig inputs within safe bounds
+        const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+        
+        const floorMaterial = new THREE.MeshStandardMaterial({ 
+            color: 0xC2B280, // Sandstone (pit and ground color)
+            roughness: 0.8
+        });
+
+        const wireMaterial = new THREE.MeshBasicMaterial({ color: 0x111111 });
+        const markerMaterial = new THREE.MeshBasicMaterial({ color: 0xff4d4d, transparent: true, opacity: 0.9 }); // Red marker
+        
+        // --- Lighting ---
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+        scene.add(ambientLight);
+
+        sunLight = new THREE.DirectionalLight(0xffffff, 2.0);
+        sunLight.castShadow = true;
+        sunLight.shadow.mapSize.width = 4096;
+        sunLight.shadow.mapSize.height = 4096;
+        sunLight.shadow.camera.near = 1;
+        sunLight.shadow.camera.far = 100;
+        const d = 20;
+        sunLight.shadow.camera.left = -d;
+        sunLight.shadow.camera.right = d;
+        sunLight.shadow.camera.top = d;
+        sunLight.shadow.camera.bottom = -d;
+        sunLight.shadow.bias = -0.0001; 
+        scene.add(sunLight);
+        scene.add(sunLight.target); // Ensure target participates in world transforms
+        
+        // Add a sphere to represent the Sun for visualization (optional)
+        const sunGeo = new THREE.SphereGeometry(1);
+        const sunMat = new THREE.MeshBasicMaterial({ color: 0xffffee });
+        sunVis = new THREE.Mesh(sunGeo, sunMat);
+        scene.add(sunVis);
+
+
+        // --- Geometry Helpers ---
+        
+        // Function to create inscribed lines (createSectorGridLines) is intentionally absent.
+
+
+        /**
+         * Creates a single solid hemispherical sector (a masonry slab) with NO inscribed lines.
+         */
+        function createSolidSector(radius, startAngle, endAngle) {
+            const group = new THREE.Group();
+
+            // The Marble Surface (cut short of the center)
+            const sphereGeo = new THREE.SphereGeometry(
+                radius, 
+                32, 32, 
+                startAngle, endAngle - startAngle, 
+                Math.PI / 2, // thetaStart: Start at the rim (90 degrees polar angle)
+                ZENITH_CUTOFF_RAD // thetaLength: Only sweep up to the cutoff point
+            );
+            const surface = new THREE.Mesh(sphereGeo, marbleMaterial);
+            surface.receiveShadow = true;
+            surface.material.side = THREE.DoubleSide; // Essential for visibility inside the bowl
+            group.add(surface);
+
+            return { mesh: group, surface: surface };
+        }
+
+
+        // Raycaster and Bowls Array
+        const raycaster = new THREE.Raycaster();
+        const bowls = []; 
+
+        function createBowlSystem(offsetX, invertedLogic, name) {
+            const systemGroup = new THREE.Group();
+            const interactables = [];
+
+            const sliceAngle = (Math.PI * 2) / SEGMENTS;
+
+            // 1. Create the solid sectors (where the inscriptions are)
+            for (let i = 0; i < SEGMENTS; i++) {
+                const isSolid = invertedLogic ? (i % 2 !== 0) : (i % 2 === 0);
+                const startAngle = i * sliceAngle;
+                const endAngle = startAngle + sliceAngle;
+
+                if (isSolid) {
+                    const sector = createSolidSector(BOWL_RADIUS, startAngle, endAngle);
+                    systemGroup.add(sector.mesh);
+                    interactables.push(sector.surface);
+                }
+            }
+            
+            // 2. RIM
+            const rim = new THREE.Mesh(
+                new THREE.TorusGeometry(BOWL_RADIUS, 0.2, 8, 64).rotateX(Math.PI/2),
+                new THREE.MeshStandardMaterial({ color: 0x8b4513, roughness: 0.6 })
+            );
+            systemGroup.add(rim);
+
+            // 3. WIRES & CENTRAL RING (Gnomon)
+            const wireThick = 0.02;
+            const wireColor = 0x333333;
+
+            // Wire 1 (X-axis plane)
+            const w1 = new THREE.Mesh(new THREE.CylinderGeometry(wireThick, wireThick, BOWL_RADIUS * 2), new THREE.MeshStandardMaterial({ color: wireColor }));
+            w1.rotation.x = Math.PI/2;
+            w1.position.y = 0.05; 
+            systemGroup.add(w1);
+
+            // Wire 2 (Z-axis plane)
+            const w2 = new THREE.Mesh(new THREE.CylinderGeometry(wireThick, wireThick, BOWL_RADIUS * 2), new THREE.MeshStandardMaterial({ color: wireColor }));
+            w2.rotation.z = Math.PI/2;
+            w2.position.y = 0.05;
+            systemGroup.add(w2);
+
+            // Central Ring (Gnomon)
+            const ring = new THREE.Mesh(
+                new THREE.TorusGeometry(0.2, 0.05, 16, 32).rotateX(Math.PI/2),
+                new THREE.MeshStandardMaterial({color: 0x666666})
+            );
+            ring.position.y = 0.05;
+            ring.castShadow = true;
+            systemGroup.add(ring);
+
+            // 4. Shadow Marker
+            const marker = new THREE.Mesh(new THREE.SphereGeometry(0.15), markerMaterial);
+            marker.castShadow = true; // Marker can also cast a tiny shadow
+            systemGroup.add(marker);
+
+            systemGroup.position.set(offsetX, 0, 0);
+            scene.add(systemGroup);
+
+            bowls.push({
+                group: interactables, // Only solid sectors for intersection
+                marker: marker,
+                offset: offsetX,
+                name: name
+            });
+        }
+
+        // --- Build Environment ---
+
+        // The actual floor of the bowl pit is lower than the rim (Y=0).
+        const pitDepth = BOWL_RADIUS + 0.5;
+        const floor = new THREE.Mesh(
+            new THREE.BoxGeometry(PLATFORM_SIZE.w, 1, PLATFORM_SIZE.h),
+            floorMaterial
+        );
+        // Position the floor slightly below the max depth, including the central gap
+        floor.position.y = -pitDepth - 0.5; 
+        floor.receiveShadow = true;
+        scene.add(floor);
+        
+        // Walls around the pits (Visual separation)
+        const wallMaterial = new THREE.MeshStandardMaterial({ color: 0xD3D3D3, roughness: 0.7 });
+        const wallHeight = pitDepth + 0.5;
+
+        // Center pedestal between the bowls (acts as a wall)
+        const pedestal = new THREE.Mesh(
+            new THREE.BoxGeometry(2, wallHeight, PLATFORM_SIZE.h),
+            wallMaterial
+        );
+        pedestal.position.y = -wallHeight/2 + 0.5;
+        scene.add(pedestal);
+
+
+        createBowlSystem(-6.5, false, "West Bowl (Bowl A)");
+        createBowlSystem(6.5, true, "East Bowl (Bowl B)");
+
+        // --- Lighting and Shadow Logic ---
+
+        const readout = document.getElementById('readout');
+        const sunDist = 40;
+        const timeDisplay = document.getElementById('timeDisplay');
+        const shadowStatus = document.getElementById('shadowStatus');
+
+        const formatTimeLabel = (hours) => {
+            const totalMinutes = Math.round(hours * 60);
+            const hh = Math.floor(totalMinutes / 60);
+            const mm = totalMinutes % 60;
+            return {
+                label: `${hh.toString().padStart(2,'0')}:${mm.toString().padStart(2,'0')}`,
+                minutes: totalMinutes
+            };
+        };
+
+
+        function updateSunAndShadows() {
+            const time = parseFloat(document.getElementById('sunTime').value);
+            const season = parseFloat(document.getElementById('sunSeason').value);
+            
+            // Update control display for time in mins and HH:MM
+            const timeLabel = formatTimeLabel(time);
+            if (timeDisplay) {
+                timeDisplay.textContent = `Time: ${timeLabel.label} (${timeLabel.minutes} mins)`;
+            }
+            
+            // Hour Angle (from 12pm = 0, 6am = -PI/2, 6pm = PI/2)
+            const hourAngle = ((time - 12) / 6) * (Math.PI / 2); 
+            const declinationRad = season * (Math.PI / 180);
+
+            // Calculate Sun position (inverse of the shadow direction)
+            // X-component (East-West swing)
+            const x = Math.sin(hourAngle) * sunDist * Math.cos(declinationRad);
+            // Y-component (Altitude) - Max at noon, min at horizon
+            const y = Math.cos(hourAngle) * sunDist * Math.cos(declinationRad);
+            // Z-component (North-South shift based on season/declination)
+            const z = Math.sin(declinationRad) * sunDist; 
+            
+            // Ensure the sun is above the horizon plane (y > 0)
+            const safeY = Math.max(y, 1); 
+
+            // Set Light and Visual Sun Position
+            sunLight.position.set(x, safeY, z);
+            sunVis.position.copy(sunLight.position);
+
+            // Target (Sun direction is inverse of the position relative to origin)
+            sunLight.target.position.set(0, 0, 0);
+            sunLight.target.updateMatrixWorld();
+
+            
+            const shadowDir = new THREE.Vector3().subVectors(new THREE.Vector3(0, 0.05, 0), sunLight.position).normalize();
+
+            let activeText = "Shadow falling in a <span class='highlight'>Gap/Passage</span>.";
+            let activeLabel = "Gap/Passage (no sector lit)";
+            let alt, az;
+
+            bowls.forEach(bowl => {
+                const origin = new THREE.Vector3(bowl.offset, 0.05, 0); // Ray origin at Ring center
+                raycaster.set(origin, shadowDir);
+                
+                // Only intersect with the solid marble sectors (the interactables)
+                const intersects = raycaster.intersectObjects(bowl.group, true); 
+
+                if (intersects.length > 0) {
+                    const hit = intersects[0].point;
+                    bowl.marker.visible = true;
+                    // Marker position is relative to the bowl group's center
+                    bowl.marker.position.copy(hit.clone().sub(new THREE.Vector3(bowl.offset, 0, 0))); 
+                    
+                    // --- Coordinate Calculation ---
+                    // The hit point (relative to bowl center) is (localX, localY, localZ)
+                    const localHit = bowl.marker.position;
+
+                    // Altitude (Angle above the horizon plane, which is the rim Y=0)
+                    // Alt = 90 - latitude (angle from zenith)
+                    const normalizedY = clamp(-localHit.y / BOWL_RADIUS, -1, 1);
+                    const zenith_distance = Math.acos(normalizedY); // Angle from Zenith (bottom center)
+                    alt = (Math.PI / 2 - zenith_distance) * (180 / Math.PI); // Convert to Altitude
+
+                    // Azimuth (Angle around the vertical axis) - 0 is North (Z+), 90 is East (X+)
+                    // atan2(x, z) gives angle from Z+ towards X+
+                    az = Math.atan2(localHit.x, localHit.z) * (180 / Math.PI);
+                    if(az < 0) az += 360;
+
+                    activeText = `<span class='highlight'>${bowl.name}</span><br>Altitude: ${alt.toFixed(1)}°<br>Azimuth: ${az.toFixed(1)}°`;
+                    activeLabel = `${bowl.name} (solid sector lit)`;
+                } else {
+                    bowl.marker.visible = false;
+                }
+            });
+
+            readout.innerHTML = activeText;
+            if (shadowStatus) {
+                shadowStatus.textContent = `Active: ${activeLabel}`;
+            }
+        }
+
+        document.getElementById('loading').style.display = 'none';
+
+        function animate() {
+            requestAnimationFrame(animate);
+            updateSunAndShadows();
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        animate();
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+    </script>
+</body>
+</html>
