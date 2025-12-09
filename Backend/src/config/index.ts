@@ -4,8 +4,6 @@ dotenv.config();
 
 /**
  * Configuration Module
- * Centralizes all environment variables and configuration settings
- * This ensures type safety and easy access to config throughout the app
  */
 
 interface Config {
@@ -81,6 +79,7 @@ export const config: Config = {
       ? ['*']
       : [
           process.env.CORS_ORIGIN_WEB || 'http://localhost:3001',
+          'http://localhost:5173', // <--- ADDED: Allow Vite Frontend
           process.env.CORS_ORIGIN_MOBILE || '*'
         ].filter(Boolean)
   },
@@ -93,7 +92,7 @@ export const config: Config = {
     url: process.env.DATABASE_URL || 'mongodb://localhost:27017/anantara'
   },
   rateLimit: {
-    windowMs: parseInt(process.env.RATE_LIMIT_WINDOW_MS || '900000', 10), // 15 minutes
+    windowMs: parseInt(process.env.RATE_LIMIT_WINDOW_MS || '900000', 10),
     maxRequests: parseInt(process.env.RATE_LIMIT_MAX_REQUESTS || '100', 10)
   },
   logLevel: process.env.LOG_LEVEL || 'info',
@@ -101,7 +100,6 @@ export const config: Config = {
     accountSid: process.env.TWILIO_ACCOUNT_SID || '',
     authToken: process.env.TWILIO_AUTH_TOKEN || '',
     messagingServiceSid: process.env.TWILIO_MESSAGING_SERVICE_SID,
-    // Clean FROM_NUMBER to remove any invisible characters
     fromNumber: process.env.TWILIO_FROM_NUMBER?.replace(/[\u200B-\u200D\uFEFF]/g, '').trim()
   },
   firebase: {
@@ -126,8 +124,6 @@ export const config: Config = {
   }
 };
 
-// Validate critical configuration
 if (config.nodeEnv === 'production' && config.jwt.secret === 'change-this-secret-in-production') {
   console.warn('⚠️  WARNING: Using default JWT secret in production!');
 }
-

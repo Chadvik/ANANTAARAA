@@ -16,6 +16,7 @@ import { classroomRoutes } from './classroom.routes';
 import glossaryRoutes from './glossary.routes';
 import { notificationRoutes } from './notification.routes';
 import { astronomyRoutes } from './astronomy.routes';
+import { libraryRoutes } from './library.routes';
 
 /**
  * Main Router
@@ -289,6 +290,7 @@ router.use('/classroom', classroomRoutes);
 router.use('/glossary', glossaryRoutes);
 router.use('/notifications', notificationRoutes);
 router.use('/astronomy', astronomyRoutes);
+router.use('/library', libraryRoutes);
 
 export { router as apiRoutes };
 

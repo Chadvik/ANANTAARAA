@@ -15,6 +15,8 @@ import { YantraDetailPage } from "./features/YantraDetailPage.jsx";
 import { PlanetaryMotion } from "./features/PlanetaryMotion.jsx";
 import { Glossary } from "./features/Glossary.jsx";
 import { CommunityPage } from "./features/CommunityPage.jsx";
+import { LibraryPage } from "./features/LibraryPage.jsx";
+
 
 // 3D Editors
 import { SamratYantra3DEditor } from "./features/SamratYantra3DEditor.jsx";
@@ -29,6 +31,7 @@ import { YantraManager } from "./features/admin/YantraManager.jsx";
 import { UserManager } from "./features/admin/UserManager.jsx";
 import { CommunityModerator } from "./features/admin/CommunityModerator.jsx";
 import { GlossaryManager } from "./features/admin/GlossaryManager.jsx"; 
+import { LibraryManager } from "./features/admin/LibraryManager.jsx";
 
 // UI
 import { DayBackground, StarField } from "./components/ui/Backgrounds.jsx";
@@ -197,6 +200,7 @@ export default function App() {
           <Route path="/glossary" element={<Glossary />} />
           <Route path="/community" element={<CommunityPage />} />
           <Route path="/classroom" element={<ClassroomPage />} />
+          <Route path="/library" element={<LibraryPage />} />
 
           {/* 3D Builders */}
           <Route path="/samrat-yantra-3d" element={<SamratYantra3DEditor />} />
@@ -211,6 +215,7 @@ export default function App() {
             <Route path="community" element={<CommunityModerator />} />
             <Route path="users" element={<UserManager />} />
             <Route path="glossary" element={<GlossaryManager />} />
+            <Route path="library" element={<LibraryManager />} />
           </Route>
         </Routes>
       </main>

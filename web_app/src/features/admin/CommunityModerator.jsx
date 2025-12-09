@@ -7,7 +7,7 @@ const getFileUrl = (path) => {
   if (!path) return null;
   if (path.startsWith('http')) return path;
   // Use the global BASE_URL or default to localhost:7000 (Backend Port)
-  const baseUrl = window.BASE_URL || 'http://localhost:7000';
+  const baseUrl = 'http://localhost:7000';
   return `${baseUrl}${path.startsWith('/') ? '' : '/'}${path}`;
 };
 

@@ -4,18 +4,15 @@ import { config } from '../config';
 import { CustomError } from './errorHandler';
 
 /**
- * Authentication Middleware
- * Validates JWT tokens from Authorization header
- * Works for both Web and Mobile clients (JWT is platform-agnostic)
+ * Extend Express Request to include user info
  */
-
-// Extend Express Request to include user info
 declare global {
   namespace Express {
     interface Request {
       user?: {
         id: string;
         email: string;
+        role?: string; // role support (web + mobile)
         [key: string]: any;
       };
     }
@@ -25,23 +22,26 @@ declare global {
 export interface JWTPayload {
   id: string;
   email: string;
+  role?: string;
   [key: string]: any;
 }
 
 /**
- * Middleware to verify JWT token
- * Expects: Authorization: Bearer <token>
+ * AUTHENTICATE — Validates JWT from Authorization header
+ * Expected Header: Authorization: Bearer <token>
  */
 export const authenticate = (req: Request, res: Response, next: NextFunction): void => {
   try {
-    // Get token from header
     const authHeader = req.headers.authorization;
 
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      throw new CustomError('No token provided. Authorization header must be: Bearer <token>', 401);
+      throw new CustomError(
+        'No token provided. Authorization header must be: Bearer <token>',
+        401
+      );
     }
 
-    const token = authHeader.substring(7); // Remove 'Bearer ' prefix
+    const token = authHeader.substring(7);
 
     if (!token) {
       throw new CustomError('Token is missing', 401);
@@ -50,19 +50,20 @@ export const authenticate = (req: Request, res: Response, next: NextFunction): v
     // Verify token
     const decoded = jwt.verify(token, config.jwt.secret) as JWTPayload;
 
-    // Attach user info to request
+    // Attach decoded user
     req.user = {
       id: decoded.id,
       email: decoded.email,
+      role: decoded.role,
       ...decoded
     };
 
     next();
   } catch (error) {
-    if (error instanceof jwt.JsonWebTokenError) {
-      next(new CustomError('Invalid token', 401));
-    } else if (error instanceof jwt.TokenExpiredError) {
+    if (error instanceof jwt.TokenExpiredError) {
       next(new CustomError('Token expired', 401));
+    } else if (error instanceof jwt.JsonWebTokenError) {
+      next(new CustomError('Invalid token', 401));
     } else {
       next(error);
     }
@@ -70,8 +71,36 @@ export const authenticate = (req: Request, res: Response, next: NextFunction): v
 };
 
 /**
- * Optional authentication - doesn't fail if no token provided
- * Useful for endpoints that work with or without auth
+ * BACKWARD COMPATIBILITY — 'protect'
+ */
+export const protect = authenticate;
+
+/**
+ * AUTHORIZE — Role-based route protection
+ * Usage: authorize("Admin", "Staff")
+ */
+export const authorize = (...roles: string[]) => {
+  return (req: Request, res: Response, next: NextFunction) => {
+    if (!req.user) {
+      return next(new CustomError('Not authorized to access this route', 401));
+    }
+
+    if (!req.user.role || !roles.includes(req.user.role)) {
+      return next(
+        new CustomError(
+          `User role '${req.user.role || 'Unknown'}' is not authorized to access this route`,
+          403
+        )
+      );
+    }
+
+    next();
+  };
+};
+
+/**
+ * OPTIONAL AUTHENTICATION — Does NOT throw error if token missing/invalid
+ * Useful for endpoints like GET /products where login is optional.
  */
 export const optionalAuth = (req: Request, res: Response, next: NextFunction): void => {
   try {
@@ -80,22 +109,24 @@ export const optionalAuth = (req: Request, res: Response, next: NextFunction): v
     if (authHeader && authHeader.startsWith('Bearer ')) {
       const token = authHeader.substring(7);
       const decoded = jwt.verify(token, config.jwt.secret) as JWTPayload;
+
       req.user = {
         id: decoded.id,
         email: decoded.email,
+        role: decoded.role,
         ...decoded
       };
     }
+
     next();
-  } catch (error) {
-    // Silently continue if token is invalid (optional auth)
+  } catch {
+    // Ignore invalid tokens entirely
     next();
   }
 };
 
 /**
- * Generate JWT token
- * Used in auth service for login/register
+ * Generate Access Token
  */
 export const generateToken = (payload: JWTPayload): string => {
   return jwt.sign(payload, config.jwt.secret, {
@@ -104,11 +135,10 @@ export const generateToken = (payload: JWTPayload): string => {
 };
 
 /**
- * Generate refresh token
+ * Generate Refresh Token
  */
 export const generateRefreshToken = (payload: JWTPayload): string => {
   return jwt.sign(payload, config.jwt.secret, {
     expiresIn: config.jwt.refreshExpiresIn
   });
 };
-

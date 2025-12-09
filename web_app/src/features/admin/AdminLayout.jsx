@@ -14,6 +14,7 @@ export const AdminLayout = () => {
     { label: 'Community', icon: MessageSquare, path: '/admin/community' },
     { label: 'Users', icon: Users, path: '/admin/users' },
     { label: 'Glossary', icon: BookOpen, path: '/admin/glossary' },
+    { label: 'Library', icon: BookOpen, path: '/admin/library' },
   ];
 
   const isActive = (path) => location.pathname === path;

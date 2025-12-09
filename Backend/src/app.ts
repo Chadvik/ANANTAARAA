@@ -16,22 +16,14 @@ import { errorHandler } from './middlewares/errorHandler';
 import { deviceDetection } from './middlewares/deviceDetection';
 import { apiRoutes } from './routes';
 
-/**
- * Express Application Setup
- * This is the main app configuration file that sets up middleware
- * and routes for the unified API serving both Web and Mobile clients.
- */
 export const createApp = (): Application => {
   const app = express();
 
-  // Security Middleware - Conditionally apply Helmet (skip for panorama routes)
-  // Panorama HTML files require inline scripts which CSP blocks
+  // Security Middleware
   const helmetMiddleware = helmet({
     contentSecurityPolicy: false,
     crossOriginEmbedderPolicy: false,
-    // --- FIX START: Allow images to be loaded by frontend (different port) ---
-    crossOriginResourcePolicy: { policy: "cross-origin" }
-    // --- FIX END ---
+    crossOriginResourcePolicy: { policy: "cross-origin" } // <--- ADDED: Fixes image loading error
   });
 
   app.use((req: Request, res: Response, next: NextFunction) => {
@@ -41,7 +33,6 @@ export const createApp = (): Application => {
     helmetMiddleware(req, res, next);
   });
 
-  // Additional CSP removal middleware for panorama assets
   app.use('/panorama', (_req: Request, res: Response, next: NextFunction) => {
     const originalSetHeader = res.setHeader.bind(res);
     res.setHeader = function (name: string, value: string | number | string[]) {
@@ -60,7 +51,7 @@ export const createApp = (): Application => {
   app.use(xss());
   app.use(mongoSanitize());
 
-  // CORS Configuration - Critical for Web and Mobile compatibility
+  // CORS Configuration
   const corsOptions = {
     origin: (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => {
       if (!origin) {
@@ -84,14 +75,9 @@ export const createApp = (): Application => {
   app.use(express.urlencoded({ extended: true, limit: '10mb' }));
   app.use(compression());
 
-  // Static File Serving - Panorama + uploads
+  // Static File Serving
   const publicPath = path.join(process.cwd(), 'public');
   const panoramaPath = path.join(publicPath, 'panorama');
-
-  if (config.nodeEnv !== 'production') {
-    console.log(`📁 Panorama files path: ${panoramaPath}`);
-    console.log(`📁 Panorama index.html exists: ${fs.existsSync(path.join(panoramaPath, 'index.html'))}`);
-  }
 
   app.use(
     '/panorama',
@@ -102,14 +88,9 @@ export const createApp = (): Application => {
       setHeaders: (res, filePath) => {
         res.removeHeader('Content-Security-Policy');
         res.removeHeader('Content-Security-Policy-Report-Only');
-
-        if (filePath.endsWith('.xml')) {
-          res.setHeader('Content-Type', 'application/xml');
-        } else if (filePath.endsWith('.js')) {
-          res.setHeader('Content-Type', 'application/javascript');
-        } else if (filePath.endsWith('.css')) {
-          res.setHeader('Content-Type', 'text/css');
-        }
+        if (filePath.endsWith('.xml')) res.setHeader('Content-Type', 'application/xml');
+        else if (filePath.endsWith('.js')) res.setHeader('Content-Type', 'application/javascript');
+        else if (filePath.endsWith('.css')) res.setHeader('Content-Type', 'text/css');
       },
     })
   );
@@ -121,15 +102,10 @@ export const createApp = (): Application => {
       res.removeHeader('Content-Security-Policy-Report-Only');
       res.sendFile(indexPath);
     } else {
-      res.status(404).json({
-        success: false,
-        message: 'Panorama index.html not found',
-        path: indexPath,
-      });
+      res.status(404).json({ success: false, message: 'Panorama index.html not found' });
     }
   });
 
-  // Static uploads continue to be exposed for other features
   app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));
 
   if (config.nodeEnv !== 'test') {
@@ -153,12 +129,7 @@ export const createApp = (): Application => {
     swaggerUi.setup(swaggerSpec, {
       customCss: '.swagger-ui .topbar { display: none }',
       customSiteTitle: 'Anantara API Documentation',
-      swaggerOptions: {
-        persistAuthorization: true,
-        displayRequestDuration: true,
-        filter: true,
-        tryItOutEnabled: true,
-      },
+      swaggerOptions: { persistAuthorization: true, displayRequestDuration: true, filter: true, tryItOutEnabled: true },
     })
   );
 
@@ -167,50 +138,6 @@ export const createApp = (): Application => {
     res.send(swaggerSpec);
   });
 
-  app.get('/panorama/test-headers', (_req: Request, res: Response) => {
-    const headers: Record<string, string> = {};
-    res.on('header', () => {
-      headers['Content-Security-Policy'] =
-        (res.getHeader('Content-Security-Policy') as string) || 'NOT SET';
-    });
-    res.json({
-      message: 'Check response headers in browser DevTools',
-      cspHeader: res.getHeader('Content-Security-Policy') || 'NOT SET',
-      note: 'If CSP is NOT SET, then CSP removal is working',
-    });
-  });
-
-  /**
-   * @swagger
-   * /health:
-   *   get:
-   *     summary: Server health check
-   *     description: Returns server status and health information
-   *     tags: [Health]
-   *     responses:
-   *       200:
-   *         description: Server is healthy
-   *         content:
-   *           application/json:
-   *             schema:
-   *               type: object
-   *               properties:
-   *                 status:
-   *                   type: string
-   *                   example: ok
-   *                 timestamp:
-   *                   type: string
-   *                   format: date-time
-   *                 uptime:
-   *                   type: number
-   *                   example: 12345.67
-   *                 environment:
-   *                   type: string
-   *                   example: development
-   *                 version:
-   *                   type: string
-   *                   example: v1
-   */
   app.get('/health', (_req: Request, res: Response) => {
     res.status(200).json({
       status: 'ok',
@@ -245,4 +172,3 @@ export const createApp = (): Application => {
 
   return app;
 };
-
