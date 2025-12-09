@@ -1207,6 +1207,15 @@
                 if(presetLons[name]) CONFIG.lon = presetLons[name];
             }
             
+            // Send location update to parent window (for dimension recalculation)
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage({
+                    type: 'locationUpdate',
+                    latitude: lat,
+                    longitude: CONFIG.lon || 75.8,
+                }, '*');
+            }
+            
             // UI Updates
             document.getElementById('hud-location').innerText = name.length > 20 ? name.substring(0, 20) + '...' : name;
             document.getElementById('hud-lat').innerText = `${lat.toFixed(1)}° N`;
@@ -1300,14 +1309,24 @@
         document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('timeSlider').addEventListener('input', updateSun);
             document.getElementById('monthSlider').addEventListener('input', updateSun);
-            document.getElementById('latSlider').addEventListener('input', (e) => {
-                const val = parseFloat(e.target.value);
-                CONFIG.lat = val;
-                document.getElementById('hud-lat').innerText = `${val.toFixed(1)}° N`;
-                document.getElementById('slider-lat-val').innerText = `${val.toFixed(1)}°`;
-                if(font) buildSamratYantra(); 
-                updateSun();
-            });
+        document.getElementById('latSlider').addEventListener('input', (e) => {
+            const val = parseFloat(e.target.value);
+            CONFIG.lat = val;
+            document.getElementById('hud-lat').innerText = `${val.toFixed(1)}° N`;
+            document.getElementById('slider-lat-val').innerText = `${val.toFixed(1)}°`;
+            
+            // Send location update to parent window
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage({
+                    type: 'locationUpdate',
+                    latitude: val,
+                    longitude: CONFIG.lon || 75.8,
+                }, '*');
+            }
+            
+            if(font) buildSamratYantra(); 
+            updateSun();
+        });
         });
 
         window.addEventListener('resize', () => {

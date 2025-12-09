@@ -82,21 +82,47 @@ export const YANTRAS = [
     details: {
       theory: "A vertical gnomon that measures altitude through shadow projection.",
       formula:
-        "Shadow Position Calculation:\n" +
-        "x = H * cos(theta) / tan(alpha)\n" +
-        "y = H * sin(theta) / tan(alpha)\n\n" +
+        "NOON SHADOW LENGTH:\n" +
+        "S_noon = h × tan(φ - δ)\n\n" +
         "Where:\n" +
-        "- H = Gnomon height\n" +
-        "- theta = Azimuth angle (from north)\n" +
-        "- alpha = Solar altitude angle\n\n" +
-        "Solar Altitude:\n" +
-        "sin(alpha) = sin(phi) * sin(delta) + cos(phi) * cos(delta) * cos(h)\n\n" +
+        "- h = Gnomon height\n" +
+        "- φ = Latitude\n" +
+        "- δ = Sun declination\n\n" +
+        "Purpose: Marks seasonal curves (solstices/equinoxes) on platform\n\n" +
+        "GNOMON HEIGHT CALIBRATION:\n" +
+        "h = S_eq × tan(φ)\n" +
+        "or equivalently: S_eq = h / tan(φ)\n\n" +
         "Where:\n" +
-        "- phi = Observer's latitude\n" +
-        "- delta = Solar declination\n" +
+        "- S_eq = Equinox noon shadow (= platform radius typically)\n\n" +
+        "Purpose: Sets gnomon height to match latitude\n" +
+        "At equinox noon (δ=0°): S_eq = h / tan(φ)\n\n" +
+        "SHADOW TIP POSITION:\n" +
+        "x = S × sin(α_sun + 180°)\n" +
+        "y = S × cos(α_sun + 180°)\n\n" +
+        "Where:\n" +
+        "- S = Shadow length\n" +
+        "- α_sun = Solar azimuth\n\n" +
+        "Purpose: Converts sun position to platform coordinates\n" +
+        "Shadow always 180° opposite sun azimuth\n\n" +
+        "LATITUDE FROM EQUINOX:\n" +
+        "φ = arctan(S_eq / h)\n\n" +
+        "Where:\n" +
+        "- S_eq = Equinox noon shadow (measured)\n\n" +
+        "Purpose: Verifies location latitude\n" +
+        "Measure S_eq at equinox noon to confirm latitude\n\n" +
+        "SEASONAL SHADOW LENGTHS:\n" +
+        "Winter Solstice: S_winter = h × tan(φ + 23.44°)\n" +
+        "Summer Solstice: S_summer = h × tan(φ - 23.44°)\n" +
+        "Equinox: S_equinox = h / tan(φ)\n\n" +
+        "SOLAR ALTITUDE:\n" +
+        "sin(α) = sin(φ) × sin(δ) + cos(φ) × cos(δ) × cos(h)\n\n" +
+        "Where:\n" +
+        "- α = Solar altitude\n" +
+        "- φ = Observer's latitude\n" +
+        "- δ = Solar declination\n" +
         "- h = Hour angle\n\n" +
-        "Solar Azimuth:\n" +
-        "tan(A) = sin(h) / (cos(h) * sin(phi) - tan(delta) * cos(phi))",
+        "SOLAR AZIMUTH:\n" +
+        "tan(A) = sin(h) / (cos(h) × sin(φ) - tan(δ) × cos(φ))",
       dimensions: "Height: Variable | Base: Circular",
       materials: "Stone, Marble",
       accuracy: "1 Minute",
@@ -116,7 +142,39 @@ export const YANTRAS = [
     baseAzimuth: 195,
     details: {
       theory: "Two equinoctial dials that operate as complementary hemispheres to capture solar motion throughout the year.",
-      formula: "Time = Local Solar Noon ± (Shadow_Length / Gnomon_Scale)",
+      formula:
+        "DUAL-FACE SHADOW CALCULATION:\n" +
+        "North Face (Uttarayan - Dec > 0):\n" +
+        "S_north = h × tan(φ - δ)\n\n" +
+        "South Face (Dakshinayan - Dec < 0):\n" +
+        "S_south = h × tan(φ - δ)\n\n" +
+        "Where:\n" +
+        "- h = Gnomon height\n" +
+        "- φ = Latitude\n" +
+        "- δ = Solar declination\n\n" +
+        "SHADOW TIP POSITION:\n" +
+        "x = S × sin(α_sun + 180°)\n" +
+        "y = S × cos(α_sun + 180°)\n\n" +
+        "Where:\n" +
+        "- S = Shadow length\n" +
+        "- α_sun = Solar azimuth\n\n" +
+        "TIME CALCULATION:\n" +
+        "Time = Local Solar Noon ± (Shadow_Length / Gnomon_Scale)\n\n" +
+        "SOLAR ALTITUDE:\n" +
+        "sin(α) = sin(φ) × sin(δ) + cos(φ) × cos(δ) × cos(h)\n\n" +
+        "Where:\n" +
+        "- α = Solar altitude\n" +
+        "- φ = Observer's latitude\n" +
+        "- δ = Solar declination\n" +
+        "- h = Hour angle\n\n" +
+        "SOLAR AZIMUTH:\n" +
+        "tan(A) = sin(h) / (cos(h) × sin(φ) - tan(δ) × cos(φ))\n\n" +
+        "BASE RADIUS CALCULATION:\n" +
+        "R = max(S_equinox × 1.1, S_max × 1.15)\n\n" +
+        "Where:\n" +
+        "- S_equinox = Equinox shadow length\n" +
+        "- S_max = Maximum shadow (winter solstice)\n\n" +
+        "Purpose: Base must accommodate shadows on both faces",
       dimensions: "Height: 3m | Diameter: 6m",
       materials: "Sandstone, Lime Plaster",
       accuracy: "2 Minutes",
@@ -136,7 +194,42 @@ export const YANTRAS = [
     baseAzimuth: 200,
     details: {
       theory: "Cylindrical structure with vertical and horizontal measurement scales.",
-      formula: "Az = arctan(Shadow_X / Shadow_Y)\nAlt = arctan(Gnomon / Shadow_Length)",
+      formula:
+        "WALL HEIGHT AND RADIUS:\n" +
+        "R = max(8, min(15, φ × 0.5))\n" +
+        "H = R\n\n" +
+        "Where:\n" +
+        "- R = Radius of circular wall\n" +
+        "- H = Wall height\n" +
+        "- φ = Latitude\n\n" +
+        "Purpose: Wall height equals radius for optimal shadow projection\n\n" +
+        "SECTOR ANGLES:\n" +
+        "Yantra A: 18° sectors (72 minutes)\n" +
+        "Yantra B: 12° sectors (48 minutes)\n\n" +
+        "Based on Earth's rotation: 15° per hour\n" +
+        "- 18° = 72 minutes (1 hour 12 minutes)\n" +
+        "- 12° = 48 minutes\n\n" +
+        "SHADOW POSITION ON WALL:\n" +
+        "For sun path angle θ (0-180°):\n" +
+        "Altitude: α = 90° - |90° - θ|\n" +
+        "Azimuth: A = 90° + θ\n\n" +
+        "Where:\n" +
+        "- θ = Sun path slider (0° = sunrise, 90° = noon, 180° = sunset)\n\n" +
+        "RAYCASTING FOR SHADOW MARKER:\n" +
+        "Origin: (-spacing/2, wallHeight, 0) for Yantra A\n" +
+        "Direction: Normalized vector from sun position\n\n" +
+        "SHADOW CALCULATION:\n" +
+        "Shadow length on wall depends on:\n" +
+        "- Wall height (H)\n" +
+        "- Sun altitude (α)\n" +
+        "- Pillar radius\n\n" +
+        "Approximate shadow length:\n" +
+        "S ≈ H / tan(α)\n\n" +
+        "PILLAR DIMENSIONS:\n" +
+        "Pillar radius = R × 0.13\n\n" +
+        "Where:\n" +
+        "- R = Main wall radius\n\n" +
+        "Purpose: Pillar is approximately 13% of main radius",
       dimensions: "Height: Variable | Diameter: Variable",
       materials: "Stone, Masonry",
       accuracy: "2 Minutes",

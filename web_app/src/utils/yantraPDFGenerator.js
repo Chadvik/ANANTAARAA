@@ -1,29 +1,12 @@
 import jsPDF from 'jspdf';
 import { calculateSamratYantra } from './yantraCalculations';
 import { calculateShankuYantra, getDeclination, analyzeShankuStatus } from './shankuLogic';
+import { calculateShankuDimensions as getShankuDimensions } from './yantraDimensions';
 import { 
   generateShankuStepImages, 
   generateRamaStepImages, 
   generateSamratStepImages 
 } from './yantraStepImageGenerator';
-
-/**
- * Calculate dimensions for Shanku Yantra based on latitude
- */
-function calculateShankuDimensions(latitude, gnomonHeight = null) {
-  // Recommended gnomon height based on latitude
-  // For higher latitudes, taller gnomon is better
-  const recommendedHeight = gnomonHeight || Math.max(1.5, Math.min(3, latitude / 10));
-  const baseRadius = recommendedHeight * 1.5; // Base should accommodate all shadows
-  
-  return {
-    gnomonHeight: recommendedHeight,
-    baseRadius: baseRadius,
-    gnomonDiameter: 0.1, // 10cm diameter
-    baseHeight: 0.2, // 20cm base height
-    recommendedScale: `1:${Math.round(recommendedHeight)}`,
-  };
-}
 
 /**
  * Calculate dimensions for Rama Yantra based on latitude
@@ -273,12 +256,17 @@ export async function generateYantraPDF(yantra, params = {}) {
 
   let dimensions = {};
   if (yantra.id === 'shanku') {
-    dimensions = calculateShankuDimensions(latitude);
-    addKeyValue('Gnomon Height', `${dimensions.gnomonHeight.toFixed(2)} meters`, 0);
+    dimensions = getShankuDimensions(latitude);
+    addKeyValue('Gnomon Height (h)', `${dimensions.gnomonHeight.toFixed(2)} meters`, 0);
+    addKeyValue('Base Diameter', `${(dimensions.baseRadius * 2).toFixed(2)} meters`, 0);
     addKeyValue('Base Radius', `${dimensions.baseRadius.toFixed(2)} meters`, 0);
+    addKeyValue('Equinox Shadow (S_eq)', `${dimensions.equinoxShadow?.toFixed(2) || 'N/A'} meters`, 0);
+    addKeyValue('Winter Solstice Shadow', `${dimensions.winterShadow?.toFixed(2) || 'N/A'} meters`, 0);
+    addKeyValue('Summer Solstice Shadow', `${dimensions.summerShadow?.toFixed(2) || 'N/A'} meters`, 0);
+    addKeyValue('Maximum Shadow Length', `${dimensions.maxShadowLength.toFixed(2)} meters`, 0);
     addKeyValue('Gnomon Diameter', `${dimensions.gnomonDiameter.toFixed(2)} meters (10 cm)`, 0);
     addKeyValue('Base Height', `${dimensions.baseHeight.toFixed(2)} meters (20 cm)`, 0);
-    addKeyValue('Recommended Scale', dimensions.recommendedScale, 0);
+    addKeyValue('Minimum Sun Altitude', `${dimensions.minAltitude?.toFixed(2) || 'N/A'}°`, 0);
   } else if (yantra.id === 'rama') {
     dimensions = calculateRamaDimensions(latitude);
     addKeyValue('Yantra Radius', `${dimensions.radius.toFixed(2)} meters`, 0);
@@ -304,8 +292,55 @@ export async function generateYantraPDF(yantra, params = {}) {
 
   // Mathematical Formulas
   yPos += 5;
-  addSectionTitle('3. MATHEMATICAL FORMULAS', 16);
-  if (yantra.details?.formula) {
+  addSectionTitle('3. MATHEMATICAL FORMULAS & CALCULATIONS', 16);
+  
+  if (yantra.id === 'shanku') {
+    // Add comprehensive Shanku formulas
+    doc.setFont('courier');
+    doc.setFontSize(9);
+    
+    const formulas = [
+      'NOON SHADOW LENGTH:',
+      `S_noon = h × tan(φ - δ)`,
+      '',
+      'Where:',
+      `  h = Gnomon height = ${dimensions.gnomonHeight.toFixed(2)}m`,
+      `  φ = Latitude = ${latitude.toFixed(2)}°`,
+      `  δ = Sun declination (varies by date)`,
+      '',
+      'GNOMON HEIGHT CALIBRATION:',
+      `h = S_eq × tan(φ) or S_eq = h / tan(φ)`,
+      '',
+      `At equinox (δ=0°): S_eq = ${dimensions.equinoxShadow?.toFixed(2) || 'N/A'}m`,
+      '',
+      'SHADOW TIP POSITION:',
+      `x = S × sin(α_sun + 180°)`,
+      `y = S × cos(α_sun + 180°)`,
+      '',
+      'SEASONAL SHADOW LENGTHS:',
+      `Winter Solstice: S_winter = h × tan(φ + 23.44°) = ${dimensions.winterShadow?.toFixed(2) || 'N/A'}m`,
+      `Summer Solstice: S_summer = h × tan(φ - 23.44°) = ${dimensions.summerShadow?.toFixed(2) || 'N/A'}m`,
+      `Equinox: S_equinox = h / tan(φ) = ${dimensions.equinoxShadow?.toFixed(2) || 'N/A'}m`,
+      '',
+      'LATITUDE VERIFICATION:',
+      `φ = arctan(S_eq / h) = arctan(${dimensions.equinoxShadow?.toFixed(2) || 'N/A'} / ${dimensions.gnomonHeight.toFixed(2)}) = ${latitude.toFixed(2)}°`,
+    ];
+    
+    formulas.forEach(line => {
+      checkNewPage(8);
+      if (line.startsWith('NOON') || line.startsWith('GNOMON') || line.startsWith('SHADOW') || line.startsWith('SEASONAL') || line.startsWith('LATITUDE')) {
+        doc.setFont(undefined, 'bold');
+        doc.setTextColor(6, 182, 212);
+      } else {
+        doc.setFont(undefined, 'normal');
+        doc.setTextColor(0, 0, 0);
+      }
+      doc.text(line, margin + 5, yPos);
+      yPos += 6;
+    });
+    doc.setFont('helvetica');
+    doc.setTextColor(0, 0, 0);
+  } else if (yantra.details?.formula) {
     doc.setFont('courier');
     doc.setFontSize(10);
     const formulaLines = yantra.details.formula.split('\n');
@@ -330,26 +365,53 @@ export async function generateYantraPDF(yantra, params = {}) {
       console.warn('Failed to generate step images, using fallback:', error);
     }
     
+    // Calculate key dates for reference
+    const φ = latitude * Math.PI / 180;
+    const h = dimensions.gnomonHeight;
+    const S_eq = dimensions.equinoxShadow || h / Math.tan(φ);
+    const S_winter = dimensions.winterShadow || h * Math.tan(φ + 23.44 * Math.PI / 180);
+    const S_summer = dimensions.summerShadow || h * Math.tan(φ - 23.44 * Math.PI / 180);
+    
     const steps = [
       {
         step: 1,
-        title: 'Prepare the Base',
-        description: `Create a circular base with radius ${dimensions.baseRadius.toFixed(2)}m and height ${dimensions.baseHeight.toFixed(2)}m. Use stone or concrete for durability. Mark the center point clearly.`,
+        title: 'Site Selection and Preparation',
+        description: `Select a flat, level site with unobstructed view of the sky. Verify your exact location using GPS: ${latitude.toFixed(4)}°N, ${longitude.toFixed(4)}°E. Clear the area and mark the center point. The site should receive sunlight from sunrise to sunset.`,
       },
       {
         step: 2,
-        title: 'Install the Gnomon',
-        description: `Place a vertical gnomon at the center with height ${dimensions.gnomonHeight.toFixed(2)}m and diameter ${dimensions.gnomonDiameter.toFixed(2)}m. Ensure it is perfectly vertical using a plumb line.`,
+        title: 'Build the Circular Base Platform',
+        description: `Construct a circular base with radius ${dimensions.baseRadius.toFixed(2)}m (diameter ${(dimensions.baseRadius * 2).toFixed(2)}m) and height ${dimensions.baseHeight.toFixed(2)}m (20 cm). Use stone, concrete, or marble for durability. The base must be perfectly level. Mark the exact center point with a permanent marker. The base radius is calculated to accommodate the maximum shadow length of ${dimensions.maxShadowLength.toFixed(2)}m.`,
       },
       {
         step: 3,
-        title: 'Mark Hour Lines',
-        description: 'Divide the base into 24 equal sectors (one per hour). Mark radial lines from center to edge. Label them from 0 to 23 hours.',
+        title: 'Install the Vertical Gnomon',
+        description: `Install a vertical gnomon at the exact center with height ${h.toFixed(2)}m and diameter ${dimensions.gnomonDiameter.toFixed(2)}m (10 cm). Use a plumb line to ensure perfect vertical alignment. The gnomon height is calibrated for your latitude using the formula: h = S_eq × tan(φ), where S_eq = ${S_eq.toFixed(2)}m (equinox shadow) and φ = ${latitude.toFixed(2)}°. The gnomon should be made of durable material (stone or metal) and must remain perfectly vertical.`,
       },
       {
         step: 4,
-        title: 'Calibrate and Test',
-        description: 'On a clear day, observe the shadow at different times. Verify that shadow length and direction match calculations for your latitude.',
+        title: 'Mark Seasonal Shadow Curves',
+        description: `Mark three key seasonal curves on the platform:\n• Equinox (Mar 21/Sep 21): Shadow length = ${S_eq.toFixed(2)}m at noon\n• Winter Solstice (Dec 21): Shadow length = ${S_winter.toFixed(2)}m at noon\n• Summer Solstice (Jun 21): Shadow length = ${S_summer.toFixed(2)}m at noon\nThese curves are calculated using: S_noon = h × tan(φ - δ), where δ is the solar declination (±23.44° for solstices, 0° for equinox).`,
+      },
+      {
+        step: 5,
+        title: 'Mark Hour Lines and Time Markings',
+        description: 'Divide the platform into 24 equal sectors (one per hour). Mark radial lines from center to edge. Label them from 0 to 23 hours. For more precision, mark 15-minute intervals (4 per hour). Use a compass to ensure accurate angular divisions. The shadow tip position is calculated using: x = S × sin(α_sun + 180°), y = S × cos(α_sun + 180°), where S is shadow length and α_sun is solar azimuth.',
+      },
+      {
+        step: 6,
+        title: 'Calibrate Using Equinox Shadow',
+        description: `On the equinox (March 21 or September 21), at local solar noon, measure the shadow length. It should be exactly ${S_eq.toFixed(2)}m. If it differs, verify:\n1. Gnomon height is exactly ${h.toFixed(2)}m\n2. Gnomon is perfectly vertical\n3. Your latitude is correct (${latitude.toFixed(2)}°)\nThe latitude can be verified using: φ = arctan(S_eq / h).`,
+      },
+      {
+        step: 7,
+        title: 'Test and Verify Accuracy',
+        description: `On clear sunny days, observe the shadow at different times. Verify that:\n• Shadow length matches calculations for your latitude\n• Shadow direction (azimuth) is correct\n• Seasonal variations match predicted curves\n• Time readings are accurate (±1 minute)\nRecord observations and compare with calculated values. Adjust markings if necessary.`,
+      },
+      {
+        step: 8,
+        title: 'Final Calibration and Documentation',
+        description: `Document all measurements:\n• Gnomon height: ${h.toFixed(2)}m\n• Base radius: ${dimensions.baseRadius.toFixed(2)}m\n• Equinox shadow: ${S_eq.toFixed(2)}m\n• Latitude: ${latitude.toFixed(4)}°\n• Longitude: ${longitude.toFixed(4)}°\nCreate a maintenance schedule. Clean the platform regularly. Check gnomon verticality monthly. Verify accuracy on equinoxes and solstices.`,
       },
     ];
     
@@ -559,21 +621,44 @@ export async function generateYantraPDF(yantra, params = {}) {
   yPos += 5;
   addSectionTitle('5. ANALYSIS & SIMULATION DATA', 16);
   
-  if (yantra.id === 'shanku' && dayOfYear && timeOfDay !== null) {
-    const calc = calculateShankuYantra(latitude, longitude, dayOfYear, timeOfDay);
-    const declination = getDeclination(dayOfYear);
-    const analysis = analyzeShankuStatus(latitude, declination, calc.shadowLen, calc.altitude, dayOfYear);
+  if (yantra.id === 'shanku') {
+    if (dayOfYear && timeOfDay !== null) {
+      const calc = calculateShankuYantra(latitude, longitude, dayOfYear, timeOfDay);
+      const declination = getDeclination(dayOfYear);
+      const analysis = analyzeShankuStatus(latitude, declination, calc.shadowLen, calc.altitude, dayOfYear);
+      
+      addKeyValue('Simulation Date (Day of Year)', dayOfYear.toString(), 0);
+      addKeyValue('Simulation Time', `${Math.floor(timeOfDay)}:${Math.floor((timeOfDay % 1) * 60).toString().padStart(2, '0')}`, 0);
+      addKeyValue('Sun Altitude', `${calc.altitude.toFixed(2)}°`, 0);
+      addKeyValue('Sun Azimuth', `${calc.azimuth.toFixed(2)}°`, 0);
+      addKeyValue('Shadow Length (Current)', `${calc.shadowLen.toFixed(2)} meters`, 0);
+      addKeyValue('Solar Declination', `${declination.toFixed(2)}°`, 0);
+      yPos += 3;
+      addText(`Seasonal Status: ${analysis.dateStatus}`, 10, true);
+      addText(`Shadow Direction: ${analysis.shadowDirection}`, 10);
+      addText(`Ayana: ${analysis.ayana}`, 10);
+    }
     
-    addKeyValue('Current Day of Year', dayOfYear.toString(), 0);
-    addKeyValue('Time of Day', `${Math.floor(timeOfDay)}:${Math.floor((timeOfDay % 1) * 60).toString().padStart(2, '0')}`, 0);
-    addKeyValue('Sun Altitude', `${calc.altitude.toFixed(2)}°`, 0);
-    addKeyValue('Sun Azimuth', `${calc.azimuth.toFixed(2)}°`, 0);
-    addKeyValue('Shadow Length', `${calc.shadowLen.toFixed(2)} meters`, 0);
-    addKeyValue('Solar Declination', `${declination.toFixed(2)}°`, 0);
+    // Add comprehensive shadow calculations for all key dates
+    yPos += 5;
+    addText('Shadow Length Calculations for Key Dates:', 11, true);
     yPos += 3;
-    addText(`Seasonal Status: ${analysis.dateStatus}`, 10, true);
-    addText(`Shadow Direction: ${analysis.shadowDirection}`, 10);
-    addText(`Ayana: ${analysis.ayana}`, 10);
+    
+    const keyDates = [
+      { name: 'Winter Solstice (Dec 21)', day: 355, decl: -23.44 },
+      { name: 'Spring Equinox (Mar 21)', day: 80, decl: 0 },
+      { name: 'Summer Solstice (Jun 21)', day: 172, decl: 23.44 },
+      { name: 'Autumn Equinox (Sep 21)', day: 264, decl: 0 },
+    ];
+    
+    keyDates.forEach(date => {
+      const δ = date.decl * Math.PI / 180;
+      const φ = latitude * Math.PI / 180;
+      const h = dimensions.gnomonHeight;
+      const S = h * Math.tan(φ - δ);
+      
+      addKeyValue(date.name, `Shadow: ${S.toFixed(2)}m at noon`, 5);
+    });
   } else if (yantra.id === 'samrat') {
     const calc = calculateSamratYantra(solarTime, declination, latitude * Math.PI / 180);
     addKeyValue('Solar Time', `${solarTime.toFixed(1)} hours`, 0);
