@@ -730,4 +730,27 @@ export class CommunityService {
 
     return resharePost.populate('author', 'name username profileImage');
   }
+
+  /**
+   * Delete a post by admin (bypasses author check)
+   */
+  async deletePostByAdmin(postId: string): Promise<void> {
+    const post = await PostModel.findById(postId);
+    if (!post) {
+      throw new CustomError('Post not found', 404);
+    }
+
+    // If this was a reshare, decrement resharesCount on original post
+    if (post.originalPost) {
+      await PostModel.findByIdAndUpdate(post.originalPost, {
+        $inc: { resharesCount: -1 }
+      });
+    }
+
+    // Delete all comments on this post
+    await CommentModel.deleteMany({ post: postId });
+
+    // Delete the post
+    await PostModel.findByIdAndDelete(postId);
+  }
 }

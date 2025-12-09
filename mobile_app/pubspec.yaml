@@ -74,6 +74,14 @@ dependencies:
   intl: ^0.19.0
   logging: ^1.3.0
   geolocator: ^10.1.0
+  home_widget: ^0.8.1
+  
+  # Firebase
+  firebase_core: ^3.6.0
+  firebase_messaging: ^15.1.3
+  
+  # Local Notifications
+  flutter_local_notifications: ^17.2.3
 
 dev_dependencies:
   flutter_test:
@@ -106,6 +114,11 @@ flutter:
     - assets/Nadi_Valayaya_Gaurav_OP.html
     - assets/rama_samrat_yantra.html
     - assets/stellarium/stellarium_view.html
+    - assets/moon_phase_widget.html
+    # Planetary motion (काल चक्र / khagol) assets
+    # Copy the entire `web_app/public/khagol` folder into `mobile_app/assets/khagol`
+    # so that `assets/khagol/chakra.html` and its JS/CSS bundles are available.
+    - assets/khagol/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Panorama Viewer</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+    <style>
+      * { box-sizing:border-box; margin:0; padding:0; }
+      html, body { 
+        height:100%; 
+        width:100%;
+        background:#000; 
+        color:#fff; 
+        font-family:Arial, Helvetica, sans-serif;
+        overflow:hidden;
+        position:fixed;
+      }
+      
+      #panoWrapper { 
+        position:relative; 
+        width:100%; 
+        height:100%; 
+        overflow:hidden; 
+      }
+      #panoDIV {
+        position:absolute;
+        inset:0;
+        overflow:hidden;
+        -webkit-user-select:none;
+        user-select:none;
+      }
+      
+      /* Mobile: always rotate pano to align with phone's long edge */
+      @media screen and (max-width: 768px) {
+        html, body {
+          width:100vw;
+          height:100vh;
+          overflow:hidden;
+          position:fixed;
+          top:0;
+          left:0;
+        }
+        #panoWrapper {
+          width:100vw;
+          height:100vh;
+          position:relative;
+        }
+        #panoDIV {
+          inset:auto;
+          width:100vh;  /* swap to match rotation */
+          height:100vw; /* swap to match rotation */
+          position:absolute;
+          top:50%;
+          left:50%;
+          transform:translate(-50%, -50%) rotate(90deg); /* rotate clockwise */
+          transform-origin:center center;
+        }
+      }
+      
+      #motionPermissionButton {
+        position:absolute;
+        left:50%;
+        top:50%;
+        transform:translate(-50%, -50%);
+        padding:0.85rem 1.95rem;
+        border:none;
+        border-radius:999px;
+        background:rgba(0,0,0,0.8);
+        color:#fff;
+        font-size:1rem;
+        cursor:pointer;
+        z-index:25;
+        box-shadow:0 12px 30px rgba(0,0,0,0.35);
+        transition:transform 0.2s ease;
+      }
+      #motionPermissionButton.hidden { display:none; }
+      #motionPermissionButton:active { transform:translate(-50%, -50%) scale(0.97); }
+    </style>
+    <script src="indexdata/lib/jquery-2.1.1.min.js"></script>
+    <script src="indexdata/lib/jquery-ui-1.11.1/jquery-ui.min.js"></script>
+    <script src="indexdata/lib/jquery.ui.touch-punch.min.js"></script>
+    <script src="indexdata/lib/kolor/KolorTools.min.js"></script>
+    <script src="indexdata/graphics/KolorBootstrap.js"></script>
+  </head>
+  <body>
+    <div id="panoWrapper">
+      <div id="panoDIV">
+        <button id="motionPermissionButton" class="hidden" type="button">
+          Enable motion control
+        </button>
+        <noscript>
+          <object classid="clsid:d27cdb6e-ae6d-11cf-96b8-444553540000" width="100%" height="100%" id="indexdata/index">
+            <param name="movie" value="indexdata/index.swf"/>
+            <param name="allowFullScreen" value="true"/>
+            <object type="application/x-shockwave-flash" data="indexdata/index.swf" width="100%" height="100%">
+              <param name="movie" value="indexdata/index.swf"/>
+              <param name="allowFullScreen" value="true"/>
+              <a href="http://www.adobe.com/go/getflash">
+                <img src="http://www.adobe.com/images/shared/download_buttons/get_flash_player.gif" alt="Get Adobe Flash player"/>
+              </a>
+            </object>
+          </object>
+        </noscript>
+      </div>
+    </div>
+
+    <script>
+      const params = new URLSearchParams(window.location.search);
+      const pane = params.get('pane') === 'secondary' ? 'secondary' : 'primary';
+      const isPrimary = pane === 'primary';
+      const mode = params.get('mode') === 'vr' ? 'vr' : 'standard';
+      let playerInstance = null;
+      let syncInterval = null;
+      let lastBroadcast = { h:null, v:null, f:null, scene:null };
+
+      function webglAvailable() {
+        try {
+          var canvas = document.createElement("canvas");
+          return !!window.WebGLRenderingContext && (canvas.getContext("webgl") || canvas.getContext("experimental-webgl"));
+        } catch(e) {
+          return false;
+        }
+      }
+      function getWmodeValue() {
+        return webglAvailable() ? 'direct' : 'opaque';
+      }
+
+      var motionControl = (function () {
+        var state = {
+          button: null,
+          player: null,
+          requiresPermission: false,
+          tracking: false,
+          listener: null,
+          referenceHeading: null,
+          referencePitch: null,
+          lastUpdate: 0
+        };
+
+        function init() {
+          state.button = document.getElementById('motionPermissionButton');
+          state.requiresPermission = needsPermission();
+          if (state.button) {
+            state.button.addEventListener('click', requestPermission);
+          }
+          if (!hasMotionSupport()) {
+            hideButton();
+          } else if (!state.requiresPermission) {
+            hideButton();
+          }
+        }
+
+        function hasMotionSupport() {
+          return typeof window.DeviceOrientationEvent !== 'undefined';
+        }
+
+        function needsPermission() {
+          return typeof window.DeviceOrientationEvent !== 'undefined'
+            && typeof window.DeviceOrientationEvent.requestPermission === 'function';
+        }
+
+        function requestPermission() {
+          if (!state.button) { return; }
+          if (!state.requiresPermission) {
+            enableTracking();
+            return;
+          }
+          window.DeviceOrientationEvent.requestPermission()
+            .then(function (result) {
+              if (result === 'granted') {
+                state.requiresPermission = false;
+                enableTracking();
+              } else {
+                showButton();
+              }
+            })
+            .catch(function () {
+              showButton();
+            });
+        }
+
+        function enableTracking() {
+          if (!state.player || !hasMotionSupport()) {
+            showButton();
+            return;
+          }
+          if (state.tracking) {
+            return;
+          }
+          hideButton();
+          state.referenceHeading = null;
+          state.referencePitch = null;
+          state.lastUpdate = 0;
+          state.listener = function (event) { handleOrientation(event); };
+          window.addEventListener('deviceorientation', state.listener, true);
+          state.tracking = true;
+        }
+
+        function disableTracking() {
+          if (!state.tracking) {
+            return;
+          }
+          window.removeEventListener('deviceorientation', state.listener, true);
+          state.listener = null;
+          state.tracking = false;
+          state.referenceHeading = null;
+          state.referencePitch = null;
+        }
+
+        function handleOrientation(event) {
+          if (!state.player || !state.tracking) {
+            return;
+          }
+          var now = Date.now();
+          if (now - state.lastUpdate < 30) {
+            return;
+          }
+          state.lastUpdate = now;
+
+          var alpha = typeof event.alpha === 'number' ? event.alpha : null;
+          var beta = typeof event.beta === 'number' ? event.beta : null;
+
+          if (alpha !== null) {
+            if (state.referenceHeading === null) {
+              state.referenceHeading = alpha;
+            }
+            var delta = normalizeAngle(state.referenceHeading - alpha);
+            state.player.set('view.hlookat', delta);
+          }
+
+          if (beta !== null) {
+            if (state.referencePitch === null) {
+              state.referencePitch = beta;
+            }
+            var pitch = clamp(beta - state.referencePitch, -60, 60);
+            state.player.set('view.vlookat', pitch);
+          }
+        }
+
+        function normalizeAngle(angle) {
+          var result = ((angle % 360) + 360) % 360;
+          if (result > 180) {
+            result -= 360;
+          }
+          return result;
+        }
+
+        function clamp(value, min, max) {
+          return Math.max(min, Math.min(max, value));
+        }
+
+        function showButton() {
+          if (state.button) { state.button.classList.remove('hidden'); }
+        }
+        function hideButton() {
+          if (state.button) { state.button.classList.add('hidden'); }
+        }
+
+        function setPlayer(player) {
+          state.player = player;
+          if (!isPrimary) {
+            disableTracking();
+            hideButton();
+            return;
+          }
+          if (state.requiresPermission) {
+            showButton();
+          } else {
+            enableTracking();
+          }
+        }
+
+        function reset() {
+          disableTracking();
+          state.player = null;
+          hideButton();
+        }
+
+        return {
+          init: init,
+          setPlayer: setPlayer,
+          reset: reset
+        };
+      })();
+
+      function loadPlayer() {
+        var options = {
+          id:'krpanoSWFObject',
+          target:'panoDIV',
+          passQueryParameters:true,
+          bgcolor:'#000000',
+          focus:false,
+          onready:onKrpanoReady
+        };
+
+        if (mode === 'vr') {
+          // Use same configuration as standard/AR mode for consistent view
+          options.swf = 'indexdata/index.swf';
+          options.html5 = 'prefer';
+          options.wmode = getWmodeValue();
+        } else {
+          options.swf = 'indexdata/index.swf';
+          options.html5 = 'prefer';
+          options.wmode = getWmodeValue();
+        }
+
+        waitForKrpano(function(){
+          embedpano(options);
+        });
+      }
+
+      function waitForKrpano(callback, maxAttempts) {
+        maxAttempts = maxAttempts || 40;
+        var attempts = 0;
+        var timer = setInterval(function(){
+          attempts++;
+          if (typeof embedpano !== 'undefined') {
+            clearInterval(timer);
+            callback();
+          } else if (attempts >= maxAttempts) {
+            clearInterval(timer);
+            console.error('[VIEWER] krpano script not available');
+          }
+        }, 100);
+      }
+
+      function bootstrapKrpanoScript() {
+        var script = document.createElement('script');
+        script.type = 'text/javascript';
+        script.src = 'indexdata/index.js';
+        document.head.appendChild(script);
+      }
+
+      function onKrpanoReady(player) {
+        playerInstance = player;
+        if (isPrimary) {
+          motionControl.setPlayer(player);
+          startPrimaryBroadcast();
+        } else {
+          motionControl.reset();
+          window.addEventListener('message', handleSyncMessage);
+          window.parent && window.parent.postMessage({ type:'viewerReady', pane }, '*');
+        }
+        if (isPrimary) {
+          window.parent && window.parent.postMessage({ type:'viewerReady', pane }, '*');
+        }
+        
+        // Handle orientation after player is ready
+        setTimeout(function() {
+          if (playerInstance) {
+            try {
+              playerInstance.call('updatescreen();');
+            } catch(e) {}
+          }
+          handleOrientationChange();
+        }, 300);
+      }
+
+      function startPrimaryBroadcast() {
+        if (syncInterval) {
+          return;
+        }
+        syncInterval = setInterval(function(){
+          if (!playerInstance) { return; }
+          var h = parseFloat(playerInstance.get('view.hlookat')) || 0;
+          var v = parseFloat(playerInstance.get('view.vlookat')) || 0;
+          var f = parseFloat(playerInstance.get('view.fov')) || 90;
+          var scene = playerInstance.get('xml.scene') || '';
+          if (h === lastBroadcast.h && v === lastBroadcast.v && f === lastBroadcast.f && scene === lastBroadcast.scene) {
+            return;
+          }
+          lastBroadcast = { h:h, v:v, f:f, scene:scene };
+          if (window.parent) {
+            window.parent.postMessage({ type:'viewUpdate', pane, payload:lastBroadcast }, '*');
+          }
+        }, 80);
+      }
+
+      function handleSyncMessage(event) {
+        var data = event.data;
+        if (!data || data.type !== 'syncView' || !playerInstance) {
+          return;
+        }
+        var payload = data.payload || {};
+        if (payload.scene) {
+          var currentScene = playerInstance.get('xml.scene');
+          if (currentScene !== payload.scene) {
+            playerInstance.call("loadscene(" + payload.scene + ", null, MERGE, BLEND(1));");
+          }
+        }
+        if (typeof payload.h === 'number') {
+          playerInstance.set('view.hlookat', payload.h);
+        }
+        if (typeof payload.v === 'number') {
+          playerInstance.set('view.vlookat', payload.v);
+        }
+        if (typeof payload.f === 'number') {
+          playerInstance.set('view.fov', payload.f);
+        }
+      }
+
+      jQuery(function(){
+        if (!isPrimary) {
+          document.getElementById('motionPermissionButton').style.display = 'none';
+        }
+        motionControl.init();
+        bootstrapKrpanoScript();
+        loadPlayer();
+      });
+      
+      // Handle orientation changes and update panorama view (same as AR mode)
+      function handleOrientationChange() {
+        const isMobile = window.innerWidth <= 768 || window.innerHeight <= 768;
+        
+        if (isMobile) {
+          // Update viewport for current orientation
+          document.documentElement.style.width = '100vw';
+          document.documentElement.style.height = '100vh';
+          document.body.style.width = '100vw';
+          document.body.style.height = '100vh';
+          
+          // Update panorama player if available
+          if (playerInstance) {
+            try {
+              playerInstance.call('updatescreen();');
+            } catch(e) {
+              console.log('Panorama update error:', e);
+            }
+          }
+        }
+      }
+      
+      // Handle orientation on load
+      handleOrientationChange();
+      
+      // Handle orientation changes
+      window.addEventListener('orientationchange', function() {
+        setTimeout(handleOrientationChange, 200);
+      });
+      
+      // Handle resize events
+      window.addEventListener('resize', function() {
+        setTimeout(handleOrientationChange, 200);
+      });
+    </script>
+  </body>
+</html>

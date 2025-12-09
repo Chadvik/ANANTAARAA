@@ -826,6 +826,22 @@
             // Update DOM
             document.getElementById('az-val').innerText = Math.round(CONFIG.sunAzimuth) + "°";
             document.getElementById('alt-val').innerText = Math.round(CONFIG.sunAltitude) + "°";
+            
+            // Calculate shadow length (approximate based on gnomon height)
+            const gnomonHeight = CONFIG.wallHeight * 0.5; // Approximate gnomon height
+            const shadowLength = CONFIG.sunAltitude > 0 ? gnomonHeight / Math.tan(THREE.Math.degToRad(CONFIG.sunAltitude)) : 0;
+            
+            // Send findings to parent window (for iframe embedding)
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage({
+                    type: 'findings',
+                    findings: {
+                        shadowLength: shadowLength,
+                        azimuth: CONFIG.sunAzimuth,
+                        altitude: CONFIG.sunAltitude,
+                    }
+                }, '*');
+            }
 
             const r = 100;
             const phi = THREE.Math.degToRad(90 - CONFIG.sunAltitude);

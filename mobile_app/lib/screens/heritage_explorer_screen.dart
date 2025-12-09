@@ -189,7 +189,7 @@ class HeritageExplorerScreen extends StatelessWidget {
                         child: FeatureButton(
                           icon: Icons.search,
                           label: 'Glossary',
-                          onTap: () {},
+                          onTap: () => onChangeTab('glossary'),
                         ),
                       ),
                       const SizedBox(width: 12),

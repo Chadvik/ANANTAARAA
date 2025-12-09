@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import { createApp } from './app';
 import { config } from './config';
 import { connectDatabase } from './config/database';
+import { startAstronomyNotificationScheduler } from './services/astronomyNotification.service';
 
 // Load environment variables
 dotenv.config();
@@ -37,6 +38,9 @@ const startServer = async (): Promise<void> => {
 ║  API Docs:     http://localhost:${PORT}/api-docs${' '.repeat(20)}║
 ╚═══════════════════════════════════════════════════════════╝
       `);
+
+      // Start astronomy visibility notification scheduler (every 5 minutes by default)
+      startAstronomyNotificationScheduler();
     });
 
     // Graceful shutdown

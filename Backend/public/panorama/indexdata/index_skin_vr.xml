@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- VR build fallback: reuse standard skin definitions -->
+<krpano version="1.19">
+  <include url="%FIRSTXML%/index_skin.xml"/>
+</krpano>
+

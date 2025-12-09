@@ -8,15 +8,17 @@ export const YantraIllustration = ({
   longitude,
   dayOfYear,
   timeOfDay,
-  sunPath
+  sunPath,
+  showLocationPanel = true, // hide external UI when embedding in preview contexts
+  onFindingsUpdate, // callback to receive findings from HTML
 }) => {
   const iframeRef = useRef(null);
 
   useEffect(() => {
     if (iframeRef.current) {
       // Post message to iframe with current parameters based on yantra type
-      if (yantraId === 'shanku') {
-        // Shanku uses latitude, longitude, dayOfYear, timeOfDay
+      if (yantraId === 'shanku' || yantraId === 'nadi') {
+        // Shanku and Nadi use latitude, longitude, dayOfYear, timeOfDay
         iframeRef.current.contentWindow?.postMessage({
           type: 'updateParams',
           latitude: latitude || 26.92,
@@ -51,18 +53,19 @@ export const YantraIllustration = ({
     samrat: '/samrat_yantra_standalone.html',
     shanku: '/shanku_illustration.html',
     rama: '/rama_samrat_yantra.html',
-    nadi: '/samrat_yantra_standalone.html',
+    nadi: '/nadi_valaya.html',
   };
 
   const [iframeLoaded, setIframeLoaded] = useState(false);
+  const iframeSrc = `${htmlFileMap[yantraId] || htmlFileMap.samrat}${showLocationPanel ? "" : "?mode=preview"}`;
 
   // Function to send parameters to iframe
   const sendParamsToIframe = () => {
     if (!iframeRef.current?.contentWindow) return;
 
     try {
-      if (yantraId === 'shanku') {
-        // Shanku uses latitude, longitude, dayOfYear, timeOfDay
+      if (yantraId === 'shanku' || yantraId === 'nadi') {
+        // Shanku and Nadi use latitude, longitude, dayOfYear, timeOfDay
         // Ensure all values are valid numbers
         // HTML file defaults: latitude: 23.25, longitude: 77.42, dayOfYear: 1, timeOfDay: 12
         const params = {
@@ -117,7 +120,22 @@ export const YantraIllustration = ({
   // Reset loaded state when yantra changes
   useEffect(() => {
     setIframeLoaded(false);
-  }, [yantraId]);
+  }, [yantraId, showLocationPanel]);
+
+  // Listen for findings from HTML iframe
+  useEffect(() => {
+    if (!onFindingsUpdate) return;
+
+    const handleMessage = (event) => {
+      // Accept messages from same origin (our HTML files)
+      if (event.data && event.data.type === 'findings') {
+        onFindingsUpdate(event.data.findings);
+      }
+    };
+
+    window.addEventListener('message', handleMessage);
+    return () => window.removeEventListener('message', handleMessage);
+  }, [onFindingsUpdate]);
 
   const handleIframeLoad = () => {
     setIframeLoaded(true);
@@ -131,7 +149,7 @@ export const YantraIllustration = ({
     <div className="w-full h-full relative bg-[#03040a] rounded-xl overflow-hidden border border-white/10">
       <iframe
         ref={iframeRef}
-        src={htmlFileMap[yantraId] || htmlFileMap.samrat}
+        src={iframeSrc}
         className="w-full h-full border-0"
         title={`${yantraId} Illustration`}
         style={{ minHeight: '500px' }}

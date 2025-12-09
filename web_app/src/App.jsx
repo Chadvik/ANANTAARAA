@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from "react";
 import { Routes, Route, useLocation, useNavigate } from "react-router-dom";
-import { Users } from "lucide-react";
+import { BookOpen } from "lucide-react";
 import AvatarPage from "./features/AvatarPage.jsx";
 
 // Components
 import { Sidebar } from "./components/layout/Sidebar.jsx";
-import { AuthScreen } from "./features/AuthScreen.jsx"; 
+import { AuthScreen } from "./features/AuthScreen.jsx";
 import { LandingPage } from "./features/LandingPage.jsx";
 import { ScientistDashboard } from "./features/ScientistDashboard.jsx";
 import { HeritageDashboard } from "./features/HeritageDashboard.jsx";
@@ -15,6 +15,24 @@ import { KundaliGenerator } from "./features/KundaliGenerator.jsx";
 import { YantraDetailPage } from "./features/YantraDetailPage.jsx";
 import { PlanetaryMotion } from "./features/PlanetaryMotion.jsx";
 import { Glossary } from "./features/Glossary.jsx";
+import { CommunityPage } from "./features/CommunityPage.jsx";
+import { AboutUs } from "./features/AboutUs.jsx"; // IMPORT ADDED
+import { ChaapaYantra } from "./features/ChaapaYantra.jsx";
+
+// 3D Editors
+import { SamratYantra3DEditor } from "./features/SamratYantra3DEditor.jsx";
+import { RamaYantra3DEditor } from "./features/RamaYantra3DEditor.jsx";
+import { Yantra3DEditor } from "./features/Yantra3DEditor.jsx";
+import { YantraComparison } from "./features/YantraComparison.jsx";
+import { SamratYantraBlueprint } from "./features/SamratYantraBlueprint.jsx";
+
+// Admin Components
+import { AdminLayout } from "./features/admin/AdminLayout.jsx";
+import { AdminHome } from "./features/admin/AdminHome.jsx";
+import { YantraManager } from "./features/admin/YantraManager.jsx";
+import { UserManager } from "./features/admin/UserManager.jsx";
+import { CommunityModerator } from "./features/admin/CommunityModerator.jsx";
+import { GlossaryManager } from "./features/admin/GlossaryManager.jsx";
 
 // UI
 import { DayBackground, StarField } from "./components/ui/Backgrounds.jsx";
@@ -28,13 +46,16 @@ import {
   refreshSession,
 } from "./utils/sessionStorage.js";
 
-// Placeholder Component
-const PlaceholderPage = ({ title, icon: Icon }) => (
+// Placeholder for Classroom (Coming Soon)
+const ClassroomPage = () => (
   <div className="h-screen flex items-center justify-center text-white px-6">
     <div className="text-center">
-      <Icon size={64} className="mx-auto text-[#D4A574] mb-4 opacity-50 animate-float" />
-      <h2 className="text-2xl font-bold">{title}</h2>
-      <p className="text-white/50">Coming Soon in Prototype</p>
+      <BookOpen
+        size={64}
+        className="mx-auto text-[#D4A574] mb-4 opacity-50 animate-float"
+      />
+      <h2 className="text-2xl font-bold">Ancient Wisdom Classroom</h2>
+      <p className="text-white/50">Curriculum Coming Soon</p>
     </div>
   </div>
 );
@@ -45,16 +66,20 @@ export default function App() {
   const [isLoadingSession, setIsLoadingSession] = useState(true);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
+  const [appMode, setAppMode] = useState(
+    () => sessionStorage.getItem("appMode") || null
+  );
+
   const location = useLocation();
   const navigate = useNavigate();
 
-  // Determine if we should show the sidebar
-  // Hide on Landing Page ("/") AND Login Page ("/login")
   const isLanding = location.pathname === "/";
   const isLogin = location.pathname === "/login";
-  const shouldShowSidebar = !isLanding && !isLogin;
+  const isAdmin = location.pathname.startsWith("/admin");
 
-  // Session management
+  const shouldShowSidebar =
+    !isLanding && !isLogin && !isAdmin && appMode !== null;
+
   useEffect(() => {
     const userData = loadSession();
     if (userData) setUser(userData);
@@ -68,28 +93,58 @@ export default function App() {
     return () => clearInterval(interval);
   }, [user]);
 
-  // Time-based background
   useEffect(() => {
     const hour = new Date().getHours();
     setIsDay(hour > 6 && hour < 18);
   }, []);
 
+  useEffect(() => {
+    if (appMode) {
+      sessionStorage.setItem("appMode", appMode);
+    } else {
+      sessionStorage.removeItem("appMode");
+    }
+  }, [appMode]);
+
   const handleLogin = (userData) => {
     saveSession(userData);
     setUser(userData);
-    navigate("/");
+
+    if (userData.role === "Admin") {
+      navigate("/admin");
+    } else {
+      navigate("/");
+    }
   };
 
   const handleLogout = () => {
     clearSession();
     setUser(null);
-    // FIXED: Redirect to Login screen instead of Homepage
+    setAppMode(null);
     navigate("/login");
+  };
+
+  const handleModeSelect = (mode) => {
+    setAppMode(mode);
+    if (mode === "heritage") navigate("/heritage");
+    if (mode === "scientific") navigate("/scientist");
+  };
+
+  const handleExitMode = () => {
+    setAppMode(null);
+    navigate("/");
+  };
+
+  const handleSwitchMode = () => {
+    const newMode = appMode === "heritage" ? "scientific" : "heritage";
+    setAppMode(newMode);
+    if (newMode === "heritage") navigate("/heritage");
+    if (newMode === "scientific") navigate("/scientist");
   };
 
   if (isLoadingSession) {
     return (
-      <div className="font-sans selection:bg-[#D4A574] selection:text-[#2D3E5F] bg-[#2D3E5F] min-h-screen flex items-center justify-center">
+      <div className="font-sans bg-[#2D3E5F] min-h-screen flex items-center justify-center">
         <div className="text-center">
           <div className="w-16 h-16 border-4 border-[#D4A574] border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
           <p className="text-white/60 text-sm">Loading session...</p>
@@ -98,14 +153,15 @@ export default function App() {
     );
   }
 
+  const containerClass = `font-sans selection:bg-[#D4A574] selection:text-[#2D3E5F] bg-[#2D3E5F] min-h-screen relative overflow-hidden ${
+    !isAdmin ? "cursor-none" : ""
+  }`;
+
   return (
-    <div className="font-sans selection:bg-[#D4A574] selection:text-[#2D3E5F] bg-[#2D3E5F] cursor-none overflow-hidden min-h-screen relative">
+    <div className={containerClass}>
+      {!isAdmin && <SmoothFollower />}
+      {!isAdmin && (isDay ? <DayBackground /> : <StarField />)}
 
-      <SmoothFollower />
-
-      {isDay ? <DayBackground /> : <StarField />}
-
-      {/* Only show Sidebar if NOT on Landing or Login page */}
       {shouldShowSidebar && (
         <Sidebar
           isDay={isDay}
@@ -114,17 +170,29 @@ export default function App() {
           onLogout={handleLogout}
           isCollapsed={isSidebarCollapsed}
           onToggleCollapse={() => setIsSidebarCollapsed((prev) => !prev)}
+          appMode={appMode}
+          onExitMode={handleExitMode}
+          onSwitchMode={handleSwitchMode}
         />
       )}
 
-      {/* Adjust padding: 0 for full screens (Landing/Login), otherwise based on collapse state */}
-      <main 
+      <main
         className={`bg-transparent min-h-screen transition-all duration-300 relative z-10 
-          ${!shouldShowSidebar ? "pl-0" : isSidebarCollapsed ? "pl-20" : "pl-64"}`}
+          ${
+            !shouldShowSidebar ? "pl-0" : isSidebarCollapsed ? "pl-20" : "pl-64"
+          }`}
       >
         <Routes>
-          <Route path="/" element={<LandingPage />} />
-          <Route path="/login" element={<AuthScreen onLogin={handleLogin} />} /> 
+          <Route
+            path="/"
+            element={
+              <LandingPage
+                onSelectMode={handleModeSelect}
+                userName={user?.name}
+              />
+            }
+          />
+          <Route path="/login" element={<AuthScreen onLogin={handleLogin} />} />
           <Route path="/heritage" element={<HeritageDashboard />} />
           <Route path="/scientist" element={<ScientistDashboard />} />
           <Route path="/scientist/:yantraId" element={<YantraDetailPage />} />
@@ -134,7 +202,24 @@ export default function App() {
           <Route path="/planetary-motion" element={<PlanetaryMotion />} />
           <Route path="/glossary" element={<Glossary />} />
           <Route path="/avatar" element={<AvatarPage />} />
-          <Route path="/community" element={<PlaceholderPage title="Community Forum" icon={Users} />} />
+          <Route path="/community" element={<CommunityPage />} />
+          <Route path="/classroom" element={<ClassroomPage />} />
+          <Route path="/about" element={<AboutUs />} />
+          <Route path="/chaapa-yantra" element={<ChaapaYantra />} />
+          {/* 3D Builders */}
+          <Route path="/samrat-yantra-3d" element={<SamratYantra3DEditor />} />
+          <Route path="/rama-yantra-3d" element={<RamaYantra3DEditor />} />
+          <Route path="/yantra-3d" element={<Yantra3DEditor />} />
+          <Route path="/scientist/yantra-comparison" element={<YantraComparison />} />
+          <Route path="/samrat-yantra-blueprint" element={<SamratYantraBlueprint />} />
+          {/* Admin Routes */}
+          <Route path="/admin" element={<AdminLayout />}>
+            <Route index element={<AdminHome />} />
+            <Route path="yantras" element={<YantraManager />} />
+            <Route path="community" element={<CommunityModerator />} />
+            <Route path="users" element={<UserManager />} />
+            <Route path="glossary" element={<GlossaryManager />} />
+          </Route>
         </Routes>
       </main>
     </div>

@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
-import 'dart:math' as math;
-import '../core/app_theme.dart';
+import 'package:webview_flutter/webview_flutter.dart';
 import '../services/astronomical_calculator.dart';
 
 /// Moon phase visualization widget
-/// Shows a 2D representation of the moon phase based on phase angle
-class MoonPhaseWidget extends StatelessWidget {
+/// Uses WebView to display the 3D moon phase animation from the web app
+class MoonPhaseWidget extends StatefulWidget {
   final MoonPhaseInfo phaseInfo;
   final double size;
 
@@ -16,165 +15,94 @@ class MoonPhaseWidget extends StatelessWidget {
   });
 
   @override
+  State<MoonPhaseWidget> createState() => _MoonPhaseWidgetState();
+}
+
+class _MoonPhaseWidgetState extends State<MoonPhaseWidget> {
+  late final WebViewController _controller;
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _initializeWebView();
+  }
+
+  void _initializeWebView() {
+    _controller = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setBackgroundColor(Colors.transparent)
+      ..setNavigationDelegate(
+        NavigationDelegate(
+          onPageFinished: (_) {
+            setState(() => _isLoading = false);
+            _updateMoonPhase();
+          },
+        ),
+      )
+      ..loadFlutterAsset('assets/moon_phase_widget.html');
+  }
+
+  void _updateMoonPhase() {
+    final script = '''
+      window.postMessage({
+        type: 'updateMoonPhase',
+        phaseAngle: ${widget.phaseInfo.phaseAngle},
+        illumination: ${widget.phaseInfo.illuminationFraction},
+        label: '${widget.phaseInfo.label.replaceAll("'", "\\'")}'
+      }, '*');
+    ''';
+    _controller.runJavaScript(script);
+  }
+
+  @override
+  void didUpdateWidget(covariant MoonPhaseWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.phaseInfo.phaseAngle != oldWidget.phaseInfo.phaseAngle ||
+        widget.phaseInfo.illuminationFraction != oldWidget.phaseInfo.illuminationFraction ||
+        widget.phaseInfo.label != oldWidget.phaseInfo.label) {
+      _updateMoonPhase();
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Container(
-      height: size,
+      height: widget.size,
       width: double.infinity,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(24),
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            AppColors.deepNavy.withOpacity(0.3),
-            AppColors.deepNavy.withOpacity(0.8),
+            Colors.black.withOpacity(0.2),
+            Colors.transparent,
           ],
         ),
       ),
-      child: Stack(
-        children: [
-          // Moon visualization
-          Center(
-            child: CustomPaint(
-              size: Size(size, size),
-              painter: MoonPhasePainter(phaseInfo: phaseInfo),
-            ),
-          ),
-          // Phase label
-          Positioned(
-            top: 16,
-            right: 16,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  'Phase View',
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 1.2,
-                    color: Colors.white.withOpacity(0.4),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: Stack(
+          children: [
+            // WebView with 3D moon animation
+            WebViewWidget(controller: _controller),
+            // Loading indicator
+            if (_isLoading)
+              const Positioned.fill(
+                child: ColoredBox(
+                  color: Colors.black12,
+                  child: Center(
+                    child: CircularProgressIndicator(
+                      color: Color(0xFF06B6D4),
+                    ),
                   ),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  phaseInfo.label,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.cyan,
-                    fontFamily: 'monospace',
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  '${(phaseInfo.illuminationFraction * 100).toStringAsFixed(0)}% lit',
-                  style: TextStyle(
-                    fontSize: 10,
-                    color: Colors.white.withOpacity(0.6),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
+              ),
+          ],
+        ),
       ),
     );
-  }
-}
-
-class MoonPhasePainter extends CustomPainter {
-  final MoonPhaseInfo phaseInfo;
-
-  MoonPhasePainter({required this.phaseInfo});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final double diameter = math.min(size.width, size.height) - 40;
-    final center = Offset(size.width / 2, size.height / 2);
-    final radius = diameter / 2;
-
-    final moonBodyPaint = Paint()
-      ..style = PaintingStyle.fill
-      ..shader = RadialGradient(
-        colors: [
-          Colors.white,
-          Colors.white.withOpacity(0.85),
-          Colors.white.withOpacity(0.35),
-        ],
-      ).createShader(Rect.fromCircle(center: center, radius: radius));
-    final darkPaint = Paint()
-      ..color = AppColors.deepNavy.withOpacity(0.95)
-      ..style = PaintingStyle.fill;
-
-    // Base dark disc
-    canvas.drawCircle(center, radius, darkPaint);
-
-    final double illumination = phaseInfo.illuminationFraction.clamp(0.0, 1.0);
-    final bool waxing = phaseInfo.isWaxing;
-
-    if (illumination <= 0.01) {
-      // essentially new moon
-      return;
-    }
-
-    if (illumination >= 0.99) {
-      canvas.drawCircle(center, radius, moonBodyPaint);
-      canvas.drawCircle(
-        center,
-        radius,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.5
-          ..color = Colors.white.withOpacity(0.3),
-      );
-      return;
-    }
-
-    final double shift = (1 - illumination) * radius;
-    final double direction = waxing ? 1 : -1;
-    final Path moonPath = Path()
-      ..addOval(Rect.fromCircle(center: center, radius: radius));
-
-    final Offset litCenter =
-        Offset(center.dx + direction * shift, center.dy);
-    final Path litCircle = Path()
-      ..addOval(Rect.fromCircle(center: litCenter, radius: radius));
-
-    Path illuminatedPath;
-    if (illumination <= 0.5) {
-      illuminatedPath =
-          Path.combine(PathOperation.intersect, moonPath, litCircle);
-    } else {
-      final Offset darkCenter =
-          Offset(center.dx - direction * shift, center.dy);
-      final Path darkCircle = Path()
-        ..addOval(Rect.fromCircle(center: darkCenter, radius: radius));
-      illuminatedPath =
-          Path.combine(PathOperation.difference, moonPath, darkCircle);
-    }
-
-    final glowPaint = Paint()
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6)
-      ..color = Colors.white.withOpacity(0.2);
-    canvas.drawPath(illuminatedPath, glowPaint);
-    canvas.drawPath(illuminatedPath, moonBodyPaint);
-
-    canvas.drawCircle(
-      center,
-      radius,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.2
-        ..color = Colors.white.withOpacity(0.2),
-    );
-  }
-
-  @override
-  bool shouldRepaint(MoonPhasePainter oldDelegate) {
-    return oldDelegate.phaseInfo.phaseAngle != phaseInfo.phaseAngle ||
-        oldDelegate.phaseInfo.illuminationFraction !=
-            phaseInfo.illuminationFraction;
   }
 }
 
