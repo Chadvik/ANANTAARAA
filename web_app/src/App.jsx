@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Routes, Route, useLocation, useNavigate } from "react-router-dom";
 import { BookOpen } from "lucide-react";
+import AvatarPage from "./features/AvatarPage.jsx";
 
 // Components
 import { Sidebar } from "./components/layout/Sidebar.jsx";
@@ -204,9 +205,10 @@ export default function App() {
           <Route path="/kundali" element={<KundaliGenerator />} />
           <Route path="/planetary-motion" element={<PlanetaryMotion />} />
           <Route path="/glossary" element={<Glossary />} />
+          <Route path="/avatar" element={<AvatarPage />} />
           <Route path="/community" element={<CommunityPage />} />
           <Route path="/classroom" element={<ClassroomPage />} />
-          <Route path="/about" element={<AboutUs />} /> {/* ROUTE ADDED */}
+          <Route path="/about" element={<AboutUs />} />
           <Route path="/chaapa-yantra" element={<ChaapaYantra />} />
           <Route path="/yasti-yantra" element={<YastiYantra />} />
           <Route path="/bhitti-yantra" element={<BhittiYantra />} />

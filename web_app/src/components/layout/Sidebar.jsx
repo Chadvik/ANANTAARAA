@@ -25,7 +25,8 @@ const MENU_ITEMS = {
     { path: "/yantra-3d", icon: Box, label: "Shanku Builder", color: "#10B981" },
   ],
   common: [
-    {path: "/stellarium", icon: Globe, label: "Stellarium Sky", color: "#60A5FA" },
+    { path: "/avatar", icon: User, label: "Jantar Mantar Avatar", color: "#F97316" },
+    { path: "/stellarium", icon: Globe, label: "Stellarium Sky", color: "#60A5FA" },
     { path: "/glossary", icon: BookOpen, label: "Glossary", color: "#F59E0B" },
     { path: "/community", icon: Users, label: "Community Forum", color: "white" },
   ]

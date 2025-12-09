@@ -42,6 +42,36 @@
             overflow-y: auto;
             border: 1px solid rgba(255,255,255,0.08);
             border-left: 5px solid #06b6d4;
+            transition: transform 0.3s ease, opacity 0.3s ease;
+        }
+        #info-panel.collapsed {
+            transform: translateX(-92%);
+            opacity: 0.25;
+            pointer-events: none;
+        }
+        #panel-toggle {
+            position: absolute;
+            top: 16px;
+            left: 16px;
+            z-index: 10;
+            pointer-events: auto;
+            background: rgba(6,182,212,0.18);
+            color: #7dd3fc;
+            border: 1px solid rgba(125,211,252,0.4);
+            padding: 8px 12px;
+            border-radius: 999px;
+            font-size: 0.85em;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            cursor: pointer;
+            backdrop-filter: blur(8px);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            transition: background 0.25s, border-color 0.25s, color 0.25s;
+        }
+        #panel-toggle:hover {
+            background: rgba(6,182,212,0.28);
+            border-color: rgba(125,211,252,0.6);
+            color: #e0f2fe;
         }
 
         h1 { margin: 0 0 5px 0; font-size: 1.5em; color: #fff; }
@@ -58,49 +88,6 @@
             color: #e5e7eb;
         }
 
-        .location-box {
-            margin-top: 12px;
-            background: rgba(255,255,255,0.02);
-            border: 1px solid rgba(255,255,255,0.08);
-            border-radius: 8px;
-            padding: 10px;
-        }
-        .location-box input[type=text] {
-            width: 100%;
-            padding: 8px 10px;
-            border-radius: 6px;
-            border: 1px solid rgba(255,255,255,0.08);
-            background: rgba(15,23,42,0.7);
-            color: #e5e7eb;
-            margin-bottom: 8px;
-        }
-        .location-actions {
-            display: flex;
-            gap: 8px;
-            margin-bottom: 8px;
-        }
-        .location-actions button {
-            flex: 1;
-            background: rgba(6,182,212,0.12);
-            color: #7dd3fc;
-            border: 1px solid rgba(125,211,252,0.3);
-            padding: 8px;
-            border-radius: 6px;
-            cursor: pointer;
-        }
-        .location-actions button.secondary {
-            background: rgba(255,255,255,0.05);
-            color: #e5e7eb;
-            border-color: rgba(255,255,255,0.1);
-        }
-        .map-embed {
-            width: 100%;
-            height: 140px;
-            border: 1px solid rgba(255,255,255,0.08);
-            border-radius: 6px;
-            overflow: hidden;
-            background: #0b1224;
-        }
 
         /* Controls */
         .control-group { margin-top: 15px; }
@@ -181,6 +168,7 @@
 <body>
     <div id="sight-overlay"></div>
     <div id="ui-container">
+        <button id="panel-toggle" aria-expanded="true">Hide Controls</button>
         <div id="info-panel">
             <h1>Digamsa Yantra</h1>
             <h2>Azimuth Instrument</h2>
@@ -190,21 +178,6 @@
                 <br>1. Stand in the passageway.
                 <br>2. Align the <strong>Star</strong> vertically above the <strong>Central Knob</strong>.
                 <br>3. Move the <strong>String</strong> (attached to Knob & Outer Wall) to bisect this view.
-            </div>
-
-            <div class="location-box">
-                <div style="font-weight:700; color:#7dd3fc; margin-bottom:6px;">Location (for notes)</div>
-                <input type="text" id="loc-search" placeholder="Search place (e.g., Jaipur)">
-                <div class="location-actions">
-                    <button id="loc-search-btn">Search</button>
-                    <button id="loc-device-btn" class="secondary">Device</button>
-                </div>
-                <div style="font-size:12px; color:#cbd5e1; margin-bottom:6px;">
-                    <span id="loc-name">Jaipur</span> · <span id="loc-lat">26.92</span>°, <span id="loc-lon">75.78</span>°
-                </div>
-                <div class="map-embed">
-                    <iframe id="loc-map" title="Map" width="100%" height="100%" style="border:0;" loading="lazy"></iframe>
-                </div>
             </div>
 
             <button id="viewToggle">👁️ Enter Observer View</button>
@@ -444,14 +417,18 @@
             btn: document.getElementById('viewToggle'),
             toast: document.getElementById('status-toast'),
             overlay: document.getElementById('sight-overlay'),
-            locSearch: document.getElementById('loc-search'),
-            locSearchBtn: document.getElementById('loc-search-btn'),
-            locDeviceBtn: document.getElementById('loc-device-btn'),
-            locName: document.getElementById('loc-name'),
-            locLat: document.getElementById('loc-lat'),
-            locLon: document.getElementById('loc-lon'),
-            locMap: document.getElementById('loc-map'),
+            panelToggle: document.getElementById('panel-toggle'),
+            infoPanel: document.getElementById('info-panel'),
         };
+
+        let panelCollapsed = false;
+
+        function togglePanel() {
+            panelCollapsed = !panelCollapsed;
+            ui.infoPanel.classList.toggle('collapsed', panelCollapsed);
+            ui.panelToggle.setAttribute('aria-expanded', (!panelCollapsed).toString());
+            ui.panelToggle.innerText = panelCollapsed ? "Show Controls" : "Hide Controls";
+        }
 
         function updateScene() {
             // 1. Star Position
@@ -584,49 +561,7 @@
         ui.btn.addEventListener('click', toggleView);
 
         // --- Location helpers ---
-        function updateMap() {
-            if (ui.locName) ui.locName.innerText = LOC.name;
-            if (ui.locLat) ui.locLat.innerText = LOC.lat.toFixed(2);
-            if (ui.locLon) ui.locLon.innerText = LOC.lon.toFixed(2);
-            if (ui.locMap) {
-                ui.locMap.src = `https://maps.google.com/maps?q=${LOC.lat},${LOC.lon}&z=14&output=embed`;
-            }
-        }
-
-        async function searchLocation() {
-            const query = ui.locSearch?.value?.trim();
-            if (!query) return;
-            try {
-                ui.locSearchBtn.innerText = "Searching...";
-                const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=1`);
-                const data = await res.json();
-                if (data && data.length > 0) {
-                    LOC.lat = parseFloat(data[0].lat);
-                    LOC.lon = parseFloat(data[0].lon);
-                    LOC.name = data[0].display_name || query;
-                    updateMap();
-                    updateScene();
-                }
-            } catch (e) {
-                console.warn("Location search failed", e);
-            } finally {
-                ui.locSearchBtn.innerText = "Search";
-            }
-        }
-
-        function useDeviceLocation() {
-            if (!navigator.geolocation) return;
-            navigator.geolocation.getCurrentPosition((pos) => {
-                LOC.lat = pos.coords.latitude;
-                LOC.lon = pos.coords.longitude;
-                LOC.name = "Current Location";
-                updateMap();
-                updateScene();
-            });
-        }
-
-        ui.locSearchBtn?.addEventListener('click', searchLocation);
-        ui.locDeviceBtn?.addEventListener('click', useDeviceLocation);
+        ui.panelToggle?.addEventListener('click', togglePanel);
 
         window.addEventListener('resize', () => {
             camera.aspect = window.innerWidth / window.innerHeight;
@@ -641,7 +576,6 @@
         }
 
         updateScene();
-        updateMap();
         animate();
 
     </script>
