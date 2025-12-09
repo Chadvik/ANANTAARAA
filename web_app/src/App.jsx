@@ -27,6 +27,8 @@ import { RamaYantra3DEditor } from "./features/RamaYantra3DEditor.jsx";
 import { Yantra3DEditor } from "./features/Yantra3DEditor.jsx";
 import { YantraComparison } from "./features/YantraComparison.jsx";
 import { SamratYantraBlueprint } from "./features/SamratYantraBlueprint.jsx";
+import { NadiValayaBlueprint } from "./features/NadiValayaBlueprint.jsx";
+import { NadiValaya3DEditor } from "./features/NadiValaya3DEditor.jsx";
 
 // Admin Components
 import { AdminLayout } from "./features/admin/AdminLayout.jsx";
@@ -214,8 +216,15 @@ export default function App() {
           <Route path="/samrat-yantra-3d" element={<SamratYantra3DEditor />} />
           <Route path="/rama-yantra-3d" element={<RamaYantra3DEditor />} />
           <Route path="/yantra-3d" element={<Yantra3DEditor />} />
+          <Route path="/nadi-valaya-3d" element={<NadiValaya3DEditor />} />
           <Route path="/scientist/yantra-comparison" element={<YantraComparison />} />
           <Route path="/samrat-yantra-blueprint" element={<SamratYantraBlueprint />} />
+          <Route path="/nadi-valaya-blueprint" element={<NadiValayaBlueprint />} />
+
+          <Route
+            path="/scientist/yantra-comparison"
+            element={<YantraComparison />}
+          />
           {/* Admin Routes */}
           <Route path="/admin" element={<AdminLayout />}>
             <Route index element={<AdminHome />} />

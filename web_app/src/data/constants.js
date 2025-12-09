@@ -1,4 +1,5 @@
 import { Sun, Ruler, Gauge, Compass } from "lucide-react";
+import { JAI_PRAKASH_DETAILS } from "./jaiPrakashDetails";
 
 export const COLORS = {
   bg: "#2D3E5F",
@@ -296,6 +297,22 @@ export const YANTRAS = [
       dimensions: "Dual rings; tilt = latitude φ; tube spans ring diameter",
       materials: "Brass rings, stone base",
       accuracy: "Minutes (hour angle) & arcminutes (declination)",
+    },
+  },
+  {
+    id: "jai-prakash",
+    name: "Jai Prakash Yantra",
+    subtitle: "Hemispherical Coordinate Mapper",
+    desc: "Twin marble bowls that project the celestial sphere onto the ground, letting observers read altitude and azimuth directly.",
+    objective: "To measure altitude and azimuth of celestial bodies by mapping sky coordinates onto etched grid lines inside paired bowls.",
+    tags: ["Altitude", "Azimuth"],
+    img: "https://upload.wikimedia.org/wikipedia/commons/8/8b/Jantar_Mantar_Jaipur_Jai_Prakash_Yantra.jpg",
+    icon: Compass,
+    time: "14 min sim",
+    baseShadow: 0.8,
+    baseAzimuth: 180,
+    details: {
+      ...JAI_PRAKASH_DETAILS,
     },
   },
 ];

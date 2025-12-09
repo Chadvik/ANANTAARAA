@@ -82,6 +82,7 @@ export const YantraIllustration = ({
     nadi: 'nadi_valaya.html',
     digamsa: 'digamsa_yantra.html',
     chakra: 'chakra_yantra.html',
+    "jai-prakash": 'jai_prakash.html',
   };
 
   const [iframeLoaded, setIframeLoaded] = useState(false);
