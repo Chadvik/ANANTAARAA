@@ -113,6 +113,7 @@ flutter:
     - assets/samrat_yantra_standalone.html
     - assets/Nadi_Valayaya_Gaurav_OP.html
     - assets/rama_samrat_yantra.html
+    - assets/digamsa_yantra.html
     - assets/stellarium/stellarium_view.html
     - assets/moon_phase_widget.html
     # Planetary motion (काल चक्र / khagol) assets

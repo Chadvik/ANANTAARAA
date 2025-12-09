@@ -269,6 +269,37 @@ export function calculateNadiDimensions(latitude, gnomonHeight = null) {
 }
 
 /**
+ * Calculate reference dimensions for Digamsa Yantra
+ * Based on the documented proportions from the interactive simulator.
+ *
+ * The instrument uses:
+ * - Central pillar with knob (~1m)
+ * - Inner wall radius ≈2.3m, height ≈1m
+ * - Outer wall radius ≈3.8m, height ≈2m
+ * - Passageway width ≈0.6m for sighting corridor
+ *
+ * @returns {Object} Dimensions object
+ */
+export function calculateDigamsaDimensions() {
+  const pillarHeight = 0.96;
+  const innerRadius = 2.3;
+  const innerHeight = 0.96;
+  const outerRadius = 3.8;
+  const outerHeight = 1.95;
+  const passageWidth = 0.6;
+
+  return {
+    pillarHeight,
+    innerRadius,
+    innerHeight,
+    outerRadius,
+    outerHeight,
+    passageWidth,
+    displayString: `Outer Ø: ${(outerRadius * 2).toFixed(1)}m | Inner Ø: ${(innerRadius * 2).toFixed(1)}m | Pillar: ${pillarHeight.toFixed(2)}m`,
+  };
+}
+
+/**
  * Get calculated dimensions for any yantra type
  * 
  * @param {string} yantraId - Yantra identifier ('samrat', 'shanku', 'rama', 'nadi')
@@ -291,6 +322,9 @@ export function getYantraDimensions(yantraId, params = {}) {
     
     case 'nadi':
       return calculateNadiDimensions(latitude, gnomonHeight);
+    
+    case 'digamsa':
+      return calculateDigamsaDimensions();
     
     default:
       return {
