@@ -6,8 +6,28 @@ import { ShankuControls } from "../components/yantra/ShankuControls";
 import { RamaControls } from "../components/yantra/RamaControls";
 import { YantraFindings } from "../components/yantra/YantraFindings";
 import { ShankuFindings } from "../components/yantra/ShankuFindings";
+import { FormulaDisplay } from "../components/yantra/FormulaDisplay";
 import { calculateSamratYantra, formatTime, formatDeclination } from "../utils/yantraCalculations";
 import { calculateShankuYantra } from "../utils/shankuLogic";
+import { getYantraDimensions } from "../utils/yantraDimensions";
+
+// Helper function to generate detailed dimensions tooltip
+const getDetailedDimensionsTooltip = (yantraId, dims, latitude) => {
+  if (!dims) return null;
+  
+  switch (yantraId) {
+    case 'samrat':
+      return `Gnomon Height: ${dims.gnomonHeight?.toFixed(2)}m\nBase Length: ${dims.baseLength?.toFixed(2)}m\nHypotenuse: ${dims.hypotenuseLength?.toFixed(2)}m\nSlope Angle: ${dims.slopeAngle?.toFixed(2)}°\nDial Radius: ${dims.dialRadius?.toFixed(2)}m\nLatitude: ${latitude.toFixed(2)}°`;
+    case 'shanku':
+      return `Gnomon Height: ${dims.gnomonHeight?.toFixed(2)}m\nBase Diameter: ${(dims.baseRadius * 2)?.toFixed(2)}m\nEquinox Shadow: ${dims.equinoxShadow?.toFixed(2)}m\nWinter Shadow: ${dims.winterShadow?.toFixed(2)}m\nSummer Shadow: ${dims.summerShadow?.toFixed(2)}m\nMax Shadow: ${dims.maxShadowLength?.toFixed(2)}m\nGnomon Diameter: ${(dims.gnomonDiameter * 100)?.toFixed(0)}cm\nLatitude: ${latitude.toFixed(2)}°`;
+    case 'nadi':
+      return `Gnomon Height: ${dims.gnomonHeight?.toFixed(2)}m\nBase Diameter: ${(dims.baseRadius * 2)?.toFixed(2)}m\nMax Shadow: ${dims.maxShadowLength?.toFixed(2)}m\nGnomon Diameter: ${(dims.gnomonDiameter * 100)?.toFixed(0)}cm\nLatitude: ${latitude.toFixed(2)}°`;
+    case 'rama':
+      return `Wall Height: ${dims.wallHeight?.toFixed(2)}m\nRadius: ${dims.radius?.toFixed(2)}m\nDiameter: ${dims.diameter?.toFixed(2)}m\nPillar Radius: ${dims.pillarRadius?.toFixed(2)}m\nLatitude: ${latitude.toFixed(2)}°`;
+    default:
+      return null;
+  }
+};
 import { RoyalAstronomerPanel } from "../components/yantra/RoyalAstronomerPanel";
 import { YantraIllustration } from "../components/yantra/YantraIllustration";
 import { exportYantraSTL } from "../utils/yantraSTLGenerator.js";
@@ -88,12 +108,21 @@ export const YantraDetail = ({ yantra, onBack }) => {
     setCalculations(calculationsMemo);
   }, [calculationsMemo]);
 
-  // Listen for findings from HTML iframe
+  // Listen for findings and location updates from HTML iframe
   useEffect(() => {
     const handleMessage = (event) => {
       // Only accept messages from our HTML files
       if (event.data && event.data.type === 'findings') {
         setHtmlFindings(event.data.findings);
+      }
+      // Listen for location updates from iframe (when user changes location in iframe)
+      if (event.data && event.data.type === 'locationUpdate') {
+        if (typeof event.data.latitude === 'number' && !isNaN(event.data.latitude)) {
+          setLatitude(event.data.latitude);
+        }
+        if (typeof event.data.longitude === 'number' && !isNaN(event.data.longitude)) {
+          setLongitude(event.data.longitude);
+        }
       }
     };
     
@@ -104,6 +133,21 @@ export const YantraDetail = ({ yantra, onBack }) => {
   const simBaseLength = 280;
   const simLat = latitude;
   const simGnomonHeight = simBaseLength * Math.tan((simLat * Math.PI) / 180);
+
+  // Calculate real dimensions based on current parameters
+  // This updates automatically when latitude or yantra changes
+  const calculatedDimensions = useMemo(() => {
+    try {
+      const dims = getYantraDimensions(yantra.id, {
+        latitude: latitude,
+        longitude: longitude,
+      });
+      return dims;
+    } catch (error) {
+      console.error('Error calculating dimensions:', error);
+      return null;
+    }
+  }, [yantra.id, latitude, longitude]);
 
   // Auto-play animations
   useEffect(() => {
@@ -244,47 +288,83 @@ export const YantraDetail = ({ yantra, onBack }) => {
       </div>
 
       {/* Header */}
-      <header className="relative z-10 px-6 md:px-12 py-8 space-y-5">
-        <button
-          onClick={onBack}
-          className="inline-flex items-center gap-2 text-white/70 hover:text-white text-xs uppercase tracking-[0.4em]"
-        >
-          <ArrowLeft size={16} />
-          Back
-        </button>
-        <div className="space-y-3 max-w-4xl">
-          <p className="text-xs uppercase tracking-[0.6em] text-[#06B6D4] font-semibold">
-            Jantar Mantar Instrument Laboratory
-          </p>
-          <h1 className="text-4xl md:text-5xl font-serif font-bold">{yantra.name}</h1>
-          <p className="text-[#d4a574] uppercase tracking-[0.6em] text-sm font-semibold">
-            {yantra.subtitle}
-          </p>
-          <p className="text-white/70 leading-relaxed">{yantra.desc}</p>
+      <header className="relative z-10 px-6 md:px-12 py-8">
+        <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-6">
+          <div className="flex-1 space-y-5">
+            <button
+              onClick={onBack}
+              className="inline-flex items-center gap-2 text-white/70 hover:text-white text-xs uppercase tracking-[0.4em]"
+            >
+              <ArrowLeft size={16} />
+              Back
+            </button>
+            <div className="space-y-3 max-w-4xl">
+              <p className="text-xs uppercase tracking-[0.6em] text-[#06B6D4] font-semibold">
+                Jantar Mantar Instrument Laboratory
+              </p>
+              <h1 className="text-4xl md:text-5xl font-serif font-bold">{yantra.name}</h1>
+              <p className="text-[#d4a574] uppercase tracking-[0.6em] text-sm font-semibold">
+                {yantra.subtitle}
+              </p>
+              <p className="text-white/70 leading-relaxed">{yantra.desc}</p>
+            </div>
+          </div>
+          
+          {/* Downloads in Header */}
+          <div className="flex flex-row md:flex-col gap-2 w-full md:w-auto md:min-w-[200px]">
+            <button
+              onClick={handleDownloadPDF}
+              className="flex-1 md:flex-none px-4 py-2.5 rounded-xl border border-white/20 bg-white/5 hover:bg-white/10 flex items-center justify-center gap-2 text-sm font-semibold transition-colors"
+            >
+              <FileText size={16} />
+              <span className="hidden sm:inline">PDF Brief</span>
+              <span className="sm:hidden">PDF</span>
+            </button>
+            <button
+              onClick={handleDownloadSTL}
+              className="flex-1 md:flex-none px-4 py-2.5 rounded-xl border border-white/20 bg-white/5 hover:bg-white/10 flex items-center justify-center gap-2 text-sm font-semibold transition-colors"
+            >
+              <Box size={16} />
+              <span className="hidden sm:inline">3D Model</span>
+              <span className="sm:hidden">STL</span>
+            </button>
+          </div>
         </div>
       </header>
 
-      {/* Quick cards */}
-      <section className="relative z-10 px-6 md:px-12 pb-10 space-y-6">
-        <div className="grid gap-4 md:grid-cols-2">
+      {/* Unified Metrics Bar - All 5 metrics in one row */}
+      <section className="relative z-10 px-6 md:px-12 pb-8">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 md:gap-4">
+          {/* Static Specs */}
           {[
-            { label: "Dimensions", value: yantra.details?.dimensions || "—" },
-            { label: "Materials", value: yantra.details?.materials || "—" },
+            { 
+              label: "Dimensions", 
+              value: calculatedDimensions?.displayString || yantra.details?.dimensions || "—", 
+              isStatic: true,
+              tooltip: calculatedDimensions ? getDetailedDimensionsTooltip(yantra.id, calculatedDimensions, latitude) : null
+            },
+            { label: "Materials", value: yantra.details?.materials || "—", isStatic: true },
           ].map((stat) => (
             <div
               key={stat.label}
-              className="rounded-[24px] border border-white/10 bg-white/5/40 backdrop-blur-sm p-4 flex flex-col gap-2"
+              className="rounded-[20px] border border-white/10 bg-white/5/40 backdrop-blur-sm p-3.5 md:p-4 flex flex-col gap-1.5 group relative"
+              title={stat.tooltip || stat.value}
             >
-              <span className="text-[11px] uppercase tracking-[0.4em] text-white/50 font-semibold">
+              <span className="text-[10px] md:text-[11px] uppercase tracking-[0.4em] text-white/50 font-semibold">
                 {stat.label}
               </span>
-              <span className="text-lg font-semibold text-white">{stat.value}</span>
+              <span className="text-base md:text-lg font-semibold text-white leading-tight break-words">
+                {stat.value}
+              </span>
+              {stat.tooltip && (
+                <div className="absolute bottom-full left-0 mb-2 hidden group-hover:block z-50 w-64 p-3 rounded-lg bg-[#0a1224] border border-white/20 text-xs text-white/80 whitespace-pre-line shadow-xl">
+                  {stat.tooltip}
+                </div>
+              )}
             </div>
           ))}
-        </div>
 
-        {/* Main Findings - Simple cards matching the style above */}
-        <div className="grid gap-4 md:grid-cols-3">
+          {/* Dynamic Findings */}
           {(() => {
             // Use findings from HTML if available, otherwise use calculations
             const findings = htmlFindings || {
@@ -293,34 +373,35 @@ export const YantraDetail = ({ yantra, onBack }) => {
               altitude: calculations.altitude,
             };
 
+            let findingsList = [];
             if (isShanku || isNadi) {
-              return [
-                { label: "Shadow Length", value: `${findings.shadowLength?.toFixed(2) || calculations.shadowLen.toFixed(2)}m` },
-                { label: "Sun Altitude", value: `${findings.altitude?.toFixed(1) || calculations.altitude.toFixed(1)}°` },
-                { label: "Azimuth", value: `${findings.azimuth?.toFixed(1) || calculations.azimuth.toFixed(1)}°` },
-              ];
-            } else if (isSamrat) {
-              return [
-                { label: "Shadow Length", value: `${findings.shadowLength?.toFixed(2) || calculations.shadowLen.toFixed(2)}m` },
-                { label: "Azimuth", value: `${findings.azimuth?.toFixed(1) || calculations.azimuth.toFixed(1)}°` },
-                { label: "Altitude", value: `${findings.altitude?.toFixed(1) || calculations.altitude.toFixed(1)}°` },
+              findingsList = [
+                { label: "Shadow Length", value: `${findings.shadowLength?.toFixed(2) || calculations.shadowLen.toFixed(2)}m`, color: "#06B6D4" },
+                { label: "Sun Altitude", value: `${findings.altitude?.toFixed(1) || calculations.altitude.toFixed(1)}°`, color: "#d4a574" },
+                { label: "Azimuth", value: `${findings.azimuth?.toFixed(1) || calculations.azimuth.toFixed(1)}°`, color: "#06B6D4" },
               ];
             } else {
-              return [
-                { label: "Shadow Length", value: `${findings.shadowLength?.toFixed(2) || calculations.shadowLen.toFixed(2)}m` },
-                { label: "Azimuth", value: `${findings.azimuth?.toFixed(1) || calculations.azimuth.toFixed(1)}°` },
-                { label: "Altitude", value: `${findings.altitude?.toFixed(1) || calculations.altitude.toFixed(1)}°` },
+              findingsList = [
+                { label: "Shadow Length", value: `${findings.shadowLength?.toFixed(2) || calculations.shadowLen.toFixed(2)}m`, color: "#06B6D4" },
+                { label: "Azimuth", value: `${findings.azimuth?.toFixed(1) || calculations.azimuth.toFixed(1)}°`, color: "#d4a574" },
+                { label: "Altitude", value: `${findings.altitude?.toFixed(1) || calculations.altitude.toFixed(1)}°`, color: "#06B6D4" },
               ];
             }
+            return findingsList;
           })().map((finding) => (
             <div
               key={finding.label}
-              className="rounded-[24px] border border-white/10 bg-white/5/40 backdrop-blur-sm p-4 flex flex-col gap-2"
+              className="rounded-[20px] border border-white/10 bg-white/5/40 backdrop-blur-sm p-3.5 md:p-4 flex flex-col gap-1.5"
             >
-              <span className="text-[11px] uppercase tracking-[0.4em] text-white/50 font-semibold">
+              <span className="text-[10px] md:text-[11px] uppercase tracking-[0.4em] text-white/50 font-semibold">
                 {finding.label}
               </span>
-              <span className="text-lg font-semibold text-white">{finding.value}</span>
+              <span 
+                className="text-base md:text-lg font-semibold leading-tight transition-colors"
+                style={{ color: finding.color || "#ffffff" }}
+              >
+                {finding.value}
+              </span>
             </div>
           ))}
         </div>
@@ -328,60 +409,36 @@ export const YantraDetail = ({ yantra, onBack }) => {
 
       {/* Main layout */}
       <main className="relative z-10 px-6 md:px-12 pb-20 max-w-[1600px] mx-auto">
-        <div className="grid gap-8 lg:grid-cols-[360px_minmax(0,1fr)] items-start">
+        <div className="grid gap-6 md:gap-8 lg:grid-cols-[380px_minmax(0,1fr)] items-start">
           {/* Knowledge column */}
           <div className="flex flex-col gap-6">
-            <div className="rounded-[32px] border border-white/10 bg-[#0a1224]/80 p-6 space-y-6">
-              <div>
-                <h3 className="text-xs uppercase tracking-[0.6em] text-[#06B6D4] font-bold mb-2">
+            <div className="rounded-[32px] border border-white/10 bg-[#0a1224]/80 p-6 space-y-5">
+              <div className="space-y-2">
+                <h3 className="text-xs uppercase tracking-[0.6em] text-[#06B6D4] font-bold">
                   Objective
                 </h3>
                 <p className="text-sm text-white/70 leading-relaxed">{yantra.objective}</p>
               </div>
 
-              <div>
-                <h3 className="text-xs uppercase tracking-[0.6em] text-[#06B6D4] font-bold mb-2">
+              <div className="space-y-2">
+                <h3 className="text-xs uppercase tracking-[0.6em] text-[#06B6D4] font-bold">
                   Theory
                 </h3>
                 <p className="text-sm text-white/70 leading-relaxed">{yantra.details?.theory}</p>
               </div>
 
-              <div>
-                <h3 className="text-xs uppercase tracking-[0.6em] text-[#06B6D4] font-bold mb-2">
-                  Formula
-                </h3>
-                <pre className="bg-black/30 border border-white/10 rounded-2xl p-3 text-xs font-mono text-white/80 whitespace-pre-wrap">
-                  {yantra.details?.formula}
-                </pre>
-              </div>
+              {yantra.details?.formula && (
+                <FormulaDisplay formula={yantra.details.formula} />
+              )}
             </div>
 
-            <div className="rounded-[28px] border border-white/5 bg-[#08101f]/70 p-6 space-y-4">
-              <h4 className="text-xs uppercase tracking-[0.6em] text-white/50">Downloads</h4>
-              <div className="grid gap-3">
-                <button
-                  onClick={handleDownloadPDF}
-                  className="w-full py-3 rounded-2xl border border-white/10 bg-white/5 hover:bg-white/10 flex items-center justify-center gap-2 text-sm font-semibold"
-                >
-                  <FileText size={16} />
-                  Instrument Brief (PDF)
-                </button>
-                <button
-                  onClick={handleDownloadSTL}
-                  className="w-full py-3 rounded-2xl border border-white/10 bg-white/5 hover:bg-white/10 flex items-center justify-center gap-2 text-sm font-semibold"
-                >
-                  <Box size={16} />
-                  3D Model (STL)
-                </button>
-              </div>
-            </div>
           </div>
 
           {/* Illustration - Expanded */}
           <div className="flex flex-col gap-6">
             <div className="rounded-[40px] border border-white/10 bg-gradient-to-br from-[#010511] via-[#08122d] to-[#15264e] shadow-[0_45px_140px_rgba(0,0,0,0.55)] overflow-hidden relative">
               <div className="absolute inset-0 pointer-events-none opacity-70 bg-[radial-gradient(circle_at_25%_20%,rgba(255,255,255,0.15),transparent_45%)]" />
-              <div className="relative min-h-[700px] flex items-center justify-center">
+              <div className="relative min-h-[600px] md:min-h-[700px] flex items-center justify-center">
                 <YantraIllustration
                   yantraId={yantra.id}
                   solarTime={solarTime}
